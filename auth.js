@@ -148,6 +148,20 @@
     const earlyWrites = new Set();   // keys written locally while the cloud copy was still loading
     const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
 
+    /* Events live in ONE shared document, so two people saving at nearly the same time used to
+       overwrite each other (a stale copy wiped the newly published event). Events are merged by id
+       instead: nothing is dropped, and this browser's copy of an event wins when both have it.
+       (Events are never deleted in the app, so a union can't bring anything back.) */
+    function mergeEvents(remoteList, localList) {
+      const out = new Map();
+      (Array.isArray(remoteList) ? remoteList : []).forEach(e => e && out.set(String(e.id), e));
+      (Array.isArray(localList) ? localList : []).forEach(e => e && out.set(String(e.id), e));
+      const all = [...out.values()];
+      const mine = all.filter(e => Number(e.id) >= 1e12).sort((x, y) => Number(y.id) - Number(x.id));   // published events, newest first
+      return [...mine, ...all.filter(e => !(Number(e.id) >= 1e12))];
+    }
+    const parseList = s => { try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+
     function target(key) {
       if (SHARED_KEYS.includes(key)) return { ref: db.collection("shared").doc(key), field: "value" };
       let m = key.match(/^(campuslyRegistrations|campuslyRegistrationDetails|campuslyCertificates|campuslyAttendanceStats|campuslyAttendanceRecords):(.+)$/);
@@ -162,6 +176,20 @@
       if (!t) return Promise.resolve();
       const value = localStorage.getItem(key);
       if (value === null) return Promise.resolve();
+      if (key === "campuslyEvents") {
+        return db.runTransaction(async tx => {
+          const snap = await tx.get(t.ref);
+          const remote = snap.exists && typeof snap.data().value === "string" ? snap.data().value : "[]";
+          const merged = JSON.stringify(mergeEvents(parseList(remote), parseList(value)));
+          tx.set(t.ref, { value: merged, updatedAt: Date.now() }, { merge: true });
+          return merged;
+        }).then(merged => {
+          if (localStorage.getItem(key) === value) {
+            rawRemove.call(localStorage, DIRTY(key));
+            if (merged !== value) { rawSet.call(localStorage, key, merged); cloudChanged = true; window.dispatchEvent(new Event("campusly:cloud")); }
+          }
+        }).catch(err => { console.warn("Campusly: could not save", key, err && err.code, err && err.message); });
+      }
       return t.ref.set({ [t.field]: value, updatedAt: Date.now() }, { merge: true })
         .then(() => { if (localStorage.getItem(key) === value) rawRemove.call(localStorage, DIRTY(key)); })
         .catch(err => { console.warn("Campusly: could not save", key, err && err.code); });
@@ -194,7 +222,14 @@
       const apply = (key, doc, field) => {
         const remote = doc && typeof doc[field] === "string" ? doc[field] : null;
         const local = localStorage.getItem(key);
-        if ((localStorage.getItem(DIRTY(key)) || earlyWrites.has(key)) && local !== null) jobs.push(["push", key]);
+        if (key === "campuslyEvents" && remote !== null && local !== null && remote !== local) {
+          // keep events this browser published but couldn't confirm, and pick up everyone else's
+          const merged = JSON.stringify(mergeEvents(parseList(remote), (localStorage.getItem(DIRTY(key)) || earlyWrites.has(key)) ? parseList(local) : []));
+          if (merged !== local) cloudChanged = true;
+          rawSet.call(localStorage, key, merged);
+          if (merged !== remote) jobs.push(["push", key]);
+        }
+        else if ((localStorage.getItem(DIRTY(key)) || earlyWrites.has(key)) && local !== null) jobs.push(["push", key]);
         else if (remote !== null) { if (remote !== local) cloudChanged = true; rawSet.call(localStorage, key, remote); }
         else if (local !== null) jobs.push(["push", key]);   // nothing in the cloud yet: upload what this browser has
       };
@@ -203,6 +238,23 @@
       SHARED_KEYS.forEach((k, i) => apply(k, sharedDocs[i], "value"));
       cloudLive = true;
       await Promise.all(jobs.map(([, key]) => push(key)));
+      watchEvents();
+    }
+
+    // Live updates: when anyone publishes an event, every open browser picks it up without a reload.
+    let watching = false;
+    function watchEvents() {
+      if (watching) return; watching = true;
+      db.collection("shared").doc("campuslyEvents").onSnapshot(snap => {
+        if (snap.metadata.hasPendingWrites || !snap.exists) return;
+        const remote = snap.data().value, local = localStorage.getItem("campuslyEvents");
+        if (typeof remote !== "string" || remote === local) return;
+        const merged = JSON.stringify(mergeEvents(parseList(remote), localStorage.getItem(DIRTY("campuslyEvents")) ? parseList(local) : []));
+        if (merged === local) return;
+        rawSet.call(localStorage, "campuslyEvents", merged);
+        cloudChanged = true;
+        window.dispatchEvent(new Event("campusly:cloud"));
+      }, err => console.warn("Campusly: live events unavailable", err && err.code));
     }
 
     patchStorage();

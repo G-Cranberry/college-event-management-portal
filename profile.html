@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="style.css">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 </head>
-<body data-page="profile">
+<body data-page="profile"><script>try{if(localStorage.getItem("campuslyTheme")==="dark")document.body.classList.add("dark-mode")}catch(e){}</script>
 <script>(function(){try{var u=JSON.parse(localStorage.getItem("campuslyUser")||"null")||{};var id=u.uid||u.email||"guest";var m=localStorage.getItem("campuslyMode:"+id);var r=(m==="organiser"||m==="attendee")?m:(u.role==="organiser"?"organiser":"attendee");document.body.classList.add("role-"+r);}catch(e){document.body.classList.add("role-attendee");}})();</script>
 <div id="loadingScreen" class="loading-screen is-hidden" aria-hidden="true"><div class="loading-orbit loading-orbit-one"></div><div class="loading-orbit loading-orbit-two"></div><div class="loading-card"><div class="loading-mark">C<span>.</span></div><p class="eyebrow">CAMPUSLY</p><h1>Loading your<br><em>campus.</em></h1><div class="loading-line"><span></span></div><small>Preparing your events & passes</small></div></div>
 <div id="app" class="app">

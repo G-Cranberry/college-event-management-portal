@@ -30,26 +30,32 @@
      1) CAMPUS PULSE
      ======================================================= */
   // Each function pretends to be an API call (delay) and returns a Promise.
+  // Only events that haven't happened yet count as "live" / "open".
+  function liveEvents() {
+    return visibleEvents().filter(e => !isPastEventDate(e.date));
+  }
   function fetchEventCount() {
-    return wait(jitter(500, 1200)).then(() => visibleEvents().length);
+    return wait(jitter(500, 1200)).then(() => liveEvents().length);
   }
   function fetchSeatsLeft() {
     return new Promise((resolve, reject) => {
       setTimeout(() => {
-        try { resolve(visibleEvents().reduce((sum, e) => sum + Math.max(0, e.seats - e.registered), 0)); }
+        try { resolve(liveEvents().reduce((sum, e) => sum + Math.max(0, (Number(e.seats) || 0) - (Number(e.registered) || 0)), 0)); }
         catch (err) { reject(err); }
       }, jitter(600, 1400));
     });
   }
   function fetchMine() {
     return wait(jitter(400, 1100)).then(() => {
-      if (currentRole === "organiser") return visibleEvents().reduce((sum, e) => sum + eventRegistry(e.id).length, 0);
-      return registrations.length;
+      // organiser: sign-ups across THEIR OWN events only; attendee: registrations for events that still exist
+      if (currentRole === "organiser") return events.filter(isOwnEvent).reduce((sum, e) => sum + (Number(e.registered) || 0), 0);
+      return events.filter(e => registrations.includes(e.id)).length;
     });
   }
   function fetchFeatured() {
     return wait(jitter(700, 1500)).then(() => {
-      const first = visibleEvents()[0];
+      // same event the home carousel opens on, skipping ones that already happened
+      const first = liveEvents()[0];
       return first ? first.title : "Nothing yet";
     });
   }

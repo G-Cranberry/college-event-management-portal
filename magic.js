@@ -46,245 +46,57 @@
       w + '</svg>';
   }
 
-  /* ---------- OWL v4.4: realistic brown eagle-owl in flight, letter in beak ----------
-     Same idea as the reference picture (owl flying at you, wings swept up, letter in its beak) but in warm brown plumage.
-     Every feather is generated with a seeded RNG: asymmetric vanes, emarginated primaries, barbs, bars, splits.
-     The owl is split into separate SVG layers (left/right arm, left/right hand, body, letter, head). Each layer is
-     rasterised once by the browser and then only moved by the GPU, so the extra detail costs nothing during the wingbeat. */
+  /* ---------- OWL v5: a small, round, cartoon owl ----------
+     Chubby bean body, big shiny eyes, rosy cheeks, tiny beak and a little letter.
+     Faces right. Wings flap quickly (CSS); the whole bird bobs while it flies. */
   function owl() {
-    var id = "ow" + (++uid), seed = 31 + uid * 977;
-    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-    function r(a, b) { return a + (b - a) * rnd(); }
-    function n(v) { return Math.round(v * 10) / 10; }
-    var W = 460, H = 370, CX = 260;
-    function pct(v, tot) { return n(v / tot * 100) + "%"; }
-
-    /* ----- one feather, drawn from its base (0,0) pointing +Y; the caller rotates / places it ----- */
-    var TS = [0, .06, .14, .24, .36, .48, .6, .7, .78, .85, .91, .96, .99, 1];
-    function F(x, y, rot, len, wid, o) {
-      o = o || {};
-      var hw = wid / 2, asym = o.asym == null ? .2 : o.asym, bend = (o.bend == null ? r(-.05, .05) : o.bend) * len;
-      function prof(t) {
-        var f = t < .3 ? .26 + .74 * Math.sin(t / .3 * Math.PI / 2) : 1, s = o.pointy ? .5 : .72;
-        if (t > s) { var u = (t - s) / (1 - s); f *= o.pointy ? Math.pow(Math.max(0, 1 - Math.pow(u, 1.5)), .9) : Math.pow(Math.max(0, 1 - Math.pow(u, 2.3)), .5); }
-        return f;
-      }
-      function side(t, sd) {
-        var f = prof(t), k = sd > 0 ? 1 - asym : 1 + asym;
-        if (o.notch && sd > 0 && t > .56 && t < .82) f *= 1 - .45 * Math.sin((t - .56) / .26 * Math.PI);
-        if (o.notchIn && sd < 0 && t > .6 && t < .86) f *= 1 - .36 * Math.sin((t - .6) / .26 * Math.PI);
-        return hw * f * k;
-      }
-      function cx(t) { return bend * t * t; }
-      var Lp = [], Rp = [], i, t, jy;
-      for (i = 0; i < TS.length; i++) {
-        t = TS[i]; jy = (i > 1 && i < TS.length - 2) ? r(-.3, .3) : 0;
-        Lp.push([cx(t) - side(t, -1) + r(-.25, .25), len * t + jy]);
-        Rp.push([cx(t) + side(t, 1) + r(-.25, .25), len * t + jy]);
-      }
-      var d = "M" + n(Lp[0][0]) + " 0";
-      for (i = 1; i < Lp.length; i++) d += "L" + n(Lp[i][0]) + " " + n(Lp[i][1]);
-      for (i = Rp.length - 2; i >= 0; i--) d += "L" + n(Rp[i][0]) + " " + n(Rp[i][1]);
-      var fill = o.fill || ("url(#" + id + o.g + Math.floor(rnd() * 3) + ")");
-      var s = '<path d="' + d + 'Z" fill="' + fill + '" stroke="#34200f" stroke-opacity="' + (o.edge || .5) + '" stroke-width=".6" stroke-linejoin="round"/>';
-      if (len > 22) {   /* barbs: fine diagonal hairlines from the shaft toward the tip */
-        var dk = "", lt = "", m = Math.round(len / 4.4), t2, xr, seg, e1, e2;
-        for (i = 1; i < m; i++) {
-          t = .05 + .9 * i / m; t2 = Math.min(.985, t + .08); xr = cx(t);
-          e1 = cx(t2) + side(t2, 1) * .94; e2 = cx(t2) - side(t2, -1) * .94;
-          seg = "M" + n(xr) + " " + n(len * t) + "L" + n(e1) + " " + n(len * t2) + "M" + n(xr) + " " + n(len * t) + "L" + n(e2) + " " + n(len * t2);
-          if (i % 2) dk += seg; else lt += seg;
-        }
-        s += '<path d="' + dk + '" stroke="#1f1004" stroke-opacity=".2" stroke-width=".55" fill="none"/><path d="' + lt + '" stroke="#fff2d0" stroke-opacity=".2" stroke-width=".55" fill="none"/>';
-      }
-      if (o.bars) {     /* dark transverse bars, kept inside the vane */
-        var bs = "", t0 = o.barT0 == null ? .34 : o.barT0, sp = o.barSpan == null ? .5 : o.barSpan, wl, wr, yy, cc;
-        for (i = 0; i < o.bars; i++) {
-          t = t0 + i * (sp / o.bars) + r(-.015, .015); wl = side(t, -1) * .92; wr = side(t, 1) * .92; yy = len * t; cc = cx(t);
-          bs += "M" + n(cc - wl) + " " + n(yy) + "Q" + n(cc) + " " + n(yy + len * .06) + " " + n(cc + wr) + " " + n(yy);
-        }
-        s += '<path d="' + bs + '" fill="none" stroke="' + (o.barCol || "#47290f") + '" stroke-opacity="' + (o.barOp || .5) + '" stroke-width="' + n(Math.max(1.3, len * .052)) + '"/>';
-      }
-      if (o.tip) {      /* dark sub-terminal band */
-        var td = "M" + n(Lp[9][0]) + " " + n(Lp[9][1]);
-        for (i = 10; i < TS.length; i++) td += "L" + n(Lp[i][0]) + " " + n(Lp[i][1]);
-        for (i = TS.length - 2; i >= 9; i--) td += "L" + n(Rp[i][0]) + " " + n(Rp[i][1]);
-        s += '<path d="' + td + 'Z" fill="#33200f" fill-opacity="' + (o.tipOp || .52) + '"/>';
-      }
-      if (o.spot) {     /* chevron spot on cream coverts */
-        s += '<path d="M' + n(Lp[8][0] * .8) + " " + n(Lp[8][1]) + "Q" + n(cx(1)) + " " + n(len * 1.03) + " " + n(Rp[8][0] * .8) + " " + n(Rp[8][1]) + '" fill="none" stroke="#583519" stroke-opacity=".34" stroke-width="' + n(Math.max(1.1, wid * .12)) + '" stroke-linecap="round"/>';
-      }
-      if (o.streak) {   /* dark central streak (breast feathers) */
-        var w = o.streak;
-        s += '<path d="M' + n(-w) + " " + n(len * .04) + "Q" + n(-w * .55) + " " + n(len * .5) + " " + n(cx(.86)) + " " + n(len * .88) + "Q" + n(w * .55) + " " + n(len * .5) + " " + n(w) + " " + n(len * .04) + 'Z" fill="#3a2010" fill-opacity="' + (o.streakOp || .72) + '"/>';
-      }
-      s += '<path d="M0 0Q' + n(cx(.5)) + " " + n(len * .5) + " " + n(cx(.96)) + " " + n(len * .96) + '" fill="none" stroke="#f6e7c0" stroke-opacity="' + (o.rach == null ? .4 : o.rach) + '" stroke-width=".7"/>';
-      if (len > 26 && rnd() < .55) {   /* a split in the vane */
-        var ts = r(.45, .78), sdn = rnd() < .5 ? 1 : -1, ex = cx(ts) + sdn * side(ts, sdn);
-        s += '<path d="M' + n(ex) + " " + n(len * ts) + "L" + n(ex * .45 + cx(ts) * .55) + " " + n(len * (ts + .13)) + '" stroke="#1d0f05" stroke-opacity=".55" stroke-width=".8" fill="none"/>';
-      }
-      return '<g transform="translate(' + n(x) + " " + n(y) + ") rotate(" + n(rot) + ')"' + (o.op ? ' opacity="' + o.op + '"' : "") + ">" + s + "</g>";
-    }
-
-    /* ----- gradients / filters (one hidden svg, referenced by every layer) ----- */
-    function lg(nm, st) { return '<linearGradient id="' + id + nm + '" x1="0" y1="0" x2="0" y2="1">' + st.map(function (q) { return '<stop offset="' + q[0] + '" stop-color="' + q[1] + '"/>'; }).join("") + "</linearGradient>"; }
-    var defs = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' +
-      lg("f0", [[0, "#d6b684"], [.55, "#b98d58"], [1, "#82552d"]]) + lg("f1", [[0, "#dfc08e"], [.55, "#c39c66"], [1, "#936539"]]) + lg("f2", [[0, "#c9a572"], [.55, "#a67a49"], [1, "#6f4825"]]) +
-      lg("c0", [[0, "#f3e2ba"], [.6, "#e4ca98"], [1, "#c9a672"]]) + lg("c1", [[0, "#f7ead0"], [.6, "#ead3a4"], [1, "#d3b080"]]) + lg("c2", [[0, "#ecd4a0"], [.6, "#dbbb88"], [1, "#b98f5c"]]) +
-      lg("d0", [[0, "#8a5c33"], [.6, "#6a4222"], [1, "#442612"]]) + lg("d1", [[0, "#97683a"], [.6, "#774b27"], [1, "#4d2c15"]]) + lg("d2", [[0, "#7a5230"], [.6, "#5b3920"], [1, "#3a2010"]]) +
-      lg("b0", [[0, "#e6c692"], [.7, "#d6b07a"], [1, "#b88c57"]]) + lg("b1", [[0, "#ecd3a2"], [.7, "#ddbb86"], [1, "#c09762"]]) + lg("b2", [[0, "#dcb780"], [.7, "#c9a068"], [1, "#a97c48"]]) +
-      '<radialGradient id="' + id + 'bd" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#e8cb96"/><stop offset=".6" stop-color="#c79c65"/><stop offset="1" stop-color="#7d5430"/></radialGradient>' +
-      '<radialGradient id="' + id + 'sh" cx=".5" cy=".42" r=".62"><stop offset=".55" stop-color="#2a1608" stop-opacity="0"/><stop offset="1" stop-color="#2a1608" stop-opacity=".42"/></radialGradient>' +
-      '<radialGradient id="' + id + 'hd" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#8d5e33"/><stop offset="1" stop-color="#4a2c15"/></radialGradient>' +
-      '<radialGradient id="' + id + 'dc" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#dcb67c"/><stop offset=".6" stop-color="#c39458"/><stop offset="1" stop-color="#8a5c2d"/></radialGradient>' +
-      '<radialGradient id="' + id + 'ir" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6ae24"/><stop offset=".55" stop-color="#e5811a"/><stop offset="1" stop-color="#8e4308"/></radialGradient>' +
-      '<linearGradient id="' + id + 'bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6450"/><stop offset=".5" stop-color="#3b362b"/><stop offset="1" stop-color="#1c1912"/></linearGradient>' +
-      '<linearGradient id="' + id + 'ws" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b0d03" stop-opacity=".5"/><stop offset=".45" stop-color="#1b0d03" stop-opacity="0"/></linearGradient>' +
-      '<linearGradient id="' + id + 'rm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bcd2ff" stop-opacity=".2"/><stop offset="1" stop-color="#bcd2ff" stop-opacity=".6"/></linearGradient>' +
-      '<linearGradient id="' + id + 'pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6eacb"/><stop offset="1" stop-color="#dcc999"/></linearGradient>' +
-      '<filter id="' + id + 'F" x="-8%" y="-25%" width="116%" height="150%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="' + (uid % 7 + 3) + '" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>' +
-      '<filter id="' + id + 'B" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>' +
-      '<filter id="' + id + 'b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1"/></filter>' +
-      "</defs></svg>";
-
-    function layer(inner, cls) { return '<svg class="ow-layer' + (cls ? " " + cls : "") + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">' + inner + "</svg>"; }
-
-    /* ----- one wing, built in right-wing coordinates (origin = shoulder, +x outward, +y down) and mirrored for the left ----- */
-    var SY = 108, SOFF = 32;
-    function lead(x) { return -22 * Math.sin(Math.min(x, 104) / 104 * Math.PI / 2); }
-    function wing(sx, SY, far) {
-      var dir = -1, i, arm = "", hand = "";
-      var baseD = "M-8 -4Q50 -30 106 -23L114 -6L102 48L40 50L-6 46Z";
-      arm += '<path d="' + baseD + '" fill="#5a3819"/>';
-      for (i = 10; i >= 0; i--) {                         /* secondaries */
-        var lx = 6 + i * 8.7, len = 55 + 15 * Math.sin(Math.min(1, i / 6) * Math.PI / 2) + (i < 3 ? 7 : 0) + r(-2, 2);
-        arm += F(lx, lead(lx) + 20, -(-10 + i * 1.8 + r(-1.3, 1.3)), len, 17.5, { g: "f", bars: 4, tip: true, asym: .24, barT0: .3, barSpan: .5 });
-      }
-      for (i = 10; i >= 0; i--) {                         /* greater coverts */
-        var gx = 8 + i * 8.7;
-        arm += F(gx, lead(gx) + 7, -(-9 + i * 1.8 + r(-1.3, 1.3)), 38 + r(-2, 2), 16.5, { g: "c", spot: true, asym: .15, rach: .2 });
-      }
-      for (i = 10; i >= 0; i--) {                         /* median coverts */
-        var mx = 10 + i * 8.5;
-        arm += F(mx, lead(mx) - 1, -(-8 + i * 1.7 + r(-1.5, 1.5)), 29 + r(-2, 2), 14.5, { g: "c", spot: true, asym: .12, rach: .2 });
-      }
-      for (i = 11; i >= 0; i--) {                         /* lesser coverts */
-        var ex = 6 + i * 8.2;
-        arm += F(ex, lead(ex) - 7, -(-7 + i * 1.5 + r(-1.5, 1.5)), 21 + r(-2, 2), 12.5, { g: "b", asym: .1, bars: 1, barT0: .5, barSpan: .1, rach: .2 });
-      }
-      for (i = 13; i >= 0; i--) {                         /* leading-edge fringe */
-        var fx = 3 + i * 7.6;
-        arm += F(fx, lead(fx) - 12, -(-6 + i * 1.3 + r(-1.5, 1.5)), 13 + r(-1.5, 1.5), 9.5, { g: i % 3 ? "b" : "c", asym: .05, edge: .3, rach: .15 });
-      }
-      arm += '<ellipse cx="101" cy="-5" rx="18" ry="10" fill="#1e0f06" opacity=".55" filter="url(#' + id + 'B)"/>';   /* carpal patch */
-      for (i = 0; i < 5; i++) arm += F(86 + i * 5.6, -9 + i * .8, -(6 + i * 5 + r(-2, 2)), 21 + r(-2, 2), 10.5, { g: "d", asym: .1, bars: 1, barT0: .6, barSpan: .1, edge: .3, rach: .15 });
-      for (i = 0; i < 2; i++) arm += F(108 + i * 2, -21 + i * 1.2, -(62 + i * 12), 15 - i * 3, 7, { g: "d", pointy: true, edge: .3 });   /* alula */
-      arm += '<path d="' + baseD + '" fill="url(#' + id + 'ws)"/>';
-      arm += '<path d="M-8 -5Q50 -31 106 -24" fill="none" stroke="url(#' + id + 'rm)" stroke-width="1.6" stroke-opacity=".6" stroke-linecap="round" filter="url(#' + id + 'b)"/>';
-
-      var plen = [78, 86, 92, 96, 97, 94, 87, 78, 62];   /* primaries: fingers spread */
-      for (i = 8; i >= 0; i--) {
-        hand += F(102 + i * 7.4, -9 + i * 1.1, -(5 + i * 7.6 + r(-1.2, 1.2)), plen[i] + r(-2, 2), 14.8 - i * .45,
-          { g: "f", bars: 5, tip: true, pointy: i > 4, notch: i >= 2 && i <= 6, notchIn: i >= 5, asym: .3, barT0: .26, barSpan: .52, tipOp: .6 });
-      }
-      for (i = 6; i >= 0; i--) hand += F(104 + i * 7.6, -15 + i * 1.1, -(6 + i * 9.4 + r(-1.2, 1.2)), 41 - i * 2.2 + r(-2, 2), 12.6, { g: "c", spot: true, asym: .2, rach: .2 });
-
-      function wrap(c) { return '<g transform="translate(' + n(sx) + " " + SY + ") scale(" + dir + ' 1)"><g filter="url(#' + id + 'F)">' + c + "</g></g>"; }
-      var wx = sx + dir * 104, wy = SY - 14, sOrg = pct(sx, W) + " " + pct(SY, H), wOrg = pct(wx, W) + " " + pct(wy, H);
-      return '<div class="ow-arm' + (far ? ' ow-far' : '') + '" style="--d:' + dir + ";transform-origin:" + sOrg + '"><div class="ow-hand" style="--d:' + dir + ";transform-origin:" + wOrg + '">' + layer(wrap(hand)) + "</div>" + layer(wrap(arm)) + "</div>";
-    }
-
-    /* ----- SIDE VIEW: body, legs, tail (owl faces right) ----- */
-    function interp(pts, x) {
-      for (var q = 0; q < pts.length - 1; q++) if (x >= pts[q][0] && x <= pts[q + 1][0]) return pts[q][1] + (pts[q + 1][1] - pts[q][1]) * (x - pts[q][0]) / (pts[q + 1][0] - pts[q][0]);
-      return null;
-    }
-    var TOP = [[140, 214], [200, 164], [250, 156], [300, 152], [322, 178]], BOT = [[140, 226], [168, 250], [214, 268], [262, 262], [306, 250], [324, 214]];
-    function toe(x0, t) {
-      var tx = x0 + t * 7, s = '<path d="M' + n(x0 + t * 3 - 3.8) + " 214L" + n(tx - 3.3) + " 234Q" + n(tx) + " 238 " + n(tx + 3.3) + " 234L" + n(x0 + t * 3 + 3.8) + ' 214Z" fill="url(#' + id + 'c1)" stroke="#5a3b1c" stroke-opacity=".6" stroke-width=".7"/>';
-      for (var k = 0; k < 2; k++) s += '<path d="M' + n(tx - 2.8) + " " + (221 + k * 6) + "q2.8 2 5.6 0" + '" fill="none" stroke="#7b5530" stroke-opacity=".5" stroke-width=".8"/>';
-      s += '<path d="M' + n(tx - 3.3) + " 234Q" + n(tx - 4.2) + " 244 " + n(tx + t * 1.6) + " 251Q" + n(tx + 4.4) + " 243 " + n(tx + 3.3) + ' 234Z" fill="#1d130a" stroke="#0b0703" stroke-width=".5"/>';
-      return s;
-    }
-    function body() {
-      var s = "", i, k, x, y;
-      for (i = 0; i < 7; i++) s += F(152, 212 + (i - 3) * 3.5, 84 + (i - 3) * 8, 112 - Math.abs(i - 3) * 6 + r(-2, 2), 28, { g: "f", bars: 5, tip: true, asym: 0, barT0: .22, barSpan: .6, tipOp: .55 });
-      /* tucked legs gripping the letter */
-      s += '<path d="M248 250L250 292L280 292L282 250Z" fill="#c9a572"/>';
-      for (k = 0; k < 8; k++) s += F(265 + r(-9, 9), 252 + k * 5, r(-6, 6), 21, 14, { g: "c", bars: 2, barT0: .5, barSpan: .3, asym: .05, edge: .35 });
-      s += '<g transform="translate(266 292) scale(.8 .58) translate(-266 -214)">' + toe(256, 0) + toe(266, 0) + toe(276, 0) + "</g>";
-      var torso = "M140 214C160 178 200 160 250 156C290 152 316 160 322 188C326 222 306 252 262 262C214 270 168 250 140 226Z";
-      var tors = '<path d="' + torso + '" fill="url(#' + id + 'bd)" stroke="#4a2c14" stroke-opacity=".6" stroke-width="1"/>', fe = "";
-      for (x = 150; x <= 322; x += 12) {                  /* rear feathers first, front ones overlap them */
-        var t0 = interp(TOP, x), b0 = interp(BOT, x); if (t0 == null || b0 == null) continue;
-        for (y = t0 + 2; y <= b0 - 2; y += 10.5) {
-          var u = (y - t0) / (b0 - t0), up = u < .42, rot = 8 + (322 - x) / 172 * 74 + r(-7, 7);
-          fe += F(x + r(-1.5, 1.5), y + r(-1, 1), rot, 30 + r(-3, 3), 14.5, up ? { g: "d", bars: 3, barT0: .35, barSpan: .45, barCol: "#e2c895", barOp: .3, asym: .08, edge: .35, rach: .25 } : { g: "b", streak: 3.2 * (1 - u * .4), streakOp: .82 - u * .25, bars: 2, barT0: .45, barSpan: .3, asym: 0, edge: .22, barOp: .3, rach: .22 });
-        }
-      }
-      s += tors + '<g filter="url(#' + id + 'F)">' + fe + "</g>";
-      s += '<path d="' + torso + '" fill="url(#' + id + 'sh)"/>';
-      for (k = 0; k < 9; k++) s += F(250 + r(-14, 14), 256 + r(0, 6), r(-12, 12), 20, 14, { g: "b", asym: .05, edge: .3, bars: 1, barT0: .5, barSpan: .1 });   /* thigh feathers over the belly edge */
-      return layer(s);
-    }
-
-    /* ----- letter hanging from the talons ----- */
-    function letter() {
-      var s = '<g transform="rotate(-7 266 316)">' +
-        '<rect x="240" y="322" width="56" height="42" rx="2" fill="#120a04" opacity=".4" filter="url(#' + id + 'b)"/>' +
-        '<rect x="238" y="316" width="58" height="42" rx="2" fill="url(#' + id + 'pp)" stroke="#a78d55" stroke-width=".9"/>' +
-        '<path d="M238 317L267 339L296 317" fill="none" stroke="#a78d55" stroke-width=".9"/><path d="M238 358L260 334M296 358L274 334" stroke="#c5ad78" stroke-width=".7" fill="none"/>' +
-        '<circle cx="267" cy="340" r="6" fill="#86182c" stroke="#52101d" stroke-width=".8"/><circle cx="265.4" cy="338" r="2" fill="#c04258" opacity=".6"/>' +
-        '<path d="M264 337.4v5.2M270 337.4v5.2M264 340h6" stroke="#e8bcc6" stroke-width=".8" stroke-linecap="round"/></g>';
-      return '<div class="ow-letter" style="transform-origin:' + pct(266, W) + " " + pct(300, H) + '">' + layer(s) + "</div>";
-    }
-
-    /* ----- eye / barbs helpers ----- */
-    function eye(cx, cy) {
-      var fib = "";
-      for (var k = 0; k < 18; k++) { var a = k / 18 * Math.PI * 2; fib += "M" + n(cx + Math.cos(a) * 5.2) + " " + n(cy + Math.sin(a) * 5.2) + "L" + n(cx + Math.cos(a) * 9.6) + " " + n(cy + Math.sin(a) * 9.6); }
-      return '<g transform="translate(' + cx + " " + cy + ") scale(.88) translate(" + -cx + " " + -cy + ')">' +
-        '<ellipse cx="' + cx + '" cy="' + (cy + 1) + '" rx="19" ry="17" fill="#1c0f06" opacity=".62" filter="url(#' + id + 'B)"/>' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="12.4" fill="#25150a"/><circle cx="' + cx + '" cy="' + cy + '" r="10.2" fill="url(#' + id + 'ir)"/>' +
-        '<path d="' + fib + '" stroke="#6b2f05" stroke-opacity=".5" stroke-width=".6" fill="none"/>' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="10.2" fill="none" stroke="#4f2305" stroke-opacity=".75" stroke-width="1.3"/>' +
-        '<ellipse cx="' + cx + '" cy="' + cy + '" rx="5.2" ry="5.5" fill="#030201"/>' +
-        '<path d="M' + (cx - 11.5) + " " + (cy + 1) + "Q" + cx + " " + (cy - 14) + " " + (cx + 11.5) + " " + (cy + 1) + "Q" + cx + " " + (cy - 6) + " " + (cx - 11.5) + " " + (cy + 1) + 'Z" fill="#1a0e06" opacity=".7"/>' +
-        '<ellipse cx="' + (cx - 3.3) + '" cy="' + (cy - 3.6) + '" rx="2.1" ry="1.7" fill="#fff" opacity=".95"/><circle cx="' + (cx + 2.8) + '" cy="' + (cy + 3) + '" r=".9" fill="#fff" opacity=".5"/></g>';
-    }
-    function ringBarbs(cx, cy, rx, ry, N, r0, r1, col, op, w) {
-      var s = "";
-      for (var k = 0; k < N; k++) { var a = k / N * Math.PI * 2 + r(-.03, .03), q = r(r0, r0 + .04), q2 = r(r1 - .03, r1 + .04); s += "M" + n(cx + Math.cos(a) * rx * q) + " " + n(cy + Math.sin(a) * ry * q) + "L" + n(cx + Math.cos(a) * rx * q2) + " " + n(cy + Math.sin(a) * ry * q2); }
-      return '<path d="' + s + '" stroke="' + col + '" stroke-opacity="' + op + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>';
-    }
-
-    /* ----- head in profile: ear tuft, tawny disc, one glaring eye, hooked beak ----- */
-    function head() {
-      var s = "", k;
-      for (k = 4; k >= 0; k--) s += F(316 - k * 4.5, 128 + k * 1.6, 180 - (12 + k * 7 + r(-2, 2)), 42 - k * 4.2 + r(-1.5, 1.5), 10.5, { g: "d", bars: 3, barT0: .3, barSpan: .5, barCol: "#e0c58f", barOp: .4, asym: .1, pointy: true, edge: .55 });
-      for (k = 0; k < 8; k++) s += F(304 + k * 7, 192 + r(-2, 3), 10 + k * 3 + r(-5, 5), 24, 13, { g: "b", asym: .05, edge: .3, bars: 1, barT0: .5, barSpan: .1 });   /* throat / neck feathers */
-      var skull = "M296 162C294 132 314 116 340 118C362 121 374 142 372 164C370 186 352 202 328 202C308 200 297 186 296 162Z";
-      s += '<path d="' + skull + '" fill="url(#' + id + 'hd)" stroke="#2e1a0b" stroke-opacity=".75" stroke-width="1"/>';
-      var mt = "", lt = "", mx, my;
-      for (k = 0; k < 60; k++) { mx = r(300, 366); my = r(122, 150); if (Math.pow((mx - 334) / 40, 2) + Math.pow((my - 160) / 42, 2) > .95) continue; if (k % 3) mt += "M" + n(mx) + " " + n(my) + "q3 -3 6 0"; else lt += "M" + n(mx) + " " + n(my) + "l3 -2"; }
-      s += '<path d="' + mt + '" stroke="#24130a" stroke-opacity=".5" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="' + lt + '" stroke="#d6b27c" stroke-opacity=".55" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
-      s += '<ellipse cx="342" cy="168" rx="27" ry="31" fill="url(#' + id + 'dc)" stroke="#3a210e" stroke-opacity=".5" stroke-width="1.4"/>';
-      s += ringBarbs(342, 168, 27, 31, 90, .56, .82, "#f1dcae", .22, .8) + ringBarbs(342, 168, 27, 31, 110, .84, 1.03, "#3f2410", .4, .8) + ringBarbs(342, 168, 27, 31, 60, .3, .62, "#5b3517", .2, .7);
-      s += '<path d="M330 148Q350 144 368 158Q350 155 333 158Z" fill="#1d0f06" opacity=".88"/><path d="M330 144Q350 140 366 152" fill="none" stroke="#e8cf9c" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>';
-      s += eye(352, 166);
-      s += '<path d="M362 168C378 167 390 178 388 196C381 187 372 183 362 184Z" fill="url(#' + id + 'bk)" stroke="#0e0b06" stroke-width=".8"/>' +
-        '<path d="M364 185Q376 188 379 195Q370 196 363 190Z" fill="#26221a" stroke="#0e0b06" stroke-width=".6"/>' +
-        '<path d="M366 172Q380 174 385 188" fill="none" stroke="#a9a28c" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><ellipse cx="368" cy="173" rx="1.6" ry="2" fill="#0a0805"/>';
-      var bs = ""; for (k = 0; k < 8; k++) bs += "M" + n(360 - k * .6) + " " + n(172 + k * 1.6) + "q" + n(5 + k * .7) + " " + n(1 + k * .4) + " " + n(8 + k) + " " + n(4 + k * .9);
-      s += '<path d="' + bs + '" stroke="#f1dfb4" stroke-opacity=".5" stroke-width=".8" fill="none" stroke-linecap="round"/>';
-      s += '<path d="M298 150C300 130 318 118 340 119C356 121 368 130 372 144" fill="none" stroke="url(#' + id + 'rm)" stroke-width="1.5" stroke-opacity=".7" stroke-linecap="round" filter="url(#' + id + 'b)"/>';
-      return '<div class="ow-head">' + layer('<g filter="url(#' + id + 'G)">' + s + "</g>") + "</div>";
-    }
-
-    var bodyLayer = body();
-    defs = defs.replace("</defs>", '<filter id="' + id + 'G" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs>');
-    return '<div class="ow-stage" aria-hidden="true">' + defs + wing(204, 170, true) + letter() +
-      '<div class="ow-body">' + bodyLayer + "</div>" + head() + wing(232, 184, false) + "</div>";
+    var id = "ow" + (++uid);
+    var feather = function (cx, cy, rot, sc) {
+      return '<path transform="translate(' + cx + ' ' + cy + ') rotate(' + rot + ') scale(' + sc + ')" d="M0 0C-7 6-7 18 0 26C7 18 7 6 0 0Z" fill="#f0d3a0" opacity=".85"/>';
+    };
+    var wingPath = 'M0 0C-26-6-52 6-58 30C-60 44-48 52-38 46C-34 56-20 58-14 50C-6 54 6 48 6 36C12 24 8 8 0 0Z';
+    var wing = function (cls, fill, tip) {
+      return '<g class="' + cls + '"><path d="' + wingPath + '" fill="' + fill + '" stroke="#5a3a1f" stroke-opacity=".5" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M-30 38Q-38 46-34 52M-18 40Q-22 50-16 56" stroke="' + tip + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/></g>';
+    };
+    return '<div class="owl-cute" aria-hidden="true"><svg class="owl-cute-svg" viewBox="0 0 220 190" focusable="false">' +
+      '<defs>' +
+      '<radialGradient id="' + id + 'b" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#d9a672"/><stop offset=".6" stop-color="#b57a47"/><stop offset="1" stop-color="#8a5a31"/></radialGradient>' +
+      '<radialGradient id="' + id + 'e" cx=".5" cy=".45" r=".6"><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#f3e4c4"/></radialGradient>' +
+      '</defs>' +
+      '<ellipse class="owl-shadow" cx="108" cy="178" rx="46" ry="5" fill="#000" opacity=".12"/>' +
+      /* far wing, tucked behind the body */
+      '<g transform="translate(88 98) scale(.92)">' + wing("owl-wing owl-wing-far", "#9a6a3c", "#e5c48e") + '</g>' +
+      /* tail */
+      '<path d="M56 132L26 150Q22 154 28 156L62 150Z" fill="#8a5a31" stroke="#5a3a1f" stroke-opacity=".5" stroke-width="1.4" stroke-linejoin="round"/>' +
+      /* feet */
+      '<g fill="#f2a43c" stroke="#b9701c" stroke-width="1.2" stroke-linejoin="round"><ellipse cx="94" cy="160" rx="9" ry="4.5"/><ellipse cx="120" cy="160" rx="9" ry="4.5"/></g>' +
+      /* body + head: one round bean */
+      '<ellipse cx="108" cy="108" rx="54" ry="54" fill="url(#' + id + 'b)" stroke="#5a3a1f" stroke-opacity=".55" stroke-width="1.6"/>' +
+      /* ear tufts */
+      '<path d="M66 62L62 32L88 52Z" fill="#a06a3b" stroke="#5a3a1f" stroke-opacity=".55" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M150 62L154 32L128 52Z" fill="#a06a3b" stroke="#5a3a1f" stroke-opacity=".55" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M69 54L67 41L79 51Z M147 54L149 41L137 51Z" fill="#e5c48e" opacity=".8"/>' +
+      /* cream belly with little feather scallops */
+      '<ellipse cx="112" cy="128" rx="32" ry="30" fill="#f8e7c3"/>' +
+      feather(100, 112, 0, .8) + feather(120, 112, 0, .8) + feather(110, 126, 0, .8) + feather(94, 130, 0, .7) + feather(126, 130, 0, .7) +
+      /* face */
+      '<ellipse cx="110" cy="82" rx="40" ry="26" fill="#f4dcae" opacity=".5"/>' +
+      '<g class="owl-eyes"><circle cx="90" cy="76" r="19" fill="url(#' + id + 'e)" stroke="#7a4b24" stroke-width="2.4"/><circle cx="130" cy="76" r="19" fill="url(#' + id + 'e)" stroke="#7a4b24" stroke-width="2.4"/>' +
+      '<circle cx="94" cy="77" r="10.5" fill="#2a1608"/><circle cx="134" cy="77" r="10.5" fill="#2a1608"/>' +
+      '<circle cx="98" cy="72" r="4.2" fill="#fff"/><circle cx="138" cy="72" r="4.2" fill="#fff"/>' +
+      '<circle cx="91" cy="82" r="2" fill="#fff" opacity=".85"/><circle cx="131" cy="82" r="2" fill="#fff" opacity=".85"/></g>' +
+      /* rosy cheeks */
+      '<ellipse cx="72" cy="94" rx="8" ry="5" fill="#ff8a8a" opacity=".5"/><ellipse cx="148" cy="94" rx="8" ry="5" fill="#ff8a8a" opacity=".5"/>' +
+      /* beak */
+      '<path d="M104 88Q110 84 116 88L111 102Q110 104 109 102Z" fill="#f6a935" stroke="#b9701c" stroke-width="1.2" stroke-linejoin="round"/>' +
+      /* little letter dangling from the beak */
+      '<g class="owl-letter-cute"><rect x="100" y="104" width="30" height="21" rx="3" fill="#fff6dc" stroke="#b08a4a" stroke-width="1.3"/>' +
+      '<path d="M101 106L115 117L129 106" fill="none" stroke="#b08a4a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M115 121.5c-3-2.2-4.6-3.5-4.6-5.1 0-1.3 1-2.1 2.2-2.1.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.2 0 2.2.8 2.2 2.1 0 1.6-1.6 2.9-4.6 5.1Z" fill="#c4302b" transform="translate(0 -1.5) scale(.95) translate(5.6 .8)"/></g>' +
+      /* near wing, flaps fast */
+      '<g transform="translate(80 104) scale(.92)">' + wing("owl-wing owl-wing-near", "#b9824d", "#f0d3a0") + '</g>' +
+      '</svg></div>';
   }
 
   function snitch() {

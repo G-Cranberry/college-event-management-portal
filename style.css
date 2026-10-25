@@ -5955,3 +5955,135 @@ body.dark-mode .pulse-tile:nth-child(1) { --pc: #e58a96; }
 @media (max-width: 900px) { .m-owl { width: 200px; } }
 @media (max-width: 620px) { .m-owl { width: 160px; } }
 @media (prefers-reduced-motion: reduce) { .ow-stage, .ow-arm, .ow-hand, .ow-letter, .ow-head { animation: none !important; } }
+
+
+/* =====================================================================
+   v4.2 — Create-event form fonts + clearer light-mode castle
+   ===================================================================== */
+/* form controls never inherit fonts by default, so they fell back to the system font */
+.form-field input, .form-field select, .form-field textarea,
+.fb-row input, .fb-row select, .fb-icon, .fb-remove, .fb-req, .fb-lock,
+.form-actions .btn, .signup-field input, .signup-field select { font-family: "DM Sans", system-ui, sans-serif; }
+.form-field input, .form-field select, .form-field textarea { font-size: 15px; line-height: 1.45; }
+.form-field input::placeholder, .form-field textarea::placeholder { font-family: var(--f-story); font-style: italic; font-size: 15px; letter-spacing: .01em; }
+.form-field > label { font-family: var(--f-title); font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--gold-deep); }
+body.dark-mode .form-field > label { color: var(--gold-2); }
+.fb-hint { font-family: var(--f-story); font-size: 15px; }
+.fb-lock { font-family: var(--f-title); font-size: 10.5px; letter-spacing: .12em; }
+.fb-req { font-family: "DM Sans", system-ui, sans-serif; font-size: 13px; }
+.fb-icon, .fb-remove { font-family: var(--f-title); font-weight: 600; letter-spacing: .04em; }
+.form-shell .btn { font-family: var(--f-title); }
+
+/* light mode: make the castle silhouette actually readable behind the pages */
+body:not(.dark-mode) .magic-horizon {
+  opacity: .42;
+  filter: sepia(1) hue-rotate(-14deg) saturate(1.5) brightness(.62);
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 100%); mask-image: linear-gradient(to top, #000 45%, transparent 100%);
+}
+
+/* =====================================================================
+   v5 — Cute little owl: small, quick flapping, speedy flight
+   ===================================================================== */
+.m-owl { width: 150px; top: 0; opacity: 1; animation: owlFlyFast 13s linear infinite; }
+.owl-cute { width: 100%; animation: owlCuteBob .36s ease-in-out infinite; will-change: transform; }
+.owl-cute-svg { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 6px 8px rgba(20, 8, 30, .35)); }
+.owl-cute .owl-wing { transform-origin: 0 0; animation: owlCuteFlap .36s ease-in-out infinite; }
+.owl-cute .owl-wing-far { animation-delay: -.05s; opacity: .9; }
+.owl-cute .owl-eyes { transform-box: fill-box; transform-origin: center; animation: owlBlink 3.2s infinite; }
+.owl-cute .owl-letter-cute { transform-box: fill-box; transform-origin: 50% 0; animation: owlCuteLetter .72s ease-in-out infinite; }
+@keyframes owlCuteFlap { 0%, 100% { transform: rotate(68deg); } 50% { transform: rotate(-22deg); } }
+@keyframes owlCuteBob { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-7px) rotate(-2deg); } }
+@keyframes owlCuteLetter { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes owlBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+/* zips across in ~8s, then a short breather off-screen */
+@keyframes owlFlyFast {
+  0%   { transform: translate(-22vw, 60px) rotate(4deg); }
+  12%  { transform: translate(8vw, 22px) rotate(-3deg); }
+  26%  { transform: translate(28vw, 46px) rotate(4deg); }
+  40%  { transform: translate(50vw, 12px) rotate(-4deg); }
+  54%  { transform: translate(72vw, 40px) rotate(3deg); }
+  66%  { transform: translate(98vw, 8px) rotate(-3deg); }
+  72%, 100% { transform: translate(115vw, -10px) rotate(-3deg); }
+}
+.magic-scene.compact .m-owl { width: 120px; }
+@media (max-width: 900px) { .m-owl { width: 110px; } }
+@media (max-width: 620px) { .m-owl { width: 90px; } }
+@media (prefers-reduced-motion: reduce) { .owl-cute, .owl-cute .owl-wing, .owl-cute .owl-eyes, .owl-cute .owl-letter-cute { animation: none !important; } .owl-cute .owl-wing-near { transform: rotate(20deg); } }
+
+/* =====================================================================
+   v5.1 — Page intro text: a proper lead paragraph, not a stray note
+   Sits beside the title, aligned with its baseline, with a gold rule
+   ===================================================================== */
+.page-header { align-items: flex-end; gap: 40px; padding-bottom: 28px; margin-bottom: 44px; border-bottom: 1px solid var(--v2-border-strong); }
+.page-header::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 120px; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
+.page-header > p {
+  flex: 0 1 440px; max-width: 440px; margin: 0 0 6px; padding: 2px 0 2px 20px;
+  border-left: 3px solid var(--gold);
+  font-family: var(--f-story); font-style: italic; font-weight: 400;
+  font-size: clamp(17px, 1.45vw, 20px); line-height: 1.55; letter-spacing: .005em;
+  color: var(--ink-soft); text-align: left; text-wrap: pretty;
+}
+body.dark-mode .page-header > p { color: #d9cfb6; border-left-color: var(--gold-2); }
+body.role-organiser .page-header > p { border-left-color: var(--v2-org); }
+.page-header > .btn { flex: none; margin-bottom: 6px; }
+@media (max-width: 900px) {
+  .page-header { display: block; padding-bottom: 22px; margin-bottom: 34px; }
+  .page-header > p { max-width: 100%; margin: 18px 0 0; font-size: 17px; }
+  .page-header > .btn { margin-top: 18px; }
+}
+
+/* =====================================================================
+   v5.2 — Same lead-text style for Gallery, Event spotlight + Album intros
+   and a soft backdrop for forms
+   ===================================================================== */
+.gallery-header-actions { max-width: 440px; flex: 0 1 440px; margin: 0 0 6px; display: block; }
+.gallery-header-actions > p,
+.events-spotlight-copy,
+.gallery-album-heading > p {
+  flex: 0 1 400px; max-width: 420px; margin: 0 0 6px; padding: 2px 0 2px 20px;
+  border-left: 3px solid var(--gold);
+  font-family: var(--f-story); font-style: italic; font-weight: 400;
+  font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; letter-spacing: .005em;
+  color: var(--ink-soft); text-align: left; text-wrap: pretty;
+}
+.gallery-header-actions > p { max-width: 440px; }
+body.dark-mode .gallery-header-actions > p, body.dark-mode .events-spotlight-copy, body.dark-mode .gallery-album-heading > p { color: #d9cfb6; border-left-color: var(--gold-2); }
+body.role-organiser .gallery-header-actions > p, body.role-organiser .events-spotlight-copy, body.role-organiser .gallery-album-heading > p { border-left-color: var(--v2-org); }
+.events-spotlight-head { align-items: flex-end; }
+@media (max-width: 900px) {
+  .gallery-header-actions { max-width: 100%; margin-top: 18px; }
+  .gallery-header-actions > p { max-width: 100%; font-size: 17px; }
+  .events-spotlight-copy, .gallery-album-heading > p { max-width: 100%; margin-top: 14px; }
+}
+
+/* soft backdrop behind the Create Event form (and other form cards) */
+body:not(.dark-mode) .form-shell {
+  background:
+    radial-gradient(520px 260px at 100% 0%, rgba(238, 186, 48, .20), transparent 70%),
+    radial-gradient(460px 260px at 0% 100%, rgba(174, 0, 1, .06), transparent 70%),
+    radial-gradient(rgba(150, 105, 35, .14) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #fff8e6, #f6e8c6) !important;
+  border-color: rgba(150, 105, 35, .38) !important;
+}
+body.dark-mode .form-shell {
+  background:
+    radial-gradient(520px 260px at 100% 0%, rgba(240, 194, 75, .09), transparent 70%),
+    radial-gradient(460px 260px at 0% 100%, rgba(116, 0, 1, .16), transparent 70%),
+    radial-gradient(rgba(240, 194, 75, .09) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #17162f, #121126) !important;
+}
+.form-shell { position: relative; overflow: hidden; }
+.form-shell::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #ae0001, #eeba30 33%, #2a623d 55%, #222f5b 78%, #ecb939); }
+
+/* =====================================================================
+   v5.3 — Smoother page-to-page navigation (no pop-in / layout jumps)
+   ===================================================================== */
+/* reserve space while the page content is being drawn, and keep the footer from jumping up */
+#pageContent { min-height: 70vh; animation: pageIn .4s ease-out both; }
+#pageContent:empty + .footer { visibility: hidden; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* scene pieces are injected a moment after the page: fade them in instead of popping in */
+.magic-scene, .magic-horizon, .brand-crest { animation: softIn .7s ease-out both; }
+@keyframes softIn { from { opacity: 0; } }
+.magic-scene { animation-name: softIn; }
+@media (prefers-reduced-motion: reduce) { #pageContent, .magic-scene, .magic-horizon, .brand-crest { animation: none; } }

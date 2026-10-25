@@ -470,7 +470,8 @@ function normalizeEvents(list) {
     }
     return event;
   });
-  try { localStorage.setItem("campuslyEvents", JSON.stringify(cleaned)); } catch (e) {}
+  // NOTE: deliberately not written back to localStorage. Writing here ran on every page load, before the
+  // cloud copy had loaded, so a stale/default list was treated as a fresh edit and overwrote published events.
   return cleaned;
 }
 
@@ -3645,7 +3646,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   // Events published before ownership tracking belong to the first organizer account that opens the app.
-  if (session.role === "organiser") {
+  if (session.role === "organiser" && CampuslyAuth.mode !== "firebase") {   // (cloud mode: skip, it would write before the cloud copy loads)
     let claimed = false;
     events.forEach(e => { if (!e.createdBy && e.organiser === "Campusly Organiser" && String(e.id).length >= 13) { e.createdBy = currentUid(); claimed = true; } });
     if (claimed) saveData("campuslyEvents", events);
@@ -3664,6 +3665,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (CampuslyAuth.cloudChanged()) refreshFromCloud();                                 // newer data arrived
     }).catch(() => {});
   }
+
+  window.addEventListener("campusly:cloud", () => refreshFromCloud());   // someone published/changed an event
 
   window.addEventListener("storage", e => {
     if (!e.key) return;
