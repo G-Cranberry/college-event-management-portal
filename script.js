@@ -300,7 +300,13 @@ function pushNotification(uid, mode, title, text) {
 }
 function myNotifications() { return readNotifications().filter(n => n.mode === currentRole); }
 function renderNotificationBadge() {
-  document.querySelector(".notification-btn")?.classList.toggle("has-unread", myNotifications().some(n => !n.read));
+  const btn = document.querySelector(".notification-btn");
+  if (!btn) return;
+  const unread = myNotifications().filter(n => !n.read).length;
+  btn.classList.toggle("has-unread", unread > 0);
+  btn.dataset.count = unread > 9 ? "9+" : String(unread);
+  const badge = btn.querySelector(".notif-badge");
+  if (badge) badge.textContent = unread > 9 ? "9+" : unread || "";
 }
 function timeAgo(iso) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -309,20 +315,68 @@ function timeAgo(iso) {
   if (mins < 1440) return `${Math.round(mins / 60)} h ago`;
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+const NOTIF_ICONS = {
+  cert: '<path d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z"/><path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7"/>',
+  ticket: '<rect x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="M9 3.5h6V6H9z"/><path d="m9 13.5 2 2 4-4"/>',
+  bus: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/><path d="M8.5 14h.01M15.5 14h.01"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',
+  bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/>'
+};
+function notifKind(n) {
+  const t = `${n.title} ${n.text}`;
+  if (/certificate/i.test(t)) return "cert";
+  if (/ride|bus|seat|driver|carpool/i.test(t)) return "bus";
+  if (/check|attend|scan/i.test(t)) return "check";
+  if (/regist|pass|team/i.test(t)) return "ticket";
+  return "bell";
+}
+function notifTarget(n) {
+  const t = `${n.title} ${n.text}`;
+  const org = n.mode === "organiser";
+  if (/certificate/i.test(t)) return org ? "manage.html" : "certificates.html";
+  if (/ride|bus|seat|driver|carpool/i.test(t)) return "transport.html";
+  if (/attendance|checked in/i.test(t)) return org ? "manage.html" : "registrations.html";
+  if (/event published/i.test(t)) return "manage.html";
+  if (/registration (confirmed)|pass/i.test(t) && !org) return "wallet.html";
+  if (/registration|registered|cancelled/i.test(t)) return org ? "manage.html" : "registrations.html";
+  return "";
+}
+function openNotification(id) {
+  const n = readNotifications().find(x => x.id === id);
+  document.getElementById("notifPanel")?.classList.remove("show");
+  if (!n) return;
+  const target = notifTarget(n);
+  const here = (location.pathname.split("/").pop() || "index.html");
+  if (target && target !== here) { location.href = target; return; }
+  // No page to jump to (or already there): show the full message instead of doing nothing.
+  const kind = notifKind(n);
+  openModal(`<div class="notif-modal"><span class="notif-ico k-${kind}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NOTIF_ICONS[kind]}</svg></span><p class="eyebrow">OWL POST · ${timeAgo(n.time).toUpperCase()}</p><h2>${escapeHtml(n.title)}</h2><p class="notif-modal-text">${escapeHtml(n.text)}</p><div class="success-actions"><button class="btn btn-dark" onclick="closeModal()">Got it</button></div></div>`);
+}
+function notifItemHtml(n) {
+  const kind = notifKind(n);
+  const go = notifTarget(n) ? '<svg class="notif-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' : "";
+  return `<div class="notif-item ${n.read ? "" : "unread"}" role="button" tabindex="0" onclick="openNotification('${n.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotification('${n.id}')}"><span class="notif-ico k-${kind}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NOTIF_ICONS[kind]}</svg></span><div class="notif-body"><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.text)}</p><small>${timeAgo(n.time)}</small></div>${go}${n.read ? "" : '<i class="notif-dot"></i>'}</div>`;
+}
 function toggleNotifications(e) {
   e?.stopPropagation();
-  document.getElementById("profileMenu")?.classList.remove("show");
+  closeProfileMenu();
   let panel = document.getElementById("notifPanel");
   if (!panel) { panel = document.createElement("div"); panel.id = "notifPanel"; panel.className = "notif-panel"; document.querySelector(".nav-actions")?.appendChild(panel); }
   if (panel.classList.contains("show")) { panel.classList.remove("show"); return; }
   const mine = myNotifications();
-  panel.innerHTML = `<div class="notif-head"><strong>Notifications</strong>${mine.length ? '<button type="button" onclick="clearNotifications()">Clear</button>' : ""}</div>` +
-    (mine.length ? mine.map(n => `<div class="notif-item ${n.read ? "" : "unread"}"><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.text)}</p><small>${timeAgo(n.time)}</small></div>`).join("")
-      : `<div class="notif-empty">You're all caught up. Registrations, check-ins and certificates will show up here.</div>`);
+  const unread = mine.filter(n => !n.read).length;
+  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+  const today = mine.filter(n => new Date(n.time) >= startOfDay), earlier = mine.filter(n => new Date(n.time) < startOfDay);
+  const group = (label, list) => list.length ? `<div class="notif-group"><span>${label}</span></div>${list.map(notifItemHtml).join("")}` : "";
+  panel.innerHTML = `<div class="notif-head"><div><strong>Notifications</strong><small>${unread ? `${unread} new` : "All caught up"}</small></div>${mine.length ? '<button type="button" onclick="clearNotifications()">Clear all</button>' : ""}</div>` +
+    `<div class="notif-scroll">` + (mine.length ? group("Today", today) + group("Earlier", earlier)
+      : `<div class="notif-empty"><span class="notif-empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NOTIF_ICONS.bell}</svg></span><strong>You're all caught up</strong><p>Registrations, check-ins and certificates will show up here.</p></div>`) + `</div>`;
   panel.classList.add("show");
   const all = readNotifications().map(n => n.mode === currentRole ? { ...n, read: true } : n);
   localStorage.setItem(`campuslyNotifications:${currentUid()}`, JSON.stringify(all));
-  renderNotificationBadge();
+  // Keep the "unread" highlight visible while the panel is open, clear the badge right away.
+  const btn = document.querySelector(".notification-btn");
+  btn?.classList.remove("has-unread"); if (btn) btn.dataset.count = "0";
 }
 function clearNotifications() {
   localStorage.setItem(`campuslyNotifications:${currentUid()}`, JSON.stringify(readNotifications().filter(n => n.mode !== currentRole)));
@@ -461,12 +515,38 @@ function showLoading(duration = 900) {
   loadingTimer = setTimeout(hideLoading, duration);
 }
 
-function hideLoading() {
+// On the sign in / sign up pages the splash screen stays up for a minimum time after a (hard) refresh,
+// so it is actually seen instead of flashing away the moment the page is ready.
+const LOADER_MIN_MS = 1800;
+function hideLoading(force) {
   const loader = document.getElementById("loadingScreen");
   if (!loader) return;
+  const pg = document.body && document.body.dataset.page;
+  if (force !== true && (pg === "login" || pg === "signup")) {
+    const remaining = LOADER_MIN_MS - performance.now();
+    if (remaining > 0) {
+      clearTimeout(hideLoading._t);
+      hideLoading._t = setTimeout(() => hideLoading(true), remaining);
+      return;
+    }
+  }
   loader.classList.add("is-hidden");
   loader.setAttribute("aria-hidden", "true");
 }
+
+// Friendly rotating status line under the loader.
+document.addEventListener("DOMContentLoaded", () => {
+  const note = document.querySelector("#loadingScreen small");
+  if (!note) return;
+  const lines = ["Preparing your events & passes", "Syncing your campus", "Almost there…"];
+  let i = 0;
+  const timer = setInterval(() => {
+    if (document.getElementById("loadingScreen")?.classList.contains("is-hidden")) { clearInterval(timer); return; }
+    i = (i + 1) % lines.length;
+    note.classList.add("swap");
+    setTimeout(() => { note.textContent = lines[i]; note.classList.remove("swap"); }, 180);
+  }, 700);
+});
 
 function showLogin() {
   document.getElementById("loginScreen").classList.remove("hidden");
@@ -577,25 +657,82 @@ function applyRoleToNavbar() {
 
 function updateUserInterface() {
   applyRoleToNavbar();
+  const user = currentUser();
   const name = displayName();
   const nameEl = document.getElementById("profileName");
   const roleEl = document.getElementById("profileRole");
   const avatarEl = document.getElementById("profileAvatar");
   if (nameEl) nameEl.textContent = name;
   if (roleEl) roleEl.textContent = roleLabel().toUpperCase();
-  if (avatarEl) avatarEl.textContent = name.charAt(0).toUpperCase();
-  const menu = document.getElementById("profileMenu");
-  if (menu && !document.getElementById("modeSwitchBtn")) {
-    const btn = document.createElement("button");
-    btn.id = "modeSwitchBtn";
-    btn.onclick = () => switchMode();
-    menu.insertBefore(btn, menu.querySelector("button"));
-  }
-  const switchBtn = document.getElementById("modeSwitchBtn");
-  if (switchBtn) switchBtn.textContent = currentRole === "organiser" ? "Switch to Participant mode" : "Switch to Organizer mode";
+  paintAvatar(avatarEl, user);
+  renderNavMedal();
+  document.getElementById("profileChipRing")?.remove();
+  document.querySelector(".profile-chip")?.setAttribute("data-role", currentRole);
   renderNotificationBadge();
   radialNavIndex = 0;
   renderRadialNav();
+}
+
+/* ---------- Icons used by the profile popover ---------- */
+const UI_ICONS = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7"/>',
+  camera: '<path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  logout: '<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  ticket: '<rect x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="M9 3.5h6V6H9z"/><path d="m9 13.5 2 2 4-4"/>',
+  layout: '<rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+};
+function uiIcon(name, cls = "") {
+  return `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI_ICONS[name] || ""}</svg>`;
+}
+
+function renderProfileMenu() {
+  const menu = document.getElementById("profileMenu");
+  if (!menu) return;
+  const user = currentUser();
+  const org = currentRole === "organiser";
+  const dark = document.body.classList.contains("dark-mode");
+  menu.innerHTML = `
+    <div class="pm-head">
+      <button type="button" class="pm-avatar-btn" onclick="openAvatarPicker()" aria-label="Change profile picture">
+        <span class="avatar avatar-lg" data-avatar></span>
+        ${medalPin("medal-pin-md")}
+        <span class="pm-cam">${uiIcon("camera")}</span>
+      </button>
+      <div class="pm-id">
+        <strong>${escapeHtml(displayName())}</strong>
+        <span>${escapeHtml(user.email || "")}</span>
+        <em class="pm-role ${org ? "org" : "att"}">${org ? "Organizer" : "Participant"}</em>
+        ${org ? "" : `<em class="pm-level ${currentMedal().slug}">${escapeHtml(currentMedal().name)}</em>`}
+      </div>
+    </div>
+    <div class="pm-label">Using Campusly as</div>
+    <div class="pm-seg" data-mode="${org ? "organiser" : "attendee"}" role="group" aria-label="Switch mode">
+      <span class="pm-seg-thumb"></span>
+      <button type="button" class="${org ? "" : "active"}" onclick="switchMode('attendee')">${uiIcon("ticket")}Participant</button>
+      <button type="button" class="${org ? "active" : ""}" onclick="switchMode('organiser')">${uiIcon("layout")}Organizer</button>
+    </div>
+    <div class="pm-links">
+      <a href="profile.html" role="menuitem">${uiIcon("user")}<span>My profile</span></a>
+      <a class="attendee-only" href="certificates.html" role="menuitem">${uiIcon("award")}<span>Certificates</span></a>
+      <button type="button" role="menuitem" onclick="openAvatarPicker()">${uiIcon("camera")}<span>Change photo</span></button>
+      <button type="button" role="menuitem" class="pm-theme" onclick="menuToggleTheme()">${uiIcon(dark ? "sun" : "moon")}<span>Dark mode</span><i class="pm-switch ${dark ? "on" : ""}"></i></button>
+    </div>
+    <div class="pm-foot"><button type="button" class="pm-logout" role="menuitem" onclick="logout()">${uiIcon("logout")}<span>Log out</span></button></div>`;
+  paintAvatar(menu.querySelector("[data-avatar]"), user);
+}
+
+function menuToggleTheme() {
+  toggleTheme();
+  renderProfileMenu();
+}
+
+function closeProfileMenu() {
+  document.getElementById("profileMenu")?.classList.remove("show");
+  document.querySelector(".profile-chip")?.setAttribute("aria-expanded", "false");
 }
 
 function navigate(page) {
@@ -659,6 +796,7 @@ function renderCurrentPage() {
   setupFeaturedCarousel();
   setupEventCardMotion();
   setupWalletInteraction();
+  setupWalletStack();
   if (page === "scanner") setupScanner();
   if (page === "create") startFormBuilder(null, "individual");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -720,6 +858,7 @@ function renderHome() {
       <div class="mini-features">
         ${features.map((f, i) => `<article class="mini-feature"><div class="feature-number">0${i + 1}</div><h3>${f[0]}</h3><p>${f[1]}</p></article>`).join("")}
       </div>
+      <section class="pulse" id="campusPulse" aria-live="polite"></section>
     </section>
   `;
 }
@@ -1304,7 +1443,7 @@ function renderRegistrations() {
         ? `<div class="events-grid">${registeredEvents.map(event => eventCard(event)).join("")}</div>`
         : `<div class="soft-card" style="padding:70px;text-align:center">
             <p class="eyebrow">NOTHING HERE YET</p>
-            <h2 style="font-family:'Space Grotesk';font-size:35px;margin:10px 0">Your next event is waiting.</h2>
+            <h2 style="font-family:'Space Grotesk',system-ui,sans-serif;font-size:35px;margin:10px 0">Your next event is waiting.</h2>
             <p style="color:#777;margin-bottom:20px">Explore campus events and reserve your first spot.</p>
             <button class="btn btn-dark" onclick="navigate('events')">Explore events ↗</button>
           </div>`
@@ -1582,49 +1721,133 @@ function cancelOffer(rideId) {
 
 /* ---------- WALLET ---------- */
 
+/* Pass colours per event category (used by the stacked wallet cards and the ticket panel) */
+const WALLET_THEMES = {
+  Technical: ["#16302a", "#3f7a54", "#f0c24b"],
+  Cultural:  ["#5a2412", "#e0692b", "#ffd9a8"],
+  Sports:    ["#10294a", "#2f78c4", "#b5dcff"],
+  Academic:  ["#3a2f12", "#b8903a", "#ffe9a8"],
+  Art:       ["#4a1230", "#d6336c", "#ffc2da"],
+  Music:     ["#25164a", "#7a4fd1", "#dccbff"]
+};
+function walletTheme(category) { return WALLET_THEMES[category] || ["#262a24", "#5f7a58", "#d9f99d"]; }
+function walletVars(category) { const [c1, c2, ac] = walletTheme(category); return `--c1:${c1};--c2:${c2};--ac:${ac}`; }
+
+function walletDateParts(dateStr) {
+  const m = String(dateStr || "").match(/([A-Za-z]+)\s+(\d{1,2})/);
+  return m ? { mon: m[1].slice(0, 3).toUpperCase(), day: m[2] } : { mon: "", day: "" };
+}
+
+function walletPocketCard(event, index) {
+  const details = registrationDetails[event.id] || {};
+  const passNo = passNoFor(event.id);
+  const { mon, day } = walletDateParts(event.date);
+  return `
+    <div class="wl-pcard" role="option" data-id="${event.id}" data-i="${index}" style="${walletVars(event.category)}" aria-label="${escapeHtml(event.title)} pass">
+      <span class="wl-pcard-art" aria-hidden="true"></span>
+      <span class="wl-pcard-top"><em>${escapeHtml(event.category)}</em><span class="wl-pcard-date"><b>${escapeHtml(day)}</b><small>${escapeHtml(mon)}</small></span></span>
+      <strong class="wl-pcard-title">${escapeHtml(event.title)}</strong>
+      <span class="wl-player">
+        <span class="wl-player-qr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4"/></svg></span>
+        <span class="wl-player-info"><b>${escapeHtml(passNo)}</b><small>${escapeHtml(event.time)} · ${details.mode === "team" ? "Team" : "Solo"}</small></span>
+        <button type="button" class="wl-play" aria-label="Open ${escapeHtml(event.title)} pass" data-open="${event.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg></button>
+      </span>
+      <span class="wl-pcard-bar" aria-hidden="true"><i></i></span>
+    </div>`;
+}
+
+function walletPocketStage(cardsHtml, count) {
+  return `
+    <div class="wl-stage ${count ? "" : "is-empty"}" id="wlStage" tabindex="0" role="listbox" aria-label="Your event passes">
+      <div class="wl-glow" aria-hidden="true"></div>
+      <div class="wl-pocket">
+        <div class="wl-pocket-back" aria-hidden="true"></div>
+        <div class="wl-cards">${cardsHtml}</div>
+        <div class="wl-pocket-front" aria-hidden="true">
+          <span class="wl-fill"></span><span class="wl-sheen"></span>
+          <div class="wl-brand"><i>C</i><b>campusly</b></div>
+        </div>
+      </div>
+      <div class="wl-floor" aria-hidden="true"></div>
+      ${count ? `
+      <div class="wl-controls">
+        <button type="button" class="wl-nav" data-dir="-1" aria-label="Previous pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div class="wl-arrow-wrap"><i class="wl-arrow" aria-hidden="true"></i><small class="wl-count">01 / ${String(count).padStart(2, "0")}</small></div>
+        <button type="button" class="wl-nav" data-dir="1" aria-label="Next pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>` : `
+      <div class="wl-empty-note">
+        <p class="eyebrow">EMPTY WALLET</p>
+        <h2>No passes yet.</h2>
+        <p>Register for an event and its pass will slide into your wallet.</p>
+        <button class="btn btn-lime" onclick="navigate('events')">Explore events ↗</button>
+      </div>`}
+    </div>`;
+}
+
+function walletDetail(event, userName, userId) {
+  const details = registrationDetails[event.id] || {};
+  const passNo = passNoFor(event.id);
+  return `
+    <div class="wl-ticket" style="${walletVars(event.category)}">
+      <div class="wl-ticket-head">
+        <div><p class="eyebrow">${escapeHtml(event.category)} EVENT PASS</p><h2>${escapeHtml(event.title)}</h2></div>
+        <span class="wl-live">ACTIVE</span>
+      </div>
+      <div class="wl-qr-wrap">
+        <div class="wl-qr">${qrMarkup(qrPayload(passNo))}</div>
+        <small>Show this QR at the entry gate</small>
+      </div>
+      <div class="wl-perf" aria-hidden="true"><i></i><span></span><i></i></div>
+      <dl class="wl-info">
+        <div><dt>Date</dt><dd>${escapeHtml(event.date)}</dd></div>
+        <div><dt>Time</dt><dd>${escapeHtml(event.time)}</dd></div>
+        <div class="wide"><dt>Venue</dt><dd>${escapeHtml(event.venue)}</dd></div>
+        <div><dt>Holder</dt><dd>${escapeHtml(userName)}</dd></div>
+        <div><dt>Entry</dt><dd>${details.mode === "team" ? "Team" : "Individual"}</dd></div>
+        <div><dt>Student ID</dt><dd>${escapeHtml(userId)}</dd></div>
+        <div><dt>Pass no.</dt><dd>${escapeHtml(passNo)}</dd></div>
+      </dl>
+      <div class="wl-actions">
+        <button class="btn btn-dark" onclick="showPass(${event.id})">Open full pass ↗</button>
+        <button class="btn btn-outline" onclick="navigate('transport')">Find a ride</button>
+      </div>
+    </div>`;
+}
+
 function renderWallet() {
   const activePasses = events.filter(event => registrations.includes(event.id));
   const userName = getUserName() || "Participant";
   const userId = getUserId();
   const level = getEventLevel(attendanceStats.attended);
+  const stat = (icon, value, label) => `<article class="wl-stat"><span class="wl-stat-ico">${icon}</span><div><strong>${value}</strong><small>${label}</small></div></article>`;
+  const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
   return `
-    <section class="page wallet-page">
+    <section class="page wallet-page wl-page">
       <div class="page-header wallet-heading">
         <div><p class="eyebrow">CAMPUSLY WALLET</p><h1>Your<br><span>passes.</span></h1></div>
-        <p>Your confirmed event passes live inside this small wallet. Hover to lift a pass, then click the pass you want to open and scan.</p>
+        <p>Your confirmed passes live in this glass pocket. Pick a pass, open its QR and scan it at the gate.</p>
       </div>
 
-      <div class="wallet-gamification">
-        <article class="gamification-card streak-card">
-          <div class="gamification-icon">↗</div>
-          <div><p class="eyebrow">EVENT STREAK</p><strong>${attendanceStats.attended}</strong><span>EVENTS ATTENDED</span></div>
-          <div class="streak-badge"><strong>${attendanceStats.streak}</strong><span>CURRENT STREAK</span></div>
-        </article>
-        <article class="gamification-card level-card ${level.slug}">
-          <div class="level-medallion"><span>✦</span></div>
-          <div><p class="eyebrow">EVENT LEVEL BADGE</p><strong>${level.name}</strong><span>${level.description}</span></div>
-          <small>${level.next}</small>
-        </article>
+      <div class="wl-stats">
+        ${stat(I('<rect x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="m9 13.5 2 2 4-4"/>'), String(activePasses.length).padStart(2, "0"), "ACTIVE PASSES")}
+        ${stat(I('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), attendanceStats.attended, "EVENTS ATTENDED")}
+        ${stat(I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), attendanceStats.streak, "CURRENT STREAK")}
+        ${stat(I('<circle cx="12" cy="9" r="6"/><path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7"/>'), escapeHtml(level.name), "EVENT LEVEL")}
       </div>
 
-      <div class="wallet-case-wrap">
-        <div class="wallet-case" tabindex="0" aria-label="Campusly event wallet">
-          <div class="wallet-case-top"><span>CAMPUSLY WALLET</span><b>${String(activePasses.length).padStart(2,"0")} PASSES</b></div>
-          <div class="wallet-flap" aria-hidden="true"><div class="wallet-flap-logo">C</div><span>CAMPUSLY</span><i></i></div>
-          <div class="wallet-cards">
-            ${activePasses.length ? activePasses.map((event, index) => renderMiniPass(event, userName, userId, index)).join("") : `
-              <div class="wallet-empty-mini"><span class="empty-wallet-icon">◌</span><p class="eyebrow">EMPTY WALLET</p><h2>No pass yet.</h2><button class="btn btn-dark" onclick="navigate('events')">Explore events ↗</button></div>
-            `}
-          </div>
-          <div class="wallet-case-bottom"><span>SWIPE ↑ ↓ TO BROWSE</span><span>CLICK A PASS TO SCAN ↗</span></div>
+      <div class="wl-layout ${activePasses.length ? "" : "is-empty"}">
+        <div class="wl-stage-col">
+          ${walletPocketStage(activePasses.map((event, index) => walletPocketCard(event, index)).join(""), activePasses.length)}
+          ${activePasses.length ? `<p class="wl-hint">Tap a side pass to bring it forward · tap the ▶ button to open its QR · swipe or use ← →</p>` : ""}
         </div>
+        ${activePasses.length ? `<aside class="wl-detail" id="wlDetail" aria-live="polite">${walletDetail(activePasses[0], userName, userId)}</aside>` : ""}
       </div>
 
       <div class="section-label certificate-heading">CERTIFICATES</div>
       <div class="certificate-list">
-        ${certificates.length === 0 ? `<div class="soft-card" style="padding:28px;text-align:center"><p class="eyebrow">NO CERTIFICATES YET</p><p style="color:#777;margin-top:8px">Certificates you earn at events will appear here.</p></div>` : ""}
-        ${certificates.map(certificate => `<article class="soft-card certificate"><div class="certificate-icon">✦</div><div><h3>${certificate.event}</h3><p>${certificate.type} · ${certificate.date}</p></div><button class="btn btn-outline" onclick="showCertificate(${certificate.eventId})">View</button></article>`).join("")}
+        ${certificates.length === 0 ? `<div class="soft-card wl-cert-empty"><p class="eyebrow">NO CERTIFICATES YET</p><p>Certificates you earn at events will appear here.</p></div>` : ""}
+        ${certificates.map(certificate => `<article class="soft-card certificate"><div class="certificate-icon">✦</div><div><h3>${escapeHtml(certificate.event)}</h3><p>${escapeHtml(certificate.type)} · ${escapeHtml(certificate.date)}</p></div><button class="btn btn-outline" onclick="showCertificate(${certificate.eventId})">View</button></article>`).join("")}
       </div>
     </section>
   `;
@@ -1847,6 +2070,37 @@ function getEventLevel(attended) {
   return { name: current.name, slug: current.slug, description: current.description, next: next ? `${remaining} more for ${next.name}` : "You are at the top level" };
 }
 
+/* The medal shown on the profile = the same medal as the Achievements section.
+   Participants: derived from events attended (LEVELS). Organizers: the crown shown in their achievements card. */
+function currentMedal() {
+  if (currentRole === "organiser") return { slug: "legend", icon: "♛", name: "Organizer", detail: "Organizer" };
+  const info = levelInfo(attendanceStats.attended);
+  return {
+    slug: info.current.slug,
+    icon: info.current.icon,
+    name: info.current.name,
+    detail: info.next ? `${info.current.name} · ${info.remaining} more event${info.remaining === 1 ? "" : "s"} for ${info.next.name}` : `${info.current.name} · top level`
+  };
+}
+function medalPin(extra = "") {
+  const m = currentMedal();
+  return `<span class="medal-pin ${m.slug} ${extra}" title="${escapeHtml(m.detail)}" aria-label="${escapeHtml(m.name)} medal">${m.icon}</span>`;
+}
+// Navbar avatar: wrap once, then (re)draw the medal so it always matches the current level.
+function renderNavMedal() {
+  const av = document.getElementById("profileAvatar");
+  if (!av) return;
+  let wrap = av.parentElement;
+  if (!wrap || !wrap.classList.contains("av-wrap")) {
+    wrap = document.createElement("span");
+    wrap.className = "av-wrap";
+    av.parentNode.insertBefore(wrap, av);
+    wrap.appendChild(av);
+  }
+  wrap.querySelector(".medal-pin")?.remove();
+  wrap.insertAdjacentHTML("beforeend", medalPin("medal-pin-sm"));
+}
+
 function renderGallery() {
   const org = currentRole === "organiser";
   const allowed = galleryEvents();
@@ -2047,7 +2301,7 @@ function downloadEventPoster(eventId) {
   <circle cx="180" cy="1180" r="320" fill="#c99b6b" opacity=".18"/>
   <text x="72" y="110" fill="#d7dfd0" font-family="Arial" font-size="26" letter-spacing="7">CAMPUSLY EVENT POSTER</text>
   <text x="72" y="640" fill="#f7f4eb" font-family="Arial" font-size="88" font-weight="700">${escapeSvg(event.title)}</text>
-  <text x="72" y="710" fill="#c7f36a" font-family="Arial" font-size="30">${escapeSvg(event.category)}</text>
+  <text x="72" y="710" fill="#f0c24b" font-family="Arial" font-size="30">${escapeSvg(event.category)}</text>
   <text x="72" y="790" fill="#f7f4eb" font-family="Arial" font-size="36">${escapeSvg(event.date)} · ${escapeSvg(event.time)}</text>
   <text x="72" y="845" fill="#f7f4eb" font-family="Arial" font-size="30">${escapeSvg(event.venue)}</text>
   <text x="72" y="1220" fill="#d8ddd5" font-family="Arial" font-size="22">Organised by ${escapeSvg(event.organiser)}</text>
@@ -2279,7 +2533,7 @@ function renderAchievements(org, d) {
         </div>
       </div>`;
   }
-  return `<article class="soft-card ach-card">
+  return `<article class="soft-card ach-card" id="achievements">
     <div class="ach-top">${hero}</div>
     <div class="ach-badges-head"><h4>Badges</h4><span>${unlocked} / ${badges.length} unlocked</span></div>
     <div class="ach-badges">
@@ -2349,11 +2603,11 @@ function renderProfile() {
       <div class="profile-hero-grid">
         <article class="profile-card-main profile-identity-card">
           <div class="profile-identity-top">
-            <div class="profile-big-avatar">${profile.name.charAt(0).toUpperCase()}</div>
-            <div class="profile-level-badge">
-              <span class="profile-level-dot"></span>
+            <button type="button" class="profile-big-avatar ${user.avatar && user.avatar.src ? "has-img" : ""}" ${user.avatar && user.avatar.src ? `style="background-image:url('${user.avatar.src}')"` : ""} onclick="openAvatarPicker()" aria-label="Change profile picture" title="Change profile picture">${user.avatar && user.avatar.src ? "" : escapeHtml(profile.name.charAt(0).toUpperCase())}${medalPin("medal-pin-lg")}<span class="pba-cam">${uiIcon("camera")}</span></button>
+            <a class="profile-level-badge" href="#achievements" title="${escapeHtml(currentMedal().detail)}">
+              <span class="lvl-medal ${currentMedal().slug}">${currentMedal().icon}</span>
               ${org ? "Organizer" : level}
-            </div>
+            </a>
           </div>
           <p class="eyebrow">${roleLabel().toUpperCase()}</p>
           <h2>${escapeHtml(profile.name)}</h2>
@@ -2368,6 +2622,7 @@ function renderProfile() {
           </div>
           <div class="profile-actions">
             <button class="btn btn-dark" onclick="openEditProfile()">Edit profile</button>
+            <button class="btn btn-outline" onclick="openAvatarPicker()">Change photo</button>
             ${org ? `<button class="btn btn-outline" onclick="navigate('manage')">Manage events ↗</button>` : `<button class="btn btn-outline" onclick="navigate('wallet')">View wallet ↗</button>`}
           </div>
           <div class="mode-switch" role="group" aria-label="Switch mode">
@@ -2490,7 +2745,7 @@ function saveProfile(event) {
 
 /* ---------- Certificate templates (one per event theme) ---------- */
 const CERT_THEMES = {
-  Technical: { name: "Circuit",   bg: "#0f1b17", bg2: "#17302a", ink: "#eaf7ee", accent: "#c7f36a", sub: "#9fc3b0", motif: "circuit" },
+  Technical: { name: "Circuit",   bg: "#0f1b17", bg2: "#17302a", ink: "#eaf7ee", accent: "#f0c24b", sub: "#9fc3b0", motif: "circuit" },
   Cultural:  { name: "Rangoli",   bg: "#fbf1e4", bg2: "#f6dcc0", ink: "#3b1d12", accent: "#c4572b", sub: "#8a5a44", motif: "rangoli" },
   Sports:    { name: "Podium",    bg: "#10202e", bg2: "#1b3a52", ink: "#f4f8fb", accent: "#ffb703", sub: "#9db8cc", motif: "stripes" },
   Academic:  { name: "Scholar",   bg: "#f3f0e8", bg2: "#e4e0d2", ink: "#171613", accent: "#8a6d2f", sub: "#6b685f", motif: "laurel" },
@@ -3037,8 +3292,9 @@ function setupEventCardMotion() {
       const ripple = document.createElement("span");
       ripple.className = "card-ripple";
       const rect = card.getBoundingClientRect();
-      ripple.style.left = (event.clientX - rect.left) + "px";
-      ripple.style.top = (event.clientY - rect.top) + "px";
+      const zoomK = (card.offsetWidth ? rect.width / card.offsetWidth : 1) || 1;   // the portal UI is CSS-zoomed (see --ui-zoom)
+      ripple.style.left = ((event.clientX - rect.left) / zoomK) + "px";
+      ripple.style.top = ((event.clientY - rect.top) / zoomK) + "px";
       card.appendChild(ripple);
       setTimeout(() => ripple.remove(), 550);
       showEvent(id);
@@ -3100,49 +3356,89 @@ function getRadialLinks() {
   }) : [];
 }
 
+// Wheel geometry: 5 buttons on a quarter-circle arc that is centred on the toggle button.
+function radialGeometry() {
+  const small = window.innerWidth <= 760;
+  return small ? { radius: 120, btn: 46, step: 24 } : { radius: 158, btn: 56, step: 22 };
+}
+
+function buildRadialDeco() {
+  const ring = document.querySelector("#radialNav .radial-ring");
+  if (!ring) return;
+  const { radius, step } = radialGeometry();
+  if (ring.dataset.decoRadius === String(radius)) return;
+  ring.dataset.decoRadius = String(radius);
+  ring.querySelector(".radial-deco")?.remove();
+  const outer = radius + 40, inner = radius - 40, rim = radius + 62, size = rim * 2 + 20, c = size / 2;
+  const pt = (r, deg) => { const a = deg * Math.PI / 180; return [(c + Math.cos(a) * r).toFixed(1), (c + Math.sin(a) * r).toFixed(1)]; };
+  const a0 = -192, a1 = -78;           // band covers a little more than the five slots
+  const [ox0, oy0] = pt(outer, a0), [ox1, oy1] = pt(outer, a1), [ix1, iy1] = pt(inner, a1), [ix0, iy0] = pt(inner, a0);
+  const band = `M${ox0} ${oy0} A${outer} ${outer} 0 0 1 ${ox1} ${oy1} L${ix1} ${iy1} A${inner} ${inner} 0 0 0 ${ix0} ${iy0} Z`;
+  const [mx, my] = pt(radius, -135), [nx, ny] = pt(outer + 10, -135), [px, py] = pt(inner - 10, -135);
+  const circ = 2 * Math.PI * rim;
+  const deco = document.createElement("div");
+  deco.className = "radial-deco";
+  deco.setAttribute("aria-hidden", "true");
+  deco.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+    <defs>
+      <linearGradient id="rdBand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--rd-a)"/><stop offset="1" stop-color="var(--rd-b)"/></linearGradient>
+      <radialGradient id="rdGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--rd-glow)" stop-opacity=".55"/><stop offset="1" stop-color="var(--rd-glow)" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path class="rd-band" d="${band}" fill="url(#rdBand)"/>
+    <circle class="rd-rim" cx="${c}" cy="${c}" r="${rim}" fill="none" stroke-dasharray="2 ${(circ / 120 - 2).toFixed(2)}"/>
+    <circle class="rd-rim2" cx="${c}" cy="${c}" r="${inner - 12}" fill="none"/>
+    <circle cx="${mx}" cy="${my}" r="${radialGeometry().btn * 1.25}" fill="url(#rdGlow)"/>
+    <path class="rd-pointer" d="M${nx} ${ny} L${px} ${py}"/>
+  </svg>`;
+  ring.prepend(deco);
+}
+
 function renderRadialNav() {
   const nav = document.getElementById("radialNav");
   if (!nav) return;
   const links = getRadialLinks();
   const total = links.length;
   if (!total) return;
+  buildRadialDeco();
 
-  // Exactly three visible page buttons at a time.
-  // They sit on a small arc around the toggle and rotate as the user wheels/swipes.
-  // Keep all three visible buttons safely inside the viewport while preserving a radial arc.
-  const radius = window.innerWidth <= 760 ? 72 : 84;
-  const slots = [
-    { angle: -158, scale: .88, opacity: .58, z: 20 },
-    { angle: -112, scale: 1.00, opacity: 1.00, z: 30 },
-    { angle: -66,  scale: .88, opacity: .58, z: 20 }
-  ];
+  const { radius, step } = radialGeometry();
+  // delta -2..+2 → five visible slots; the middle one is the "active" page.
+  const slots = {
+    "-2": { scale: .82, opacity: .72, z: 20 },
+    "-1": { scale: .95, opacity: .95, z: 25 },
+    "0":  { scale: 1.16, opacity: 1, z: 40 },
+    "1":  { scale: .95, opacity: .95, z: 25 },
+    "2":  { scale: .82, opacity: .72, z: 20 }
+  };
+  const open = nav.classList.contains("is-open");
+  nav.querySelector(".radial-deco")?.style.setProperty("--spin", `${radialNavIndex * -step * 0.6}deg`);
 
   links.forEach((link, i) => {
     let delta = i - radialNavIndex;
     if (delta > total / 2) delta -= total;
     if (delta < -total / 2) delta += total;
-
-    const slotIndex = delta + 1;
-    if (nav.classList.contains("is-open") && slotIndex >= 0 && slotIndex < slots.length) {
-      const slot = slots[slotIndex];
-      const angle = slot.angle * Math.PI / 180;
+    const slot = slots[String(delta)];
+    link.classList.toggle("is-active", open && delta === 0);
+    if (open && slot) {
+      // Higher delta sits higher on the arc (towards the top of the screen).
+      const angle = (-135 + delta * step) * Math.PI / 180;
       link.style.setProperty("--slot-x", `${Math.cos(angle) * radius}px`);
       link.style.setProperty("--slot-y", `${Math.sin(angle) * radius}px`);
       link.style.setProperty("--slot-scale", String(slot.scale));
       link.style.setProperty("--slot-opacity", String(slot.opacity));
+      link.style.setProperty("--slot-delay", `${Math.abs(delta) * 35}ms`);
       link.style.zIndex = String(slot.z);
       link.style.pointerEvents = "auto";
       link.dataset.slotDelta = String(delta);
     } else {
       link.style.setProperty("--slot-x", "0px");
       link.style.setProperty("--slot-y", "0px");
-      link.style.setProperty("--slot-scale", ".55");
+      link.style.setProperty("--slot-scale", ".5");
       link.style.setProperty("--slot-opacity", "0");
       link.style.zIndex = "0";
       link.style.pointerEvents = "none";
       link.dataset.slotDelta = "hidden";
     }
-
     const label = link.querySelector(".radial-label");
     if (label) label.textContent = link.getAttribute("aria-label") || "";
   });
@@ -3265,10 +3561,18 @@ function setupRadialNav() {
 
 /* ---------- UTILITY FUNCTIONS ---------- */
 
-function toggleProfileMenu() {
+function toggleProfileMenu(e) {
+  e?.stopPropagation();
   document.getElementById("notifPanel")?.classList.remove("show");
-  document.getElementById("profileMenu").classList.toggle("show");
+  const menu = document.getElementById("profileMenu");
+  if (!menu) return;
+  const open = !menu.classList.contains("show");
+  if (open) renderProfileMenu();
+  menu.classList.toggle("show", open);
+  document.querySelector(".profile-chip")?.setAttribute("aria-expanded", String(open));
 }
+document.addEventListener("click", e => { if (!e.target.closest(".profile-menu, .profile-chip")) closeProfileMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeProfileMenu(); document.getElementById("notifPanel")?.classList.remove("show"); } });
 
 function closeModal() {
   document.getElementById("modal").classList.add("hidden");
@@ -3276,7 +3580,7 @@ function closeModal() {
 
 async function logout() {
   window.__campuslyLoggingOut = true;
-  document.getElementById("profileMenu")?.classList.remove("show");
+  closeProfileMenu();
   try { await CampuslyAuth.signOut(); } catch (e) {}
   localStorage.removeItem("campuslyRole");
   localStorage.removeItem("campuslyUser");
@@ -3471,3 +3775,359 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 window.addEventListener("load", hideLoading);
+
+
+/* =========================================================
+   PROFILE PICTURE — preset avatars, or upload + crop
+   Stored on the user profile as  avatar: { type, src }  (src is always a data URL)
+   ========================================================= */
+/* Hogwarts-style preset avatars: 12 house students (4 houses x 3) + 4 magical items.
+   Everything is drawn as inline SVG, so no image files are needed. */
+const AVATAR_HOUSES = [
+  { name: "Gryffindor", c1: "#b3202c", c2: "#3d070d", a: "#efbf3a", b: "#a31621", glow: "#ffd36b" },
+  { name: "Slytherin",  c1: "#3b8f5c", c2: "#0b2517", a: "#c4ccd2", b: "#1f6b3f", glow: "#bfe8d0" },
+  { name: "Ravenclaw",  c1: "#3d5db0", c2: "#0e1840", a: "#c9944f", b: "#2f4a96", glow: "#b9c9ff" },
+  { name: "Hufflepuff", c1: "#f5cf55", c2: "#7d5608", a: "#2b231d", b: "#f2c640", glow: "#fff1b0" }
+];
+const AV_SKIN = ["#f6d5b8", "#e9b98f", "#c98e62", "#9b6a45", "#6f4630"];
+/* [house, skin, hair colour, hair style, glasses, pointed hat, freckles, label] */
+const AVATAR_STUDENTS = [
+  [0, 0, "#1d1a17", 0, 1, 0, 0, "Gryffindor · messy hair & round glasses"],
+  [0, 1, "#5a3a22", 3, 0, 0, 0, "Gryffindor · bushy curls"],
+  [0, 0, "#b4531f", 5, 0, 0, 1, "Gryffindor · ginger & freckles"],
+  [1, 0, "#e6dcb4", 5, 0, 0, 0, "Slytherin · slicked blond"],
+  [1, 3, "#17130f", 1, 0, 0, 0, "Slytherin · long dark hair"],
+  [1, 1, "#2b1f17", 4, 0, 1, 0, "Slytherin · bob & pointed hat"],
+  [2, 0, "#d2ad5e", 1, 0, 0, 0, "Ravenclaw · long golden waves"],
+  [2, 4, "#14110e", 3, 0, 0, 0, "Ravenclaw · short curls"],
+  [2, 2, "#3b2418", 2, 1, 0, 0, "Ravenclaw · top-knot & glasses"],
+  [3, 1, "#6b4222", 0, 0, 1, 0, "Hufflepuff · pointed hat"],
+  [3, 3, "#1d1a17", 4, 0, 0, 1, "Hufflepuff · bob & freckles"],
+  [3, 0, "#9a4a22", 3, 1, 0, 0, "Hufflepuff · auburn curls"]
+];
+const AVATAR_NAMES = AVATAR_STUDENTS.map(s => s[7]).concat(["Brown post owl", "Golden snitch", "Wand & sparkles", "Potion flask"]);
+const AVATAR_COUNT = 16;
+
+function avStars(seed, glow) {
+  let out = "";
+  for (let k = 0; k < 9; k++) {
+    const x = (seed * 31 + k * 47) % 120 + 4, y = (seed * 17 + k * 29) % 62 + 4, r = .7 + ((k + seed) % 3) * .45;
+    out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${glow}" opacity="${.35 + (k % 4) * .15}"/>`;
+  }
+  return out;
+}
+
+function avStudentSVG(i) {
+  const [hi, si, hair, style, glasses, hat, freckles] = AVATAR_STUDENTS[i];
+  const H = AVATAR_HOUSES[hi], skin = AV_SKIN[si], robe = "#1d1a28";
+  let back = "", front = "";
+  if (style === 0) front = `<path d="M38 56c-5-26 11-38 28-37 17 0 29 13 22 38-2-9-6-15-12-17l-6 5-7-6-9 6-7-5c-5 3-8 9-9 16z" fill="${hair}"/>`;
+  if (style === 1) { back = `<path d="M35 60c-5-32 10-43 29-43s34 11 29 43v38H35z" fill="${hair}"/>`; front = `<path d="M37 57c-4-28 11-40 27-40s31 12 27 40c-3-8-7-14-12-18-9 5-21 5-30 0-5 4-9 10-12 18z" fill="${hair}"/>`; }
+  if (style === 2) { back = `<circle cx="64" cy="19" r="11" fill="${hair}"/>`; front = `<path d="M40 52c-1-20 12-28 24-28s26 8 24 28c-5-9-12-13-24-13s-19 4-24 13z" fill="${hair}"/>`; }
+  if (style === 3) front = [[42, 38, 12], [56, 28, 13], [72, 28, 13], [86, 38, 12], [37, 54, 10], [91, 54, 10], [34, 68, 8], [94, 68, 8], [64, 24, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${hair}"/>`).join("");
+  if (style === 4) { back = `<path d="M36 58c-4-30 10-41 28-41s32 11 28 41l2 24q-7 4-13 0V64H47v18q-6 4-13 0z" fill="${hair}"/>`; front = `<path d="M37 57c-4-28 11-40 27-40s31 12 27 40c-3-8-7-14-12-18-9 5-21 5-30 0-5 4-9 10-12 18z" fill="${hair}"/>`; }
+  if (style === 5) front = `<path d="M38 54c-3-24 12-34 28-33 17 1 28 13 22 33-2-8-6-12-12-15-10 6-26 7-38 15z" fill="${hair}"/>`;
+  const hatSvg = hat ? `<path d="M41 46L67 3q3 15 19 43z" fill="${robe}"/><path d="M28 47q36-12 72 0q-3 9-36 9t-36-9z" fill="#14111d"/><path d="M41.5 44q22.5-5 45 0l1.4 5q-24-6-47.8 0z" fill="${H.a}"/>` : "";
+  const specs = glasses ? `<g fill="none" stroke="#2a1f16" stroke-width="2.2"><circle cx="54" cy="58" r="7.6"/><circle cx="74" cy="58" r="7.6"/><path d="M61.6 58h4.8"/></g>` : "";
+  const fr = freckles ? `<g fill="#b9703f" opacity=".7"><circle cx="50" cy="65" r="1"/><circle cx="54" cy="67" r="1"/><circle cx="58" cy="65" r="1"/><circle cx="70" cy="65" r="1"/><circle cx="74" cy="67" r="1"/><circle cx="78" cy="65" r="1"/></g>` : "";
+  const scarf = `<path d="M45 86q19 13 38 0l3 10q-22 17-44 0z" fill="${H.b}"/><path d="M46.2 91q17.8 11 35.6 0l.7 2.6q-18.4 12-37 0z" fill="${H.a}"/><path d="M48.4 97.5q15.6 10 31.2 0l.7 2.4q-16.4 10.6-32.6 0z" fill="${H.a}"/><path d="M71 98h13l3 29H69z" fill="${H.b}"/><path d="M70.2 108h15l.4 3.2H69.8zM69.2 118h17l.4 3.2h-17.8z" fill="${H.a}"/>`;
+  return `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${H.c1}"/><stop offset="1" stop-color="${H.c2}"/></linearGradient><radialGradient id="gl" cx=".7" cy=".18" r=".7"><stop offset="0" stop-color="${H.glow}" stop-opacity=".5"/><stop offset="1" stop-color="${H.glow}" stop-opacity="0"/></radialGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/><rect width="128" height="128" fill="url(#gl)"/>${avStars(i + 1, H.glow)}${back}
+<path d="M12 128c0-29 21-42 52-42s52 13 52 42z" fill="${robe}"/><path d="M50 88l14 20 14-20z" fill="#f3eee2"/>
+<rect x="54" y="68" width="20" height="24" rx="8" fill="${skin}"/><path d="M54 80q10 7 20 0v-6H54z" fill="#000" opacity=".13"/>${scarf}
+<ellipse cx="64" cy="57" rx="24" ry="27" fill="${skin}"/><ellipse cx="40.5" cy="60" rx="3.2" ry="5" fill="${skin}"/><ellipse cx="87.5" cy="60" rx="3.2" ry="5" fill="${skin}"/>${front}${hatSvg}
+<path d="M48 51q6-3 11 0M69 51q6-3 11 0" fill="none" stroke="${hair}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+${specs}<circle cx="54" cy="58" r="2.8" fill="#1d1a17"/><circle cx="74" cy="58" r="2.8" fill="#1d1a17"/><circle cx="55" cy="57" r=".9" fill="#fff"/><circle cx="75" cy="57" r=".9" fill="#fff"/>
+${fr}<circle cx="47" cy="68" r="4.5" fill="#ff7a90" opacity=".25"/><circle cx="81" cy="68" r="4.5" fill="#ff7a90" opacity=".25"/><path d="M56 69q8 7 16 0" fill="none" stroke="#2a1b14" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+
+function avMagicSVG(k) {
+  if (k === 0) { /* brown post owl */
+    return `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2f6b"/><stop offset=".6" stop-color="#7a4a7e"/><stop offset="1" stop-color="#d89066"/></linearGradient><radialGradient id="mn"><stop offset="0" stop-color="#fff2cc"/><stop offset="1" stop-color="#e9c98a"/></radialGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>${avStars(21, "#fff1c4")}<circle cx="98" cy="28" r="14" fill="url(#mn)" opacity=".92"/>
+<rect x="0" y="108" width="128" height="20" fill="#3a2414"/><rect x="0" y="108" width="128" height="3" fill="#5a3a22"/>
+<path d="M32 66c-9 16-7 38 7 50 7-15 6-36-7-50z" fill="#5f3a1e"/><path d="M96 66c9 16 7 38-7 50-7-15-6-36 7-50z" fill="#5f3a1e"/>
+<ellipse cx="64" cy="88" rx="29" ry="31" fill="#8a5630"/><ellipse cx="64" cy="94" rx="18" ry="25" fill="#ead3a6"/>
+<g fill="none" stroke="#9a6a3c" stroke-width="1.8" stroke-linecap="round"><path d="M55 80q4 4 8 0M65 80q4 4 8 0M50 90q4 4 8 0M60 90q4 4 8 0M70 90q4 4 8 0M55 100q4 4 8 0M65 100q4 4 8 0"/></g>
+<path d="M44 108l-3 6M49 109l-1 7M79 109l1 7M84 108l3 6" stroke="#c88a2a" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M38 40L33 14l21 14z" fill="#5f3a1e"/><path d="M90 40l5-26-21 14z" fill="#5f3a1e"/><ellipse cx="64" cy="50" rx="30" ry="25" fill="#9a6338"/>
+<path d="M44 40q20-12 40 0" fill="none" stroke="#6e431f" stroke-width="2" opacity=".6"/>
+<circle cx="52" cy="52" r="14.5" fill="#efdbb2"/><circle cx="76" cy="52" r="14.5" fill="#efdbb2"/>
+<circle cx="52" cy="52" r="8.6" fill="#f0a31a"/><circle cx="76" cy="52" r="8.6" fill="#f0a31a"/><circle cx="52" cy="52" r="4.6" fill="#1a1008"/><circle cx="76" cy="52" r="4.6" fill="#1a1008"/><circle cx="53.6" cy="50" r="1.5" fill="#fff"/><circle cx="77.6" cy="50" r="1.5" fill="#fff"/>
+<path d="M64 56l-5.5 9 5.5 7 5.5-7z" fill="#c98a2b"/><path d="M64 56l-5.5 9 5.5 2z" fill="#a46c1a"/>`;
+  }
+  if (k === 1) { /* golden snitch */
+    return `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27346e"/><stop offset="1" stop-color="#0d1233"/></linearGradient><radialGradient id="sn" cx=".35" cy=".3"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#eab534"/><stop offset="1" stop-color="#8a5a0c"/></radialGradient><radialGradient id="gl"><stop offset="0" stop-color="#ffe08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>${avStars(33, "#fff1c4")}<circle cx="64" cy="66" r="48" fill="url(#gl)"/>
+<path d="M54 64C40 40 16 34 4 38c8 18 28 32 50 30z" fill="#fbefc4" stroke="#d6a43a" stroke-width="1.4"/><path d="M50 60C38 48 24 44 14 44" fill="none" stroke="#d6a43a" stroke-width="1.2"/><path d="M52 64C38 56 26 56 14 54" fill="none" stroke="#d6a43a" stroke-width="1"/>
+<path d="M74 64c14-24 38-30 50-26-8 18-28 32-50 30z" fill="#fbefc4" stroke="#d6a43a" stroke-width="1.4"/><path d="M78 60c12-12 26-16 36-16" fill="none" stroke="#d6a43a" stroke-width="1.2"/><path d="M76 64c14-8 26-8 38-10" fill="none" stroke="#d6a43a" stroke-width="1"/>
+<circle cx="64" cy="70" r="19" fill="url(#sn)" stroke="#7a4e0a" stroke-width="1.5"/><path d="M47 66q17 6 34 0M46.6 74q17.4 7 34.8 0" fill="none" stroke="#9a6a14" stroke-width="1" opacity=".7"/><ellipse cx="57" cy="62" rx="5" ry="3" fill="#fff" opacity=".55"/>`;
+  }
+  if (k === 2) { /* wand + sparkles */
+    return `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a1a46"/><stop offset="1" stop-color="#1a0d33"/></linearGradient><linearGradient id="wd" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3a2212"/><stop offset=".6" stop-color="#9a6a3a"/><stop offset="1" stop-color="#e5c58c"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#ffe08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffc84a" stop-opacity="0"/></radialGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>${avStars(47, "#ffe9a8")}
+<circle cx="92" cy="36" r="34" fill="url(#gl)"/>
+<path d="M22 108L88 42" stroke="#1a0f08" stroke-width="9" stroke-linecap="round"/><path d="M22 108L88 42" stroke="url(#wd)" stroke-width="6" stroke-linecap="round"/><path d="M26 98l10 10" stroke="#e2a92b" stroke-width="3"/><path d="M30 104l-8 8" stroke="#2a180c" stroke-width="9" stroke-linecap="round"/>
+<path d="M92 20l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#fff" stroke="#ffd36b" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M42 36l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM108 78l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM66 22l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#ffe08a"/>`;
+  }
+  /* potion flask */
+  return `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c5a63"/><stop offset="1" stop-color="#0a1c30"/></linearGradient><linearGradient id="lq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7a0ff"/><stop offset="1" stop-color="#6a3fc9"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#c7a0ff" stop-opacity=".5"/><stop offset="1" stop-color="#c7a0ff" stop-opacity="0"/></radialGradient></defs>
+<rect width="128" height="128" fill="url(#bg)"/>${avStars(59, "#cfe8ff")}<circle cx="64" cy="86" r="44" fill="url(#gl)"/>
+<path d="M52 24h24v8l-3 2v18c0 4 26 18 26 42 0 17-13 24-35 24s-35-7-35-24c0-24 26-38 26-42V34l-3-2z" fill="#d9f2ff" fill-opacity=".22" stroke="#d9f2ff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M30 92c2-12 12-22 20-28 10 6 18 0 28 0 8 6 18 16 20 28 2 22-12 28-34 28S28 114 30 92z" fill="url(#lq)"/>
+<rect x="53" y="14" width="22" height="13" rx="3" fill="#a87a45" stroke="#5a3a1c" stroke-width="1.5"/><path d="M53 22h22" stroke="#5a3a1c" stroke-width="1"/>
+<circle cx="52" cy="96" r="4" fill="#fff" opacity=".5"/><circle cx="72" cy="84" r="3" fill="#fff" opacity=".45"/><circle cx="82" cy="102" r="2.4" fill="#fff" opacity=".5"/><circle cx="60" cy="74" r="2" fill="#fff" opacity=".5"/>
+<path d="M40 78q-4 14 0 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>`;
+}
+
+function presetAvatarSVG(i) {
+  i = ((i % AVATAR_COUNT) + AVATAR_COUNT) % AVATAR_COUNT;
+  const body = i < 12 ? avStudentSVG(i) : avMagicSVG(i - 12);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${body}</svg>`;
+  return "data:image/svg+xml;base64," + btoa(svg);
+}
+
+function paintAvatar(el, user) {
+  if (!el) return;
+  const u = user || currentUser();
+  const src = u.avatar && u.avatar.src;
+  if (src) {
+    el.style.backgroundImage = `url("${src}")`;
+    el.classList.add("has-img");
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "";
+    el.classList.remove("has-img");
+    el.textContent = ((u.name || "").trim() || (u.email || "").split("@")[0] || "G").charAt(0).toUpperCase();
+  }
+}
+
+function saveAvatar(avatar) {
+  const user = currentUser();
+  const updated = { ...user, avatar: avatar || null };
+  localStorage.setItem("campuslyUser", JSON.stringify(updated));
+  if (window.CampuslyAuth) CampuslyAuth.syncProfile(updated);
+  document.querySelectorAll("[data-avatar]").forEach(el => paintAvatar(el, updated));
+  updateUserInterface();
+  if ((document.body.dataset.page || "") === "profile") { const y = window.scrollY; renderCurrentPage(); window.scrollTo(0, y); }
+  closeModal();
+  showToast(avatar ? "Profile picture updated." : "Profile picture removed.");
+}
+
+function openAvatarPicker(tab) {
+  closeProfileMenu();
+  const user = currentUser();
+  const current = user.avatar && user.avatar.id;
+  const grid = Array.from({ length: AVATAR_COUNT }, (_, i) => {
+    const id = `preset-${i}`;
+    return `<button type="button" class="av-option ${current === id ? "selected" : ""}" onclick="pickPresetAvatar(${i})" aria-label="${AVATAR_NAMES[i]}" title="${AVATAR_NAMES[i]}"><img src="${presetAvatarSVG(i)}" alt=""><i>${uiIcon("check")}</i></button>`;
+  }).join("");
+  document.getElementById("modalContent").innerHTML = `
+    <p class="eyebrow">PROFILE PICTURE</p>
+    <h2>Choose your wizard</h2>
+    <p class="av-sub">Pick a house student or a magical friend — or upload your own photo.</p>
+    <div class="av-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="avatars" class="active" onclick="avatarTab('avatars')">Avatars</button>
+      <button type="button" role="tab" data-tab="upload" onclick="avatarTab('upload')">Upload photo</button>
+    </div>
+    <div class="av-pane" id="avPaneAvatars">
+      <div class="av-grid">${grid}</div>
+      ${user.avatar ? `<button type="button" class="av-remove" onclick="saveAvatar(null)">Remove picture &amp; use my initial</button>` : ""}
+    </div>
+    <div class="av-pane hidden" id="avPaneUpload">
+      <div id="avDrop" class="av-drop" tabindex="0" role="button" aria-label="Choose an image from your device">
+        <span class="av-drop-ico">${uiIcon("camera")}</span>
+        <strong>Drop an image here or click to browse</strong>
+        <small>JPG, PNG or WebP · up to 8 MB</small>
+      </div>
+      <input id="avFile" type="file" accept="image/*" hidden>
+      <div id="avCrop" class="av-crop hidden">
+        <div class="av-stage"><canvas id="avCanvas" width="300" height="300"></canvas><div class="av-mask"></div></div>
+        <label class="av-zoom"><span>Zoom</span><input id="avZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+        <p class="av-hint">Drag to reposition · use the slider to zoom</p>
+        <div class="av-crop-actions">
+          <button type="button" class="btn btn-outline" onclick="avatarTab('upload', true)">Choose another</button>
+          <button type="button" class="btn btn-dark" onclick="commitCrop()">Save photo</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("modal").classList.remove("hidden");
+  setupAvatarUpload();
+  if (tab === "upload") avatarTab("upload");
+}
+
+function avatarTab(tab, reset) {
+  document.querySelectorAll(".av-tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("avPaneAvatars")?.classList.toggle("hidden", tab !== "avatars");
+  document.getElementById("avPaneUpload")?.classList.toggle("hidden", tab !== "upload");
+  if (tab === "upload" && reset) {
+    document.getElementById("avCrop")?.classList.add("hidden");
+    document.getElementById("avDrop")?.classList.remove("hidden");
+    const f = document.getElementById("avFile"); if (f) f.value = "";
+  }
+}
+
+function pickPresetAvatar(i) {
+  saveAvatar({ type: "preset", id: `preset-${i}`, src: presetAvatarSVG(i) });
+}
+
+const avCrop = { img: null, scale: 1, base: 1, x: 0, y: 0, drag: null };
+const AV_VIEW = 300, AV_OUT = 256;
+
+function setupAvatarUpload() {
+  const drop = document.getElementById("avDrop"), file = document.getElementById("avFile");
+  const canvas = document.getElementById("avCanvas"), zoom = document.getElementById("avZoom");
+  if (!drop || !file || !canvas) return;
+  drop.addEventListener("click", () => file.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) loadAvatarFile(e.dataTransfer.files[0]); });
+  file.addEventListener("change", () => { if (file.files[0]) loadAvatarFile(file.files[0]); });
+  zoom.addEventListener("input", () => { setCropZoom(Number(zoom.value)); });
+  canvas.addEventListener("pointerdown", e => { avCrop.drag = { x: e.clientX, y: e.clientY, ox: avCrop.x, oy: avCrop.y }; canvas.setPointerCapture(e.pointerId); canvas.classList.add("grabbing"); });
+  canvas.addEventListener("pointermove", e => {
+    if (!avCrop.drag) return;
+    const k = AV_VIEW / canvas.getBoundingClientRect().width;
+    avCrop.x = avCrop.drag.ox + (e.clientX - avCrop.drag.x) * k;
+    avCrop.y = avCrop.drag.oy + (e.clientY - avCrop.drag.y) * k;
+    clampCrop(); drawCrop();
+  });
+  ["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { avCrop.drag = null; canvas.classList.remove("grabbing"); }));
+  canvas.addEventListener("wheel", e => { e.preventDefault(); const z = Math.min(3, Math.max(1, (Number(zoom.value) || 1) - e.deltaY * 0.002)); zoom.value = z; setCropZoom(z); }, { passive: false });
+}
+
+function loadAvatarFile(file) {
+  if (!file.type.startsWith("image/")) { showToast("Please choose an image file."); return; }
+  if (file.size > 8 * 1024 * 1024) { showToast("That image is too large (max 8 MB)."); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      avCrop.img = img;
+      avCrop.base = Math.max(AV_VIEW / img.width, AV_VIEW / img.height);
+      avCrop.scale = 1;
+      avCrop.x = (AV_VIEW - img.width * avCrop.base) / 2;
+      avCrop.y = (AV_VIEW - img.height * avCrop.base) / 2;
+      const zoom = document.getElementById("avZoom"); if (zoom) zoom.value = 1;
+      document.getElementById("avDrop")?.classList.add("hidden");
+      document.getElementById("avCrop")?.classList.remove("hidden");
+      drawCrop();
+    };
+    img.onerror = () => showToast("Couldn't read that image.");
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setCropZoom(next) {
+  // Zoom around the centre of the crop circle.
+  const prev = avCrop.scale, cx = AV_VIEW / 2;
+  avCrop.x = cx - (cx - avCrop.x) * (next / prev);
+  avCrop.y = cx - (cx - avCrop.y) * (next / prev);
+  avCrop.scale = next;
+  clampCrop(); drawCrop();
+}
+
+function clampCrop() {
+  if (!avCrop.img) return;
+  const w = avCrop.img.width * avCrop.base * avCrop.scale, h = avCrop.img.height * avCrop.base * avCrop.scale;
+  avCrop.x = Math.min(0, Math.max(AV_VIEW - w, avCrop.x));
+  avCrop.y = Math.min(0, Math.max(AV_VIEW - h, avCrop.y));
+}
+
+function drawCrop() {
+  const canvas = document.getElementById("avCanvas");
+  if (!canvas || !avCrop.img) return;
+  const ctx = canvas.getContext("2d");
+  const w = avCrop.img.width * avCrop.base * avCrop.scale, h = avCrop.img.height * avCrop.base * avCrop.scale;
+  ctx.clearRect(0, 0, AV_VIEW, AV_VIEW);
+  ctx.drawImage(avCrop.img, avCrop.x, avCrop.y, w, h);
+}
+
+function commitCrop() {
+  if (!avCrop.img) return;
+  const out = document.createElement("canvas");
+  out.width = out.height = AV_OUT;
+  const ctx = out.getContext("2d"), k = AV_OUT / AV_VIEW;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, AV_OUT, AV_OUT);
+  const w = avCrop.img.width * avCrop.base * avCrop.scale, h = avCrop.img.height * avCrop.base * avCrop.scale;
+  ctx.drawImage(avCrop.img, avCrop.x * k, avCrop.y * k, w * k, h * k);
+  saveAvatar({ type: "image", src: out.toDataURL("image/jpeg", 0.88) });
+  avCrop.img = null;
+}
+
+
+/* ---------- Glass-pocket wallet behaviour ---------- */
+function setupWalletStack() {
+  const stage = document.getElementById("wlStage");
+  if (!stage) return;
+  const cards = Array.from(stage.querySelectorAll(".wl-pcard"));
+  if (!cards.length) return;
+  const detail = document.getElementById("wlDetail");
+  const counter = stage.querySelector(".wl-count");
+  const arrow = stage.querySelector(".wl-arrow");
+  const prevBtn = stage.querySelector('.wl-nav[data-dir="-1"]'), nextBtn = stage.querySelector('.wl-nav[data-dir="1"]');
+  const userName = getUserName() || "Participant", userId = getUserId();
+  const pad = n => String(n).padStart(2, "0");
+  let active = 0, dragStart = null, dragged = false;
+
+  const layout = () => {
+    cards.forEach((card, i) => {
+      const d = i - active, ad = Math.abs(d);
+      card.style.setProperty("--d", d);
+      card.style.setProperty("--ad", ad);
+      card.style.zIndex = String(20 - ad);
+      card.classList.toggle("is-active", d === 0);
+      card.classList.toggle("is-far", ad > 2);
+      card.setAttribute("aria-selected", d === 0 ? "true" : "false");
+    });
+    if (counter) counter.textContent = `${pad(active + 1)} / ${pad(cards.length)}`;
+    if (prevBtn) prevBtn.disabled = active === 0;
+    if (nextBtn) nextBtn.disabled = active === cards.length - 1;
+  };
+
+  const select = i => {
+    if (i < 0 || i >= cards.length || i === active) return;
+    active = i;
+    layout();
+    const ev = events.find(e => e.id === Number(cards[i].dataset.id));
+    if (ev && detail) {
+      detail.classList.add("swap");
+      setTimeout(() => { detail.innerHTML = walletDetail(ev, userName, userId); detail.classList.remove("swap"); }, 160);
+    }
+  };
+
+  cards.forEach((card, i) => card.addEventListener("click", e => {
+    if (dragged) return;
+    if (e.target.closest(".wl-play")) { e.stopPropagation(); showPass(card.dataset.id); return; }
+    if (i === active) showPass(card.dataset.id); else select(i);
+  }));
+  stage.querySelectorAll(".wl-nav").forEach(btn => btn.addEventListener("click", () => select(active + Number(btn.dataset.dir))));
+  stage.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); select(active + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); select(active - 1); }
+    if (e.key === "Enter" && e.target === stage) showPass(cards[active].dataset.id);
+  });
+
+  // Pointer: gentle parallax tilt, the glossy arrow turns towards the pointer, swipe to change pass.
+  stage.addEventListener("pointermove", e => {
+    const r = stage.getBoundingClientRect();
+    stage.style.setProperty("--px", (((e.clientX - r.left) / r.width - .5) * 2).toFixed(3));
+    stage.style.setProperty("--py", (((e.clientY - r.top) / r.height - .5) * 2).toFixed(3));
+    if (arrow) {
+      const a = arrow.getBoundingClientRect();
+      const deg = Math.atan2(e.clientY - (a.top + a.height / 2), e.clientX - (a.left + a.width / 2)) * 180 / Math.PI + 90;
+      arrow.style.setProperty("--rot", deg.toFixed(1) + "deg");
+    }
+  });
+  stage.addEventListener("pointerleave", () => { stage.style.setProperty("--px", 0); stage.style.setProperty("--py", 0); arrow?.style.setProperty("--rot", "-14deg"); dragStart = null; });
+  stage.addEventListener("pointerdown", e => { dragStart = e.clientX; dragged = false; });
+  stage.addEventListener("pointerup", e => {
+    if (dragStart === null) return;
+    const dx = e.clientX - dragStart; dragStart = null;
+    if (Math.abs(dx) > 48) { dragged = true; select(active + (dx < 0 ? 1 : -1)); setTimeout(() => { dragged = false; }, 60); }
+  });
+  layout();
+}

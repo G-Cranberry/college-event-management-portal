@@ -17,6 +17,7 @@
 <link rel="preload" as="script" href="auth.js">
 <link rel="preload" as="script" href="script.js">
 <link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 </head>
 <body data-page="manage">
 <script>(function(){try{var u=JSON.parse(localStorage.getItem("campuslyUser")||"null")||{};var id=u.uid||u.email||"guest";var m=localStorage.getItem("campuslyMode:"+id);var r=(m==="organiser"||m==="attendee")?m:(u.role==="organiser"?"organiser":"attendee");document.body.classList.add("role-"+r);}catch(e){document.body.classList.add("role-attendee");}})();</script>
@@ -38,12 +39,12 @@
   </nav>
   <div class="nav-actions">
     <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon">☾</span><span class="theme-text">Dark</span></button>
-    <button class="notification-btn" onclick="toggleNotifications(event)" aria-label="Notifications">○<span></span></button>
-    <div class="profile-chip" onclick="toggleProfileMenu()"><div id="profileAvatar" class="avatar"></div><div class="profile-name"><strong id="profileName"></strong><small id="profileRole"></small></div><span>⌄</span></div>
-    <div id="profileMenu" class="profile-menu"><a href="profile.html">Profile</a><button onclick="logout()">Log out</button></div>
+    <button class="notification-btn" onclick="toggleNotifications(event)" aria-label="Notifications" aria-haspopup="true"><svg class="ico bell-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8"/><path d="M10.3 20.5a2 2 0 0 0 3.4 0"/></svg><span class="notif-badge"></span></button>
+    <button type="button" class="profile-chip" onclick="toggleProfileMenu(event)" aria-haspopup="true" aria-label="Account menu"><div id="profileAvatar" class="avatar"></div><div class="profile-name"><strong id="profileName"></strong><small id="profileRole"></small></div><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="profileMenu" class="profile-menu" role="menu"></div>
   </div>
 </header>
-<script>(function(){try{var u=JSON.parse(localStorage.getItem("campuslyUser")||"null")||{};var n=(u.name||"").trim()||(u.email||"").split("@")[0]||"";var o=document.body.classList.contains("role-organiser");var a=document.getElementById("profileAvatar"),p=document.getElementById("profileName"),r=document.getElementById("profileRole");if(p)p.textContent=n||"Guest";if(a)a.textContent=(n||"G").charAt(0).toUpperCase();if(r)r.textContent=o?"ORGANIZER":"PARTICIPANT";}catch(e){}})();</script>
+<script>(function(){try{var u=JSON.parse(localStorage.getItem("campuslyUser")||"null")||{};var n=(u.name||"").trim()||(u.email||"").split("@")[0]||"";var o=document.body.classList.contains("role-organiser");var a=document.getElementById("profileAvatar"),p=document.getElementById("profileName"),r=document.getElementById("profileRole");if(p)p.textContent=n||"Guest";if(a){if(u.avatar&&u.avatar.src){a.style.backgroundImage="url("+u.avatar.src+")";a.classList.add("has-img");a.textContent="";}else a.textContent=(n||"G").charAt(0).toUpperCase();}if(r)r.textContent=o?"ORGANIZER":"PARTICIPANT";}catch(e){}})();</script>
 <main id="pageContent"></main>
 <footer class="footer">
   <div class="footer-main">
@@ -85,24 +86,26 @@
   <div class="nav-backdrop" data-nav-close></div>
   <div class="radial-orbit" aria-label="Radial navigation">
     <div class="radial-ring">
-      <a href="home.html" class="radial-link" data-nav-index="0" aria-label="Home"><span class="radial-icon">⌂</span><span class="radial-label">Home</span></a>
-      <a href="events.html" class="radial-link" data-nav-index="1" aria-label="Events"><span class="radial-icon">▦</span><span class="radial-label">Events</span></a>
-      <a href="transport.html" class="radial-link" data-nav-index="2" aria-label="Transport"><span class="radial-icon">⇄</span><span class="radial-label">Transport</span></a>
-      <a href="wallet.html" class="radial-link attendee-only" data-nav-index="3" aria-label="Wallet"><span class="radial-icon">▤</span><span class="radial-label">Wallet</span></a>
-      <a href="gallery.html" class="radial-link" data-nav-index="4" aria-label="Gallery"><span class="radial-icon">▧</span><span class="radial-label">Gallery</span></a>
-      <a href="registrations.html" class="radial-link attendee-only" data-nav-index="5" aria-label="My Registrations"><span class="radial-icon">◒</span><span class="radial-label">My Registrations</span></a>
-      <a href="scanner.html" class="radial-link organiser-only" data-nav-index="6" aria-label="Scanner"><span class="radial-icon">⌁</span><span class="radial-label">Scanner</span></a>
-      <a href="create.html" class="radial-link organiser-only" data-nav-index="7" aria-label="Create Event"><span class="radial-icon">＋</span><span class="radial-label">Create Event</span></a>
-      <a href="manage.html" class="radial-link organiser-only" data-nav-index="8" aria-label="Manage"><span class="radial-icon">☷</span><span class="radial-label">Manage</span></a>
-      <a href="profile.html" class="radial-link" data-nav-index="9" aria-label="Profile"><span class="radial-icon">◯</span><span class="radial-label">Profile</span></a>
-      <a href="certificates.html" class="radial-link attendee-only" data-nav-index="10" aria-label="Certificates"><span class="radial-icon">✦</span><span class="radial-label">Certificates</span></a>
+      <a href="home.html" class="radial-link" data-nav-index="0" aria-label="Home"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span><span class="radial-label">Home</span></a>
+      <a href="events.html" class="radial-link" data-nav-index="1" aria-label="Events"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg></span><span class="radial-label">Events</span></a>
+      <a href="transport.html" class="radial-link" data-nav-index="2" aria-label="Transport"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/><path d="M8.5 14h.01M15.5 14h.01"/></svg></span><span class="radial-label">Transport</span></a>
+      <a href="wallet.html" class="radial-link attendee-only" data-nav-index="3" aria-label="Wallet"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a2 2 0 0 1 2 2v2"/><path d="M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H5.5A2.5 2.5 0 0 1 3 7.5Z"/><path d="M16.5 14h.01"/></svg></span><span class="radial-label">Wallet</span></a>
+      <a href="gallery.html" class="radial-link" data-nav-index="4" aria-label="Gallery"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/></svg></span><span class="radial-label">Gallery</span></a>
+      <a href="registrations.html" class="radial-link attendee-only" data-nav-index="5" aria-label="My Registrations"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="M9 3.5h6V6H9z"/><path d="m9 13.5 2 2 4-4"/></svg></span><span class="radial-label">My Registrations</span></a>
+      <a href="scanner.html" class="radial-link organiser-only" data-nav-index="6" aria-label="Scanner"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><path d="M7 12h10"/></svg></span><span class="radial-label">Scanner</span></a>
+      <a href="create.html" class="radial-link organiser-only" data-nav-index="7" aria-label="Create Event"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span><span class="radial-label">Create Event</span></a>
+      <a href="manage.html" class="radial-link organiser-only" data-nav-index="8" aria-label="Manage"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg></span><span class="radial-label">Manage</span></a>
+      <a href="profile.html" class="radial-link" data-nav-index="9" aria-label="Profile"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="radial-label">Profile</span></a>
+      <a href="certificates.html" class="radial-link attendee-only" data-nav-index="10" aria-label="Certificates"><span class="radial-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7"/></svg></span><span class="radial-label">Certificates</span></a>
     </div>
-    <button class="radial-toggle" type="button" onclick="toggleRadialNav()" aria-label="Open navigation" aria-expanded="false">⌁</button>
+    <button class="radial-toggle" type="button" onclick="toggleRadialNav()" aria-label="Open navigation" aria-expanded="false"><span class="rt-icon"><svg class="ico " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="1.7"/><circle cx="17" cy="7" r="1.7"/><circle cx="7" cy="17" r="1.7"/><circle cx="17" cy="17" r="1.7"/><circle cx="12" cy="12" r="1.7"/></svg></span></button>
   </div>
 </div>
 <div id="modal" class="modal hidden" onclick="closeModal(event)"><div class="modal-card" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeModal()">×</button><div id="modalContent"></div></div></div><div id="toast" class="toast"></div>
 <script src="firebase-config.js"></script>
 <script src="auth.js"></script>
 <script src="script.js"></script>
+<script src="promises.js"></script>
+<script src="magic.js"></script>
 </body>
 </html>

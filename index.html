@@ -16,9 +16,21 @@
   <link rel="preload" as="script" href="auth.js">
   <link rel="preload" as="script" href="script.js">
   <link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 </head>
 <body data-page="signup">
   <button id="themeToggle" class="theme-toggle auth-theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle theme"><span class="theme-icon">☾</span><span class="theme-text">Dark</span></button>
+  <div id="loadingScreen" class="loading-screen" aria-hidden="true">
+    <div class="loading-orbit loading-orbit-one"></div>
+    <div class="loading-orbit loading-orbit-two"></div>
+    <div class="loading-card">
+      <div class="loading-mark">C<span>.</span></div>
+      <p class="eyebrow">CAMPUSLY</p>
+      <h1>Loading your<br><em>campus.</em></h1>
+      <div class="loading-line"><span></span></div>
+      <small>Preparing your events &amp; passes</small>
+    </div>
+  </div>
   <section class="login-screen signup-screen-page">
     <div class="login-visual">
       <div class="login-top"><a class="brand brand-light" href="index.html">CAMPUSLY<span>.</span></a><span class="eyebrow">CREATE YOUR SPACE</span></div>
@@ -51,5 +63,7 @@
   <script src="firebase-config.js"></script>
 <script src="auth.js"></script>
 <script src="script.js"></script>
+<script src="promises.js"></script>
+<script src="magic.js"></script>
 </body>
 </html>
