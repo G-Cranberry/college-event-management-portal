@@ -1,0 +1,190 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CrestIcon } from "../components/CrestIcon";
+import { useAuth } from "../context/AuthContext";
+import { usePortal } from "../context/PortalContext";
+
+export function SignInPage() {
+  const { signIn, signInWithGoogle, resetPassword, authMode } = useAuth();
+  const { theme, toggleTheme } = usePortal();
+  const navigate = useNavigate();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState({ text: "", type: "error" });
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setMessage({ text: "", type: "error" });
+    if (!email.trim() || !password) {
+      setMessage({ text: "Enter your email and password.", type: "error" });
+      return;
+    }
+    setBusy(true);
+    try {
+      await signIn(email.trim(), password);
+      navigate("/home");
+    } catch (err) {
+      setMessage({ text: err.message || "Couldn't sign you in. Try again.", type: "error" });
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setMessage({ text: "", type: "error" });
+    try {
+      await signInWithGoogle();
+      navigate("/home");
+    } catch (err) {
+      setMessage({ text: err.message || "Google sign-in failed.", type: "error" });
+    }
+  };
+
+  const handleForgot = async () => {
+    setMessage({ text: "", type: "error" });
+    try {
+      await resetPassword(email);
+      setMessage({ text: "Password reset email sent. Check your inbox.", type: "info" });
+    } catch (err) {
+      setMessage({ text: err.message || "Couldn't send the reset email.", type: "error" });
+    }
+  };
+
+  const isDark = theme === "dark";
+
+  return (
+    <div className="auth-shell">
+      <button
+        id="themeToggle"
+        className="theme-toggle auth-theme-toggle"
+        type="button"
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+      >
+        <span className="theme-icon">{isDark ? "☀" : "☾"}</span>
+        <span className="theme-text">{isDark ? "Light" : "Dark"}</span>
+      </button>
+
+      <section className="login-screen">
+        <div className="login-visual">
+          <div className="login-top">
+            <Link className="brand brand-light" to="/signin">
+              <span className="brand-crest">
+                <CrestIcon size={24} />
+              </span>
+              CAMPUSLY<span>.</span>
+            </Link>
+            <span className="eyebrow">COLLEGE EVENT PLATFORM</span>
+          </div>
+          <div className="visual-copy">
+            <p className="eyebrow">ONE PLACE. EVERY EVENT.</p>
+            <h1>
+              Make campus
+              <br />
+              <em>feel alive.</em>
+            </h1>
+            <p>
+              Discover events, join communities, find a ride and keep every achievement in one beautiful place.
+            </p>
+          </div>
+          <div className="floating-stat stat-one">
+            <strong>48</strong>
+            <span>events this month</span>
+          </div>
+          <div className="floating-stat stat-two">
+            <strong>2.4k</strong>
+            <span>active attendees</span>
+          </div>
+          <div className="visual-orbit">
+            <span>TECH</span>
+            <span>CULTURE</span>
+            <span>SPORTS</span>
+            <span>ART</span>
+          </div>
+        </div>
+
+        <div className="login-panel">
+          <div className="mobile-brand">
+            <Link className="brand" to="/signin">
+              <span className="brand-crest">
+                <CrestIcon size={22} />
+              </span>
+              CAMPUSLY<span>.</span>
+            </Link>
+          </div>
+
+          <div className="login-heading">
+            <p className="eyebrow">WELCOME BACK</p>
+            <h2>
+              Sign in to
+              <br />
+              <span>your campus.</span>
+            </h2>
+            <p>Use your Campusly account to continue as an attendee or organiser.</p>
+          </div>
+
+          <form className="signup-form" onSubmit={handleSubmit} noValidate>
+            {authMode === "firebase" && (
+              <div className="signup-provider-row">
+                <button type="button" className="google-btn" onClick={handleGoogle} disabled={busy}>
+                  <span className="google-mark">G</span> Continue with Google
+                </button>
+                <div className="signup-divider">
+                  <span>or sign in with email</span>
+                </div>
+              </div>
+            )}
+
+            <div className="signup-grid">
+              <label className="signup-field full">
+                <span>Email</span>
+                <input
+                  type="email"
+                  required
+                  disabled={busy}
+                  autoComplete="email"
+                  placeholder="you@college.edu"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label className="signup-field full">
+                <span>Password</span>
+                <input
+                  type="password"
+                  required
+                  disabled={busy}
+                  autoComplete="current-password"
+                  placeholder="Your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            </div>
+
+            {message.text && (
+              <p className={`auth-message ${message.type === "error" ? "error" : ""}`} role="alert">
+                {message.text}
+              </p>
+            )}
+
+            <button className="btn btn-dark signup-submit" type="submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"} <span>→</span>
+            </button>
+            <button type="button" className="auth-link" onClick={handleForgot}>
+              Forgot password?
+            </button>
+          </form>
+
+          <div className="auth-switch">
+            <span>New to Campusly?</span>
+            <button type="button" onClick={() => navigate("/signup")}>
+              Create an account
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

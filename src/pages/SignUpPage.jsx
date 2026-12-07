@@ -1,0 +1,275 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CrestIcon } from "../components/CrestIcon";
+import { useAuth } from "../context/AuthContext";
+import { usePortal } from "../context/PortalContext";
+
+export function SignUpPage() {
+  const { signUp } = useAuth();
+  const { theme, toggleTheme } = usePortal();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [college, setCollege] = useState("");
+  const [rollNo, setRollNo] = useState("");
+  const [degree, setDegree] = useState("");
+  const [year, setYear] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [role, setRole] = useState("attendee");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const paramRole = searchParams.get("role");
+    if (paramRole === "attendee" || paramRole === "organiser") {
+      setRole(paramRole);
+    }
+  }, [searchParams]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setMessage("");
+    if (password !== confirm) {
+      setMessage("The two passwords don't match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await signUp({ name, email, college, rollNo, degree, year, role, password });
+      navigate("/home");
+    } catch (err) {
+      setMessage(err.message || "Couldn't create your account. Try again.");
+      setBusy(false);
+    }
+  };
+
+  const isDark = theme === "dark";
+
+  return (
+    <div className="auth-shell">
+      <button
+        id="themeToggle"
+        className="theme-toggle auth-theme-toggle"
+        type="button"
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+      >
+        <span className="theme-icon">{isDark ? "☀" : "☾"}</span>
+        <span className="theme-text">{isDark ? "Light" : "Dark"}</span>
+      </button>
+
+      <section className="login-screen signup-screen-page">
+        <div className="login-visual">
+          <div className="login-top">
+            <Link className="brand brand-light" to="/signup">
+              <span className="brand-crest">
+                <CrestIcon size={24} />
+              </span>
+              CAMPUSLY<span>.</span>
+            </Link>
+            <span className="eyebrow">CREATE YOUR SPACE</span>
+          </div>
+          <div className="visual-copy">
+            <p className="eyebrow">CAMPUS / COMMUNITY / CREATE</p>
+            <h1>
+              Your next
+              <br />
+              <em>experience.</em>
+            </h1>
+            <p>
+              Set up your account once, then keep every campus event, pass and achievement in one place.
+            </p>
+          </div>
+          <div className="floating-stat stat-one">
+            <strong>QR</strong>
+            <span>smart event passes</span>
+          </div>
+          <div className="floating-stat stat-two">
+            <strong>24/7</strong>
+            <span>campus activity</span>
+          </div>
+          <div className="visual-orbit">
+            <span>PASS</span>
+            <span>EVENTS</span>
+            <span>WALLET</span>
+            <span>PROFILE</span>
+          </div>
+        </div>
+
+        <div className="login-panel">
+          <div className="mobile-brand">
+            <Link className="brand" to="/signup">
+              <span className="brand-crest">
+                <CrestIcon size={22} />
+              </span>
+              CAMPUSLY<span>.</span>
+            </Link>
+          </div>
+
+          <div className="auth-switch signup-switch">
+            <span>Already have an account?</span>
+            <button type="button" onClick={() => navigate("/signin")}>
+              Sign in
+            </button>
+          </div>
+
+          <div className="login-heading signup-heading">
+            <p className="eyebrow">JOIN CAMPUSLY</p>
+            <h2>
+              Create your
+              <br />
+              <span>account.</span>
+            </h2>
+            <p>Choose your role and set up your student or organiser profile.</p>
+          </div>
+
+          <form className="signup-form" onSubmit={handleSubmit} noValidate>
+            <div className="signup-grid">
+              <label className="signup-field">
+                <span>Full name</span>
+                <input
+                  required
+                  disabled={busy}
+                  autoComplete="name"
+                  placeholder="Your name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field">
+                <span>Email</span>
+                <input
+                  required
+                  disabled={busy}
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@college.edu"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field full">
+                <span>College / University</span>
+                <input
+                  required
+                  disabled={busy}
+                  autoComplete="organization"
+                  placeholder="Your college"
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field">
+                <span>Roll No</span>
+                <input
+                  required
+                  disabled={busy}
+                  autoComplete="off"
+                  placeholder="e.g. 21CS101"
+                  value={rollNo}
+                  onChange={(e) => setRollNo(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field">
+                <span>Degree</span>
+                <input
+                  required
+                  disabled={busy}
+                  autoComplete="off"
+                  placeholder="e.g. B.Tech CSE"
+                  list="degreeList"
+                  value={degree}
+                  onChange={(e) => setDegree(e.target.value)}
+                />
+                <datalist id="degreeList">
+                  <option value="B.Tech" />
+                  <option value="B.E." />
+                  <option value="B.Sc" />
+                  <option value="B.Com" />
+                  <option value="BBA" />
+                  <option value="BCA" />
+                  <option value="B.A." />
+                  <option value="M.Tech" />
+                  <option value="M.Sc" />
+                  <option value="MBA" />
+                  <option value="MCA" />
+                  <option value="Ph.D" />
+                </datalist>
+              </label>
+
+              <label className="signup-field full">
+                <span>Year</span>
+                <select required disabled={busy} value={year} onChange={(e) => setYear(e.target.value)}>
+                  <option value="" disabled>
+                    Select your year
+                  </option>
+                  <option value="1">1st year</option>
+                  <option value="2">2nd year</option>
+                  <option value="3">3rd year</option>
+                  <option value="4">4th year</option>
+                  <option value="5">5th year</option>
+                </select>
+              </label>
+
+              <label className="signup-field">
+                <span>Password</span>
+                <input
+                  type="password"
+                  required
+                  disabled={busy}
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field">
+                <span>Confirm password</span>
+                <input
+                  type="password"
+                  required
+                  disabled={busy}
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="Repeat your password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+              </label>
+
+              <label className="signup-field full">
+                <span>Continue as</span>
+                <select disabled={busy} value={role} onChange={(e) => setRole(e.target.value)}>
+                  <option value="attendee">Participant / Student</option>
+                  <option value="organiser">Organizer</option>
+                </select>
+                <small className="signup-hint">
+                  You can switch between Participant and Organizer any time from your profile menu.
+                </small>
+              </label>
+            </div>
+
+            {message && (
+              <p className="auth-message error" role="alert">
+                {message}
+              </p>
+            )}
+
+            <button className="btn btn-dark signup-submit" type="submit" disabled={busy}>
+              {busy ? "Creating account…" : "Create account"} <span>→</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,466 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { usePortal } from "../context/PortalContext";
+import { timeAgo } from "../utils/dates";
+import { CrestIcon } from "./CrestIcon";
+
+const NOTIF_ICONS = {
+  cert: (
+    <>
+      <path d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z" />
+      <path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7" />
+    </>
+  ),
+  ticket: (
+    <>
+      <rect x="5" y="3.5" width="14" height="17.5" rx="3" />
+      <path d="M9 3.5h6V6H9z" />
+      <path d="m9 13.5 2 2 4-4" />
+    </>
+  ),
+  bus: (
+    <>
+      <rect x="4" y="3" width="16" height="14" rx="3" />
+      <path d="M4 11h16M8 21v-4M16 21v-4" />
+      <path d="M8.5 14h.01M15.5 14h.01" />
+    </>
+  ),
+  check: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12.5 3 3 5-6" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8" />
+      <path d="M10.3 20.5a2 2 0 0 0 3.4 0" />
+    </>
+  )
+};
+
+export function notifKind(n) {
+  const t = `${n.title} ${n.text}`;
+  if (/certificate/i.test(t)) return "cert";
+  if (/ride|bus|seat|driver|carpool/i.test(t)) return "bus";
+  if (/check|attend|scan/i.test(t)) return "check";
+  if (/regist|pass|team/i.test(t)) return "ticket";
+  return "bell";
+}
+
+function notifTarget(n) {
+  const t = `${n.title} ${n.text}`;
+  const org = n.mode === "organiser";
+  if (/certificate/i.test(t)) return org ? "/manage" : "/certificates";
+  if (/ride|bus|seat|driver|carpool/i.test(t)) return "/transport";
+  if (/attendance|checked in/i.test(t)) return org ? "/manage" : "/registrations";
+  if (/event published/i.test(t)) return "/manage";
+  if (/registration (confirmed)|pass/i.test(t) && !org) return "/wallet";
+  if (/registration|registered|cancelled/i.test(t)) return org ? "/manage" : "/registrations";
+  return "";
+}
+
+export function Navbar() {
+  const { user, displayName, role, isOrganiser, switchMode, signOut } = useAuth();
+  const {
+    theme,
+    toggleTheme,
+    myNotifications,
+    markNotificationsRead,
+    clearNotifications,
+    medal,
+    openModal
+  } = usePortal();
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const actionsRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? (window.scrollY / max) * 100 : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target)) {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    setNotifOpen(false);
+    setProfileOpen(false);
+  }, [location.pathname]);
+
+  const unreadCount = myNotifications.filter((n) => !n.read).length;
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const todayNotifs = myNotifications.filter((n) => new Date(n.time) >= startOfDay);
+  const earlierNotifs = myNotifications.filter((n) => new Date(n.time) < startOfDay);
+
+  const handleToggleNotifs = (e) => {
+    e.stopPropagation();
+    setProfileOpen(false);
+    setNotifOpen((prev) => {
+      const next = !prev;
+      if (next) markNotificationsRead();
+      return next;
+    });
+  };
+
+  const handleOpenNotif = (n) => {
+    setNotifOpen(false);
+    const target = notifTarget(n);
+    if (target && target !== location.pathname) {
+      navigate(target);
+      return;
+    }
+    openModal("notification", { notification: n });
+  };
+
+  const handleSwitchMode = (targetMode) => {
+    setProfileOpen(false);
+    if (switchMode(targetMode)) {
+      navigate("/home");
+    }
+  };
+
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    await signOut();
+    navigate("/signup");
+  };
+
+  const avatarSrc = user?.avatar?.src;
+  const initial = (displayName || "G").charAt(0).toUpperCase();
+  const isDark = theme === "dark";
+
+  const navItems = isOrganiser
+    ? [
+        { to: "/home", label: "Home" },
+        { to: "/events", label: "Events" },
+        { to: "/transport", label: "Transport" },
+        { to: "/gallery", label: "Gallery" },
+        { to: "/scanner", label: "Scanner" },
+        { to: "/create", label: "Create Event" },
+        { to: "/manage", label: "Manage" }
+      ]
+    : [
+        { to: "/home", label: "Home" },
+        { to: "/events", label: "Events" },
+        { to: "/transport", label: "Transport" },
+        { to: "/wallet", label: "Wallet" },
+        { to: "/gallery", label: "Gallery" },
+        { to: "/registrations", label: "My Registrations" }
+      ];
+
+  const renderNotifGroup = (label, list) =>
+    list.length ? (
+      <>
+        <div className="notif-group">
+          <span>{label}</span>
+        </div>
+        {list.map((n) => {
+          const kind = notifKind(n);
+          const hasTarget = !!notifTarget(n);
+          return (
+            <div
+              key={n.id}
+              className={`notif-item ${n.read ? "" : "unread"}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleOpenNotif(n)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleOpenNotif(n);
+                }
+              }}
+            >
+              <span className={`notif-ico k-${kind}`}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {NOTIF_ICONS[kind]}
+                </svg>
+              </span>
+              <div className="notif-body">
+                <strong>{n.title}</strong>
+                <p>{n.text}</p>
+                <small>{timeAgo(n.time)}</small>
+              </div>
+              {hasTarget && (
+                <svg className="notif-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              )}
+              {!n.read && <i className="notif-dot" />}
+            </div>
+          );
+        })}
+      </>
+    ) : null;
+
+  return (
+    <>
+      <div className="scroll-progress" style={{ width: `${scrollProgress}%` }} />
+      <header className={`navbar ${scrolled ? "scrolled" : ""}`}>
+        <Link className="brand" to="/home">
+          <span className="brand-crest">
+            <CrestIcon size={24} />
+          </span>
+          CAMPUSLY<span>.</span>
+        </Link>
+
+        <nav className="main-nav" aria-label="Primary navigation">
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? "active" : "")}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="nav-actions" ref={actionsRef}>
+          <button
+            id="themeToggle"
+            className="theme-toggle"
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+          >
+            <span className="theme-icon">{isDark ? "☀" : "☾"}</span>
+            <span className="theme-text">{isDark ? "Light" : "Dark"}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`notification-btn ${unreadCount > 0 ? "has-unread" : ""}`}
+            onClick={handleToggleNotifs}
+            aria-label="Notifications"
+            aria-haspopup="true"
+            aria-expanded={notifOpen}
+            data-count={unreadCount > 9 ? "9+" : String(unreadCount)}
+          >
+            <svg className="ico bell-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {NOTIF_ICONS.bell}
+            </svg>
+            <span className="notif-badge">{unreadCount > 9 ? "9+" : unreadCount || ""}</span>
+          </button>
+
+          {notifOpen && (
+            <div className="notif-panel show" role="region" aria-label="Notifications">
+              <div className="notif-head">
+                <div>
+                  <strong>Notifications</strong>
+                  <small>{unreadCount ? `${unreadCount} new` : "All caught up"}</small>
+                </div>
+                {myNotifications.length > 0 && (
+                  <button type="button" onClick={clearNotifications}>
+                    Clear all
+                  </button>
+                )}
+              </div>
+              <div className="notif-scroll">
+                {myNotifications.length > 0 ? (
+                  <>
+                    {renderNotifGroup("Today", todayNotifs)}
+                    {renderNotifGroup("Earlier", earlierNotifs)}
+                  </>
+                ) : (
+                  <div className="notif-empty">
+                    <span className="notif-empty-ico">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {NOTIF_ICONS.bell}
+                      </svg>
+                    </span>
+                    <strong>You're all caught up</strong>
+                    <p>Registrations, check-ins and certificates will show up here.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="profile-chip"
+            data-role={role}
+            onClick={(e) => {
+              e.stopPropagation();
+              setNotifOpen(false);
+              setProfileOpen((p) => !p);
+            }}
+            aria-haspopup="true"
+            aria-expanded={profileOpen}
+            aria-label="Account menu"
+          >
+            <span className="av-wrap">
+              <div
+                className={`avatar ${avatarSrc ? "has-img" : ""}`}
+                style={avatarSrc ? { backgroundImage: `url("${avatarSrc}")` } : undefined}
+              >
+                {avatarSrc ? "" : initial}
+              </div>
+              <span className={`medal-pin ${medal.slug} medal-pin-sm`} title={medal.detail} aria-label={`${medal.name} medal`}>
+                {medal.icon}
+              </span>
+            </span>
+            <div className="profile-name">
+              <strong>{displayName}</strong>
+              <small>{isOrganiser ? "ORGANIZER" : "PARTICIPANT"}</small>
+            </div>
+            <svg className="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div className={`profile-menu ${profileOpen ? "show" : ""}`} role="menu">
+            <div className="pm-head">
+              <button
+                type="button"
+                className="pm-avatar-btn"
+                onClick={() => {
+                  setProfileOpen(false);
+                  openModal("avatarPicker");
+                }}
+                aria-label="Change profile picture"
+              >
+                <span
+                  className={`avatar avatar-lg ${avatarSrc ? "has-img" : ""}`}
+                  style={avatarSrc ? { backgroundImage: `url("${avatarSrc}")` } : undefined}
+                >
+                  {avatarSrc ? "" : initial}
+                </span>
+                <span className={`medal-pin ${medal.slug} medal-pin-md`} title={medal.detail}>
+                  {medal.icon}
+                </span>
+                <span className="pm-cam">
+                  <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
+                </span>
+              </button>
+              <div className="pm-id">
+                <strong>{displayName}</strong>
+                <span>{user?.email || ""}</span>
+                <em className={`pm-role ${isOrganiser ? "org" : "att"}`}>
+                  {isOrganiser ? "Organizer" : "Participant"}
+                </em>
+                {!isOrganiser && <em className={`pm-level ${medal.slug}`}>{medal.name}</em>}
+              </div>
+            </div>
+
+            <div className="pm-label">Using Campusly as</div>
+            <div className="pm-seg" data-mode={role} role="group" aria-label="Switch mode">
+              <span className="pm-seg-thumb" />
+              <button
+                type="button"
+                className={!isOrganiser ? "active" : ""}
+                onClick={() => handleSwitchMode("attendee")}
+              >
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {NOTIF_ICONS.ticket}
+                </svg>
+                Participant
+              </button>
+              <button
+                type="button"
+                className={isOrganiser ? "active" : ""}
+                onClick={() => handleSwitchMode("organiser")}
+              >
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7.5" height="9" rx="2" />
+                  <rect x="13.5" y="3" width="7.5" height="5" rx="2" />
+                  <rect x="13.5" y="11" width="7.5" height="10" rx="2" />
+                  <rect x="3" y="15" width="7.5" height="6" rx="2" />
+                </svg>
+                Organizer
+              </button>
+            </div>
+
+            <div className="pm-links">
+              <Link to="/profile" role="menuitem" onClick={() => setProfileOpen(false)}>
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+                <span>My profile</span>
+              </Link>
+              {!isOrganiser && (
+                <Link to="/certificates" role="menuitem" onClick={() => setProfileOpen(false)}>
+                  <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {NOTIF_ICONS.cert}
+                  </svg>
+                  <span>Certificates</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileOpen(false);
+                  openModal("avatarPicker");
+                }}
+              >
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                <span>Change photo</span>
+              </button>
+              <button type="button" role="menuitem" className="pm-theme" onClick={toggleTheme}>
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {isDark ? (
+                    <>
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                    </>
+                  ) : (
+                    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+                  )}
+                </svg>
+                <span>Dark mode</span>
+                <i className={`pm-switch ${isDark ? "on" : ""}`} />
+              </button>
+            </div>
+
+            <div className="pm-foot">
+              <button type="button" className="pm-logout" role="menuitem" onClick={handleLogout}>
+                <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3" />
+                  <path d="m16 17 5-5-5-5M21 12H9" />
+                </svg>
+                <span>Log out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}
