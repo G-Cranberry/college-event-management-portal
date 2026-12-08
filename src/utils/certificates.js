@@ -87,6 +87,11 @@ export function buildCertificateSVG(cert, ev, name) {
   <text x="${W / 2}" y="575" text-anchor="middle" fill="${t.sub}" font-family="Arial, sans-serif" font-size="20">${escapeSvg((ev && ev.category) || "")} · ${escapeSvg((ev && ev.date) || "")}${ev && ev.venue ? " · " + escapeSvg(ev.venue) : ""}</text>
   <line x1="150" y1="680" x2="400" y2="680" stroke="${t.sub}" stroke-width="1"/>
   <text x="275" y="705" text-anchor="middle" fill="${t.sub}" font-family="Arial, sans-serif" font-size="16">${escapeSvg((ev && ev.organiser) || "Organiser")}</text>
+  <g transform="translate(${W / 2} 664)">
+    <circle r="30" fill="#741620" stroke="${t.accent}" stroke-width="2"/>
+    <circle r="23" fill="none" stroke="#f0c24b" stroke-width="1" stroke-dasharray="3 2" opacity=".8"/>
+    <text x="0" y="9" text-anchor="middle" fill="#ffe9b3" font-family="Georgia, serif" font-weight="700" font-size="26">C</text>
+  </g>
   <line x1="${W - 400}" y1="680" x2="${W - 150}" y2="680" stroke="${t.sub}" stroke-width="1"/>
   <text x="${W - 275}" y="705" text-anchor="middle" fill="${t.sub}" font-family="Arial, sans-serif" font-size="16">Issued ${escapeSvg(cert.date)}</text>
   <text x="${W / 2}" y="${H - 62}" text-anchor="middle" fill="${t.sub}" font-family="Arial, sans-serif" font-size="13" letter-spacing="2" opacity=".8">ID ${escapeSvg(cert.passNo)} · ${escapeSvg(certTheme(ev && ev.category).name.toUpperCase())} TEMPLATE</text>

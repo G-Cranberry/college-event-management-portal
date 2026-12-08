@@ -87,6 +87,10 @@ export function SignInPage() {
             <p>
               Discover events, join communities, find a ride and keep every achievement in one beautiful place.
             </p>
+            <div className="auth-seal-row" aria-hidden="true">
+              <span className="auth-wax-seal">C</span>
+              <span>CURATED BY HOUSES · ARCHIVAL PASSES &amp; OWL DISPATCH</span>
+            </div>
           </div>
           <div className="floating-stat stat-one">
             <strong>48</strong>
@@ -169,7 +173,7 @@ export function SignInPage() {
               </p>
             )}
 
-            <button className="btn btn-dark signup-submit" type="submit" disabled={busy}>
+            <button className="btn btn-lime signup-submit" type="submit" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"} <span>→</span>
             </button>
             <button type="button" className="auth-link" onClick={handleForgot}>

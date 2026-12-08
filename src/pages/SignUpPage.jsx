@@ -82,6 +82,10 @@ export function SignUpPage() {
             <p>
               Set up your account once, then keep every campus event, pass and achievement in one place.
             </p>
+            <div className="auth-seal-row" aria-hidden="true">
+              <span className="auth-wax-seal">C</span>
+              <span>ONE ARCHIVE · EVENTS, PASSES, TRANSPORT &amp; CERTIFICATES</span>
+            </div>
           </div>
           <div className="floating-stat stat-one">
             <strong>QR</strong>
@@ -264,7 +268,7 @@ export function SignUpPage() {
               </p>
             )}
 
-            <button className="btn btn-dark signup-submit" type="submit" disabled={busy}>
+            <button className="btn btn-lime signup-submit" type="submit" disabled={busy}>
               {busy ? "Creating account…" : "Create account"} <span>→</span>
             </button>
           </form>
