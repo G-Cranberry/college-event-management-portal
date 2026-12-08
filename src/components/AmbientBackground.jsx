@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import castleBg from "../assets/castle-bg.jpg";
 import { usePortal } from "../context/PortalContext";
 
 /**
@@ -115,6 +116,7 @@ export function AmbientBackground() {
   return (
     <>
       <div className="atmo-canvas-wrap" aria-hidden="true">
+        <div className="atmo-castle" style={{ backgroundImage: `url("${castleBg}")` }} />
         <div className="atmo-wash atmo-wash-a" />
         <div className="atmo-wash atmo-wash-b" />
         <div className="atmo-wash atmo-wash-c" />

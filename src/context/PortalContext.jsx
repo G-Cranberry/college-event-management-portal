@@ -111,7 +111,7 @@ function deriveUserRecords(uid, eventsList, registrationsList, registrationDetai
 export function PortalProvider({ children }) {
   const { user, uid, role, displayName } = useAuth();
 
-  const [theme, setTheme] = useState(() => localStorage.getItem("campuslyTheme") || "light");
+  const [theme, setTheme] = useState(() => localStorage.getItem("campuslyTheme") || "dark");
   const [events, setEvents] = useState(() => normalizeEvents(loadJson("campuslyEvents", DEFAULT_EVENTS)));
   const [registrations, setRegistrations] = useState(() => loadJson("campuslyRegistrations", [], user));
   const [registrationDetails, setRegistrationDetails] = useState(() => loadJson("campuslyRegistrationDetails", {}, user));
