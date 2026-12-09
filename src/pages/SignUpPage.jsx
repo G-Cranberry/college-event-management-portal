@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import castleBg from "../assets/castle-bg.jpg";
 import { CrestIcon } from "../components/CrestIcon";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
@@ -63,6 +64,11 @@ export function SignUpPage() {
 
       <section className="login-screen signup-screen-page">
         <div className="login-visual">
+          <div
+            className="login-castle-layer"
+            style={{ backgroundImage: `url("${castleBg}")` }}
+            aria-hidden="true"
+          />
           <div className="login-top">
             <Link className="brand brand-light" to="/signup">
               <span className="brand-crest">
