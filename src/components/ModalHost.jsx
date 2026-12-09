@@ -12,8 +12,10 @@ import {
 import {
   AttendanceModal,
   CertificatesManagerModal,
+  ExcelSheetModal,
   FormEditorModal,
-  ParticipantsModal
+  ParticipantsModal,
+  PosterStudioModal
 } from "./modals/ManageModals";
 import { NotificationModal } from "./modals/NotificationModal";
 import { BusWizardModal, JoinRideWizardModal, OfferRideWizardModal } from "./modals/TransportWizards";
@@ -62,6 +64,10 @@ export function ModalHost() {
         return <AttendanceModal eventId={payload.eventId} />;
       case "manageCertificates":
         return <CertificatesManagerModal eventId={payload.eventId} />;
+      case "manageExcel":
+        return <ExcelSheetModal initialEventId={payload.eventId} />;
+      case "posterStudio":
+        return <PosterStudioModal eventId={payload.eventId} />;
       case "notification":
         return <NotificationModal notification={payload.notification} />;
       default:

@@ -387,20 +387,45 @@ export function RadialNav() {
         >
           <span className="rt-icon">
             <svg
-              className="ico"
-              viewBox="0 0 24 24"
+              className="winged-emblem"
+              viewBox="0 0 48 36"
               fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
               aria-hidden="true"
             >
-              <circle cx="7" cy="7" r="1.7" />
-              <circle cx="17" cy="7" r="1.7" />
-              <circle cx="7" cy="17" r="1.7" />
-              <circle cx="17" cy="17" r="1.7" />
-              <circle cx="12" cy="12" r="1.7" />
+              <g className="wing wing-left">
+                <path
+                  d="M19 18C14 14 7 11 3 13c3 2.5 5 3.8 8 4.4-2.5 1-4.8 1.5-6.6 2.8 3.2.8 6.4.4 9.5-.4-1.8 1.3-3.4 2.2-4.6 3.5 3.3-.1 6.5-1.4 9.7-3.6Z"
+                  fill="currentColor"
+                  opacity="0.92"
+                />
+                <path
+                  d="M18.5 17.5C13.5 13 7 9.5 2 11.5"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              </g>
+              <g className="wing wing-right">
+                <path
+                  d="M29 18C34 14 41 11 45 13c-3 2.5-5 3.8-8 4.4 2.5 1 4.8 1.5 6.6 2.8-3.2.8-6.4.4-9.5-.4 1.8 1.3 3.4 2.2 4.6 3.5-3.3-.1-6.5-1.4-9.7-3.6Z"
+                  fill="currentColor"
+                  opacity="0.92"
+                />
+                <path
+                  d="M29.5 17.5C34.5 13 41 9.5 46 11.5"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              </g>
+              <circle className="orb-core" cx="24" cy="19" r="5.4" fill="currentColor" />
+              <path
+                d="M19.8 17.2c2.5 1.1 5.9 1.1 8.4 0M20 21c2.4-.9 5.6-.9 8 0"
+                stroke="#1c1206"
+                strokeWidth="0.95"
+                strokeLinecap="round"
+                opacity="0.72"
+              />
             </svg>
           </span>
         </button>

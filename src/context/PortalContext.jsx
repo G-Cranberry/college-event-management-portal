@@ -127,6 +127,7 @@ export function PortalProvider({ children }) {
     const id = Number(localStorage.getItem("campuslyGalleryEventId") || 0) || null;
     return id;
   });
+  const [certTemplates, setCertTemplates] = useState(() => loadJson("campuslyCertTemplates", []));
 
   const [toast, setToast] = useState({ message: "", visible: false });
   const [modal, setModal] = useState(null);
@@ -180,6 +181,7 @@ export function PortalProvider({ children }) {
     setBusBookings(loadJson("campuslyBusBookings", []));
     setRides(loadJson("campuslyRides", []));
     setNotifications(loadJson(`campuslyNotifications:${uid}`, []));
+    setCertTemplates(loadJson("campuslyCertTemplates", []));
   }, [user, uid, studentId]);
 
   useEffect(() => {
@@ -215,7 +217,12 @@ export function PortalProvider({ children }) {
   }, [events, role, isOwnEvent]);
 
   const galleryEvents = useMemo(() => {
-    return role === "organiser" ? events.filter(isOwnEvent) : events.filter((e) => registrations.includes(e.id));
+    if (role === "organiser") {
+      const own = events.filter(isOwnEvent);
+      const others = events.filter((e) => !isOwnEvent(e));
+      return [...own, ...others];
+    }
+    return events.filter((e) => registrations.includes(e.id));
   }, [events, role, isOwnEvent, registrations]);
 
   const derivedStats = useMemo(() => {
@@ -228,6 +235,9 @@ export function PortalProvider({ children }) {
         event: (events.find((e) => e.id === r.eventId) || {}).title || "Event",
         type: r.certificate.type,
         date: r.certificate.date,
+        templateId: r.certificate.templateId,
+        templateName: r.certificate.templateName,
+        templateUrl: r.certificate.templateUrl,
         passNo: r.passNo
       }));
     return {
@@ -527,7 +537,7 @@ export function PortalProvider({ children }) {
   );
 
   const issueCertificate = useCallback(
-    (passNo, type) => {
+    (passNo, type, template = null) => {
       const target = passRegistry.find((r) => r.passNo === passNo);
       if (!target || !target.attended) return false;
       const ev = events.find((e) => e.id === target.eventId);
@@ -535,7 +545,14 @@ export function PortalProvider({ children }) {
 
       const cert = {
         type,
-        date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+        ...(template
+          ? {
+              templateId: template.id || "custom",
+              templateName: template.name || "Custom Template",
+              ...(template.dataUrl ? { templateUrl: template.dataUrl } : {})
+            }
+          : {})
       };
       const nextList = passRegistry.map((r) => (r.passNo === passNo ? { ...r, certificate: cert } : r));
       localStorage.setItem(PASS_KEY, JSON.stringify(nextList));
@@ -552,7 +569,7 @@ export function PortalProvider({ children }) {
   );
 
   const issueAllCertificates = useCallback(
-    (eventId, type) => {
+    (eventId, type, template = null) => {
       const ev = events.find((e) => e.id === eventId);
       if (!ev || !isOwnEvent(ev)) return;
       if (!eventHasStarted(ev)) {
@@ -560,6 +577,13 @@ export function PortalProvider({ children }) {
         return;
       }
       const dateStr = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+      const tplPatch = template
+        ? {
+            templateId: template.id || "custom",
+            templateName: template.name || "Custom Template",
+            ...(template.dataUrl ? { templateUrl: template.dataUrl } : {})
+          }
+        : {};
       const nextList = passRegistry.map((r) => {
         if (Number(r.eventId) === Number(eventId) && r.attended && !r.certificate) {
           pushNotification(
@@ -568,7 +592,7 @@ export function PortalProvider({ children }) {
             "Certificate issued",
             `Your ${type.toLowerCase()} certificate for ${ev.title} is ready.`
           );
-          return { ...r, certificate: { type, date: dateStr } };
+          return { ...r, certificate: { type, date: dateStr, ...tplPatch } };
         }
         return r;
       });
@@ -577,6 +601,51 @@ export function PortalProvider({ children }) {
       showToast("Certificates issued.");
     },
     [events, isOwnEvent, passRegistry, pushNotification, showToast]
+  );
+
+  const addCertTemplate = useCallback(
+    (tpl) => {
+      const item = {
+        id: `tpl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: String(tpl.name || "Uploaded Template").trim().slice(0, 60),
+        dataUrl: tpl.dataUrl,
+        createdAt: new Date().toISOString()
+      };
+      const next = [item, ...certTemplates].slice(0, 12);
+      saveJson("campuslyCertTemplates", next);
+      setCertTemplates(next);
+      showToast(`Template "${item.name}" uploaded.`);
+      return item;
+    },
+    [certTemplates, showToast]
+  );
+
+  const deleteCertTemplate = useCallback(
+    (id) => {
+      const next = certTemplates.filter((t) => t.id !== id);
+      saveJson("campuslyCertTemplates", next);
+      setCertTemplates(next);
+      showToast("Certificate template removed.");
+    },
+    [certTemplates, showToast]
+  );
+
+  const updateRegistrationRecord = useCallback(
+    (passNo, patch) => {
+      const nextList = passRegistry.map((r) => {
+        if (r.passNo !== passNo) return r;
+        const nextRec = { ...r, ...patch };
+        if (patch.attended === true && !r.attendedAt) {
+          nextRec.attendedAt = new Date().toISOString();
+        } else if (patch.attended === false) {
+          nextRec.attendedAt = null;
+        }
+        return nextRec;
+      });
+      localStorage.setItem(PASS_KEY, JSON.stringify(nextList));
+      setPassRegistry(nextList);
+    },
+    [passRegistry]
   );
 
   const processScan = useCallback(
@@ -777,13 +846,45 @@ export function PortalProvider({ children }) {
   }, []);
 
   const addGalleryPhotos = useCallback(
-    (newItems) => {
-      const next = [...newItems, ...galleryItems].slice(0, 40);
+    (newItems, customToast) => {
+      const next = [...newItems, ...galleryItems].slice(0, 60);
       saveJson("campuslyGalleryItems", next);
       setGalleryItems(next);
-      showToast("Team photo added to this event album.");
+      showToast(customToast || "Photo added to this event album.");
     },
     [galleryItems, showToast]
+  );
+
+  const postEventPoster = useCallback(
+    ({ eventId, dataUrl, title, caption, setAsCover = false }) => {
+      const idNum = Number(eventId);
+      const ev = events.find((e) => e.id === idNum);
+      if (!ev || !dataUrl) return;
+
+      const posterItem = {
+        id: `poster-${Date.now()}`,
+        eventId: idNum,
+        src: dataUrl,
+        title: title || `${ev.title} — Official Poster`,
+        caption: caption || `${ev.date} · ${ev.venue}`,
+        teamMember: displayName || ev.organiser || "Organizer",
+        uid,
+        isPoster: true,
+        demo: false
+      };
+      const nextGallery = [posterItem, ...galleryItems].slice(0, 60);
+      saveJson("campuslyGalleryItems", nextGallery);
+      setGalleryItems(nextGallery);
+
+      if (setAsCover) {
+        const nextEvents = events.map((e) => (e.id === idNum ? { ...e, image: dataUrl } : e));
+        saveJson("campuslyEvents", nextEvents);
+        setEvents(nextEvents);
+      }
+
+      showToast(setAsCover ? "Event poster posted to gallery and set as event cover." : "Event poster posted to gallery.");
+    },
+    [events, galleryItems, displayName, uid, showToast]
   );
 
   const deleteGalleryPhoto = useCallback(
@@ -813,7 +914,12 @@ export function PortalProvider({ children }) {
       selectedGalleryEventId,
       selectGalleryEvent,
       addGalleryPhotos,
+      postEventPoster,
       deleteGalleryPhoto,
+      certTemplates,
+      addCertTemplate,
+      deleteCertTemplate,
+      updateRegistrationRecord,
       busBookings,
       rides,
       myTransport,
@@ -863,7 +969,12 @@ export function PortalProvider({ children }) {
       selectedGalleryEventId,
       selectGalleryEvent,
       addGalleryPhotos,
+      postEventPoster,
       deleteGalleryPhoto,
+      certTemplates,
+      addCertTemplate,
+      deleteCertTemplate,
+      updateRegistrationRecord,
       busBookings,
       rides,
       myTransport,

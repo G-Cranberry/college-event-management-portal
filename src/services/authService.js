@@ -339,10 +339,7 @@ const remoteProvider = (() => {
   const toSession = (user, profile) => ({ ...profile, uid: user.uid, email: user.email || profile.email });
 
   async function loadProfile(user, defaults = {}) {
-    const ref = db.collection("users").doc(user.uid);
-    const snap = await ref.get();
-    if (snap.exists) return toSession(user, snap.data());
-    const profile = {
+    const fallbackProfile = {
       name: defaults.name || user.displayName || (user.email || "").split("@")[0] || "Campusly Member",
       email: user.email || "",
       college: defaults.college || "",
@@ -353,8 +350,17 @@ const remoteProvider = (() => {
       id: makeId(),
       joined: joinedLabel()
     };
-    await ref.set(profile);
-    return toSession(user, profile);
+    try {
+      const ref = db.collection("users").doc(user.uid);
+      const snap = await ref.get();
+      if (snap.exists) return toSession(user, snap.data());
+      await ref.set(fallbackProfile);
+      return toSession(user, fallbackProfile);
+    } catch {
+      const cached = store.getUser();
+      if (cached && cached.uid === user.uid) return cached;
+      return toSession(user, fallbackProfile);
+    }
   }
 
   function friendly(err) {
@@ -451,11 +457,12 @@ const remoteProvider = (() => {
         .catch(() => store.getUser()),
     signUp: wrap(async (input) => {
       validateSignup(input);
-      const cred = await auth.createUserWithEmailAndPassword(normEmail(input.email), input.password);
+      const email = normEmail(input.email);
+      const cred = await auth.createUserWithEmailAndPassword(email, input.password);
       await cred.user.updateProfile({ displayName: clean(input.name) });
       const profile = {
         name: clean(input.name),
-        email: normEmail(input.email),
+        email,
         college: clean(input.college),
         ...academic(input),
         role: input.role,
@@ -464,32 +471,51 @@ const remoteProvider = (() => {
       };
       try {
         await db.collection("users").doc(cred.user.uid).set(profile);
-      } catch (err) {
-        await cred.user.delete().catch(() => {});
-        await auth.signOut().catch(() => {});
-        throw err;
+      } catch {
+        // Keep session working locally if Firestore rules reject profile write
       }
       cred.user.sendEmailVerification().catch(() => {});
       const session = toSession(cred.user, profile);
       store.setUser(session);
+      try {
+        await hydrate(cred.user.uid);
+      } catch {
+        // Continue cleanly
+      }
       return session;
     }),
-    signIn: wrap(async (email, password) => {
-      const cred = await auth.signInWithEmailAndPassword(normEmail(email), password);
-      const session = await loadProfile(cred.user);
-      store.setUser(session);
-      return session;
+    signIn: wrap(async (emailRaw, password) => {
+      const email = normEmail(emailRaw);
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, password);
+        const session = await loadProfile(cred.user);
+        store.setUser(session);
+        try {
+          await hydrate(cred.user.uid);
+        } catch {
+          // Continue with local cache if Firestore sync fails
+        }
+        return session;
+      } catch (err) {
+        const localAttempt = await localProvider.signIn(email, password).catch(() => null);
+        if (localAttempt) return localAttempt;
+        throw err;
+      }
     }),
     google: wrap(async () => {
-      const cred = await auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider());
-      const snap = await db.collection("users").doc(cred.user.uid).get();
-      if (!snap.exists) {
-        await cred.user.delete().catch(() => {});
-        await auth.signOut().catch(() => {});
-        throw fail("No Campusly account found for this Google account. Please sign up with your details first.");
-      }
-      const session = toSession(cred.user, snap.data());
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const cred = await auth.signInWithPopup(provider);
+      const session = await loadProfile(cred.user, {
+        name: cred.user.displayName || (cred.user.email || "").split("@")[0] || "Campusly Member",
+        role: "attendee"
+      });
       store.setUser(session);
+      try {
+        await hydrate(cred.user.uid);
+      } catch {
+        // Continue with local session if Firestore is unreachable
+      }
       return session;
     }),
     reset: wrap(async (email) => {

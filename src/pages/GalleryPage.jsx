@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
@@ -15,10 +15,21 @@ export function GalleryPage() {
     addGalleryPhotos,
     deleteGalleryPhoto,
     isOwnEvent,
+    openModal,
     showToast
   } = usePortal();
   const navigate = useNavigate();
   const uploadInputRef = useRef(null);
+  const quickUploadInputRef = useRef(null);
+
+  const [postEventId, setPostEventId] = useState("");
+  const [postCaption, setPostCaption] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  const activePostEventId =
+    postEventId && galleryEvents.some((ev) => String(ev.id) === String(postEventId))
+      ? Number(postEventId)
+      : galleryEvents[0]?.id || "";
 
   const selectedEvent = selectedGalleryEventId
     ? galleryEvents.find((ev) => ev.id === selectedGalleryEventId) || null
@@ -29,14 +40,14 @@ export function GalleryPage() {
     return !item.uid || item.uid === uid || isOwnEvent(event);
   };
 
-  const handleUpload = async (e, eventId) => {
+  const handleUpload = async (e, eventId, customCaption = "") => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (!files.length) return;
 
     const targetEvent = galleryEvents.find((item) => item.id === Number(eventId));
     if (!targetEvent) {
-      showToast("You can only add photos to your own events.");
+      showToast("Choose a valid target event first.");
       return;
     }
 
@@ -48,13 +59,14 @@ export function GalleryPage() {
 
     const validFiles = pending.filter((file) => {
       if (file.size > 1500000) {
-        showToast("Please keep images under 1.5 MB for this local demo.");
+        showToast("Please keep images under 1.5 MB for browser storage.");
         return false;
       }
       return true;
     });
     if (!validFiles.length) return;
 
+    setUploading(true);
     try {
       const results = await Promise.all(
         validFiles.map(async (file, index) => {
@@ -63,17 +75,20 @@ export function GalleryPage() {
             id: `upload-${Date.now()}-${index}`,
             eventId: targetEvent.id,
             src,
-            title: file.name.replace(/\.[^/.]+$/, ""),
-            caption: `${targetEvent.title} · Team upload`,
+            title: (customCaption || file.name.replace(/\.[^/.]+$/, "")).trim() || targetEvent.title,
+            caption: customCaption ? `${targetEvent.title} · ${customCaption.trim()}` : `${targetEvent.title} · Gallery upload`,
             teamMember: displayName || "Campusly member",
             uid,
             demo: false
           };
         })
       );
-      addGalleryPhotos(results);
+      addGalleryPhotos(results, `Posted to ${targetEvent.title} gallery.`);
+      if (customCaption) setPostCaption("");
     } catch {
       showToast("Could not read one of the selected photos.");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -102,6 +117,15 @@ export function GalleryPage() {
             ← All events
           </button>
           <div className="gallery-album-actions">
+            {isOrganiser && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => openModal("posterStudio", { eventId: selectedEvent.id })}
+              >
+                Create &amp; post poster
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-outline"
@@ -115,9 +139,10 @@ export function GalleryPage() {
             <button
               type="button"
               className="btn btn-dark upload-photo-btn"
+              disabled={uploading}
               onClick={() => uploadInputRef.current?.click()}
             >
-              Upload team photo
+              {uploading ? "Uploading…" : isOrganiser ? "Upload & post photo" : "Upload team photo"}
             </button>
             <input
               ref={uploadInputRef}
@@ -256,6 +281,61 @@ export function GalleryPage() {
           </p>
         </div>
       </div>
+
+      {isOrganiser && galleryEvents.length > 0 && (
+        <div className="soft-card gallery-org-bar">
+          <div>
+            <p className="eyebrow">ORGANIZER GALLERY STUDIO</p>
+            <h3>Post photos or posters to an event gallery</h3>
+          </div>
+          <div className="gallery-org-controls">
+            <select
+              aria-label="Choose event album"
+              value={activePostEventId}
+              onChange={(e) => setPostEventId(e.target.value)}
+            >
+              {galleryEvents.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.title} {isOwnEvent(ev) ? "(Created by you)" : `(${ev.date})`}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Photo caption or title (optional)"
+              value={postCaption}
+              onChange={(e) => setPostCaption(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-lime"
+              disabled={uploading || !activePostEventId}
+              onClick={() => quickUploadInputRef.current?.click()}
+            >
+              {uploading ? "Posting…" : "Upload & post photo"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={!activePostEventId}
+              onClick={() => openModal("posterStudio", { eventId: activePostEventId })}
+            >
+              Create poster
+            </button>
+            <input
+              ref={quickUploadInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={async (e) => {
+                await handleUpload(e, activePostEventId, postCaption);
+                if (activePostEventId) selectGalleryEvent(activePostEventId);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {!galleryEvents.length && (
         <div className="soft-card empty-card">

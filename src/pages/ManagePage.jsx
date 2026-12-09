@@ -20,9 +20,18 @@ export function ManagePage() {
             <span>your events.</span>
           </h1>
         </div>
-        <button type="button" className="btn btn-dark" onClick={() => navigate("/create")}>
-          Create new event +
-        </button>
+        <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => openModal("manageExcel", { eventId: "all" })}
+          >
+            Live Excel Sheet
+          </button>
+          <button type="button" className="btn btn-dark" onClick={() => navigate("/create")}>
+            Create new event +
+          </button>
+        </div>
       </div>
 
       {!mine.length ? (
@@ -114,6 +123,20 @@ export function ManagePage() {
                             onClick={() => openModal("manageCertificates", { eventId: event.id })}
                           >
                             Certificates
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={() => openModal("posterStudio", { eventId: event.id })}
+                          >
+                            Poster
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={() => openModal("manageExcel", { eventId: event.id })}
+                          >
+                            Excel
                           </button>
                         </div>
                       </td>

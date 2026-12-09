@@ -245,9 +245,10 @@ export function WalletPage() {
               <div className="wl-pocket-front" aria-hidden="true">
                 <span className="wl-fill" />
                 <span className="wl-sheen" />
+                <span className="wl-vault-ring" />
                 <div className="wl-brand">
                   <i>C</i>
-                  <b>campusly</b>
+                  <b>campusly vault</b>
                 </div>
               </div>
             </div>
