@@ -277,7 +277,9 @@ export function GalleryPage() {
         </div>
         <div className="gallery-header-actions">
           <p>
-            {isOrganiser ? "Albums for the events you created." : "Albums for the events you have registered for."} Open one to upload moments or download photos.
+            {isOrganiser
+              ? "Select any event below to upload photos or post an official poster directly to its album."
+              : "Albums from your registered events and organizer-posted galleries."}
           </p>
         </div>
       </div>

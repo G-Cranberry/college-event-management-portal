@@ -220,10 +220,10 @@ export function renderPosterPngDataUrl(event, options = {}) {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      c.width = 900;
-      c.height = 1125;
+      c.width = 720;
+      c.height = 900;
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL("image/png");
+      const dataUrl = c.toDataURL("image/jpeg", 0.86);
       URL.revokeObjectURL(url);
       resolve(dataUrl);
     };

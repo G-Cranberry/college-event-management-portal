@@ -274,28 +274,47 @@ const remoteProvider = (() => {
     };
   }
 
+  function mergeById(remoteList, localList, keyField = "id") {
+    const out = new Map();
+    (Array.isArray(remoteList) ? remoteList : []).forEach((item) => {
+      if (item && item[keyField] !== undefined) out.set(String(item[keyField]), item);
+    });
+    (Array.isArray(localList) ? localList : []).forEach((item) => {
+      if (item && item[keyField] !== undefined) out.set(String(item[keyField]), item);
+    });
+    return [...out.values()];
+  }
+
   let watching = false;
   function watchEvents() {
     if (watching) return;
     watching = true;
-    db.collection("shared")
-      .doc("campuslyEvents")
-      .onSnapshot(
-        (snap) => {
-          if (snap.metadata.hasPendingWrites || !snap.exists) return;
-          const remote = snap.data().value;
-          const local = localStorage.getItem("campuslyEvents");
-          if (typeof remote !== "string" || remote === local) return;
-          const merged = JSON.stringify(
-            mergeEvents(parseList(remote), localStorage.getItem(DIRTY("campuslyEvents")) ? parseList(local) : [])
-          );
-          if (merged === local) return;
-          rawSet.call(localStorage, "campuslyEvents", merged);
-          cloudChanged = true;
-          window.dispatchEvent(new Event("campusly:cloud"));
-        },
-        () => {}
-      );
+    SHARED_KEYS.forEach((docKey) => {
+      db.collection("shared")
+        .doc(docKey)
+        .onSnapshot(
+          (snap) => {
+            if (snap.metadata.hasPendingWrites || !snap.exists) return;
+            const remote = snap.data().value;
+            const local = localStorage.getItem(docKey);
+            if (typeof remote !== "string" || remote === local) return;
+            const isDirty = !!localStorage.getItem(DIRTY(docKey));
+            let nextVal = remote;
+            if (docKey === "campuslyEvents") {
+              nextVal = JSON.stringify(mergeEvents(parseList(remote), isDirty ? parseList(local) : []));
+            } else if (docKey === "campuslyGalleryItems" && isDirty) {
+              nextVal = JSON.stringify(mergeById(parseList(remote), parseList(local), "id"));
+            } else if (docKey === "campuslyPassRegistry" && isDirty) {
+              nextVal = JSON.stringify(mergeById(parseList(remote), parseList(local), "passNo"));
+            }
+            if (nextVal === local) return;
+            rawSet.call(localStorage, docKey, nextVal);
+            cloudChanged = true;
+            window.dispatchEvent(new Event("campusly:cloud"));
+          },
+          () => {}
+        );
+    });
   }
 
   async function hydrate(uid) {
@@ -313,6 +332,13 @@ const remoteProvider = (() => {
       if (key === "campuslyEvents" && remote !== null && local !== null && remote !== local) {
         const merged = JSON.stringify(
           mergeEvents(parseList(remote), localStorage.getItem(DIRTY(key)) || earlyWrites.has(key) ? parseList(local) : [])
+        );
+        if (merged !== local) cloudChanged = true;
+        rawSet.call(localStorage, key, merged);
+        if (merged !== remote) jobs.push(["push", key]);
+      } else if (key === "campuslyGalleryItems" && remote !== null && local !== null && remote !== local) {
+        const merged = JSON.stringify(
+          mergeById(parseList(remote), localStorage.getItem(DIRTY(key)) || earlyWrites.has(key) ? parseList(local) : [], "id")
         );
         if (merged !== local) cloudChanged = true;
         rawSet.call(localStorage, key, merged);

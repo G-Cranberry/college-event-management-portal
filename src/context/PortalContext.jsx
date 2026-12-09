@@ -36,7 +36,17 @@ function loadJson(key, fallback, user = null) {
 }
 
 function saveJson(key, value, user = null) {
-  localStorage.setItem(scopedKeyFor(key, user), JSON.stringify(value));
+  try {
+    localStorage.setItem(scopedKeyFor(key, user), JSON.stringify(value));
+  } catch {
+    if (key === "campuslyGalleryItems" && Array.isArray(value) && value.length > 6) {
+      try {
+        localStorage.setItem(scopedKeyFor(key, user), JSON.stringify(value.slice(0, 12)));
+      } catch {
+        // Ignore storage quota overflow cleanly
+      }
+    }
+  }
 }
 
 function hydrateGalleryItems(items, eventsList) {
@@ -194,7 +204,14 @@ export function PortalProvider({ children }) {
       if (!e.key) return;
       if (
         e.key.startsWith("campuslyNotifications") ||
-        ["campuslyRides", "campuslyBusBookings", "campuslyPassRegistry", "campuslyEvents"].includes(e.key)
+        [
+          "campuslyRides",
+          "campuslyBusBookings",
+          "campuslyPassRegistry",
+          "campuslyEvents",
+          "campuslyGalleryItems",
+          "campuslyCertTemplates"
+        ].includes(e.key)
       ) {
         reloadFromStorage();
       }
@@ -222,8 +239,11 @@ export function PortalProvider({ children }) {
       const others = events.filter((e) => !isOwnEvent(e));
       return [...own, ...others];
     }
-    return events.filter((e) => registrations.includes(e.id));
-  }, [events, role, isOwnEvent, registrations]);
+    const postedIds = new Set(
+      galleryItems.filter((item) => !item.demo).map((item) => Number(item.eventId))
+    );
+    return events.filter((e) => registrations.includes(e.id) || postedIds.has(Number(e.id)));
+  }, [events, role, isOwnEvent, registrations, galleryItems]);
 
   const derivedStats = useMemo(() => {
     const mine = passRegistry.filter((r) => r.uid === uid);
