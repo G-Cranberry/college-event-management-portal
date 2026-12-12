@@ -9,7 +9,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-main">
         <div className="footer-about">
-          <Link className="brand" to="/home">
+          <Link className="brand" to="/">
             <span className="brand-crest">
               <CrestIcon size={24} />
             </span>
@@ -23,7 +23,7 @@ export function Footer() {
 
         <nav className="footer-col" aria-label="Explore">
           <h4>Explore</h4>
-          <Link to="/home">Home</Link>
+          <Link to="/">Home</Link>
           <Link to="/events">Events</Link>
           <Link to="/transport">Transport</Link>
           <Link to="/gallery">Gallery</Link>

@@ -8,8 +8,9 @@ import { buildCertificateSVG, downloadCertificateFile } from "../../utils/certif
 import { QrCode } from "../QrCode";
 
 export function EventDetailModal({ eventId }) {
-  const { isOrganiser } = useAuth();
-  const { events, registrations, isOwnEvent, openModal, cancelRegistration, closeModal } = usePortal();
+  const { user, isOrganiser } = useAuth();
+  const { events, registrations, isOwnEvent, openModal, cancelRegistration, closeModal, showToast } = usePortal();
+  const navigate = useNavigate();
 
   const event = events.find((e) => e.id === eventId);
   if (!event) return null;
@@ -61,6 +62,12 @@ export function EventDetailModal({ eventId }) {
             type="button"
             className={`btn ${isRegistered ? "btn-light" : "btn-dark"}`}
             onClick={() => {
+              if (!user) {
+                closeModal();
+                showToast("Please sign in to register for events.");
+                navigate("/signin");
+                return;
+              }
               if (isRegistered) {
                 cancelRegistration(event.id);
                 closeModal();

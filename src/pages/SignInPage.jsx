@@ -38,7 +38,7 @@ export function SignInPage() {
     setBusy(true);
     try {
       await signIn(email.trim(), password);
-      navigate("/home");
+      navigate("/");
     } catch (err) {
       setMessage({ text: err.message || "Couldn't sign you in. Try again.", type: "error" });
       setBusy(false);
@@ -51,7 +51,7 @@ export function SignInPage() {
     try {
       const result = await signInWithGoogle();
       if (result && result.redirected) return;
-      navigate("/home");
+      navigate("/");
     } catch (err) {
       setMessage({ text: err.message || "Google sign-in failed.", type: "error" });
       setBusy(false);
@@ -80,7 +80,7 @@ export function SignInPage() {
             aria-hidden="true"
           />
           <div className="login-top">
-            <Link className="brand brand-light" to="/signin">
+            <Link className="brand brand-light" to="/">
               <span className="brand-crest">
                 <CrestIcon size={24} />
               </span>
@@ -121,7 +121,7 @@ export function SignInPage() {
 
         <div className="login-panel">
           <div className="mobile-brand">
-            <Link className="brand" to="/signin">
+            <Link className="brand" to="/">
               <span className="brand-crest">
                 <CrestIcon size={22} />
               </span>

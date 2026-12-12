@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FALLBACK_EVENT_IMAGE } from "../data/defaults";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
 export function EventCard({ event }) {
-  const { isOrganiser } = useAuth();
-  const { registrations, isOwnEvent, openModal, cancelRegistration } = usePortal();
+  const { user, isOrganiser } = useAuth();
+  const { registrations, isOwnEvent, openModal, cancelRegistration, showToast } = usePortal();
+  const navigate = useNavigate();
 
   const cardRef = useRef(null);
   const [ripple, setRipple] = useState(null);
@@ -106,11 +108,15 @@ export function EventCard({ event }) {
               <button
                 type="button"
                 className={`btn ${isRegistered ? "btn-light" : "btn-dark"}`}
-                onClick={() =>
-                  isRegistered
-                    ? cancelRegistration(event.id)
-                    : openModal("registerEvent", { eventId: event.id })
-                }
+                onClick={() => {
+                  if (!user) {
+                    showToast("Please sign in to register for events.");
+                    navigate("/signin");
+                    return;
+                  }
+                  if (isRegistered) cancelRegistration(event.id);
+                  else openModal("registerEvent", { eventId: event.id });
+                }}
               >
                 {isRegistered ? "Registered ✓" : "Register"}
               </button>

@@ -46,7 +46,7 @@ export function SignUpPage() {
     try {
       const result = await signInWithGoogle({ role });
       if (result && result.redirected) return;
-      navigate("/home");
+      navigate("/");
     } catch (err) {
       setMessage(err.message || "Google sign-in failed.");
       setBusy(false);
@@ -63,7 +63,7 @@ export function SignUpPage() {
     setBusy(true);
     try {
       await signUp({ name, email, college, rollNo, degree, year, role, password });
-      navigate("/home");
+      navigate("/");
     } catch (err) {
       setMessage(err.message || "Couldn't create your account. Try again.");
       setBusy(false);
@@ -82,7 +82,7 @@ export function SignUpPage() {
             aria-hidden="true"
           />
           <div className="login-top">
-            <Link className="brand brand-light" to="/signup">
+            <Link className="brand brand-light" to="/">
               <span className="brand-crest">
                 <CrestIcon size={24} />
               </span>
@@ -123,7 +123,7 @@ export function SignUpPage() {
 
         <div className="login-panel">
           <div className="mobile-brand">
-            <Link className="brand" to="/signup">
+            <Link className="brand" to="/">
               <span className="brand-crest">
                 <CrestIcon size={22} />
               </span>

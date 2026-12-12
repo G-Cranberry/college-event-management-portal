@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
 export function TransportPage() {
-  const { uid, isOrganiser } = useAuth();
+  const { user, uid, isOrganiser } = useAuth();
   const {
     events,
     registrations,
@@ -16,9 +16,19 @@ export function TransportPage() {
     answerRideRequest,
     cancelRideRequest,
     cancelRideOffer,
-    openModal
+    openModal,
+    showToast
   } = usePortal();
   const navigate = useNavigate();
+
+  const requireUserAction = (action) => {
+    if (!user) {
+      showToast("Please sign in to arrange transport.");
+      navigate("/signin");
+      return;
+    }
+    action();
+  };
 
   const eventTitle = (id) => (events.find((e) => e.id === Number(id)) || {}).title || "Event";
   const rideSeatsLeft = (ride) => ride.seats - ride.requests.filter((q) => q.status === "accepted").length;
@@ -147,7 +157,7 @@ export function TransportPage() {
           <p className="eyebrow">01 · BUS FACILITY</p>
           <h3>Reserve a seat.</h3>
           <p>Four steps: event → route → your details → confirm.</p>
-          <button type="button" className="btn btn-dark" onClick={() => openModal("busWizard")}>
+          <button type="button" className="btn btn-dark" onClick={() => requireUserAction(() => openModal("busWizard"))}>
             Reserve a bus seat ↗
           </button>
           <div className="transport-options">
@@ -182,7 +192,7 @@ export function TransportPage() {
           <p className="eyebrow">02 · CARPOOL</p>
           <h3>Share the ride.</h3>
           <p>Request a seat in a classmate's car, or offer your own. Drivers approve each request.</p>
-          <button type="button" className="btn btn-lime" onClick={() => openModal("offerWizard")}>
+          <button type="button" className="btn btn-lime" onClick={() => requireUserAction(() => openModal("offerWizard"))}>
             Offer a ride +
           </button>
           <div className="transport-options">
@@ -206,7 +216,7 @@ export function TransportPage() {
                     <button
                       type="button"
                       className="btn btn-light"
-                      onClick={() => openModal("joinWizard", { rideId: r.id })}
+                      onClick={() => requireUserAction(() => openModal("joinWizard", { rideId: r.id }))}
                     >
                       Request
                     </button>

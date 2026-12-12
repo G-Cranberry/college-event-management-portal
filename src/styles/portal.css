@@ -1364,6 +1364,19 @@ body.dark-mode .main-nav a.active {
   gap: 10px;
 }
 
+.nav-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-auth-btn {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -6847,6 +6860,14 @@ body.dark-mode .radial-toggle .winged-emblem {
   }
   .nav-actions {
     gap: 6px;
+  }
+  .nav-auth-actions {
+    gap: 6px;
+  }
+  .nav-auth-btn {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
   }
   .theme-toggle.theme-orb-btn {
     width: 38px;

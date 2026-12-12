@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 
 const ALL_WHEEL_ITEMS = [
   {
-    to: "/home",
+    to: "/",
     label: "Home",
     roles: ["attendee", "organiser"],
     icon: (

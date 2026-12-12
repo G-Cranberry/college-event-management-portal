@@ -148,14 +148,14 @@ export function Navbar() {
   const handleSwitchMode = (targetMode) => {
     setProfileOpen(false);
     if (switchMode(targetMode)) {
-      navigate("/home");
+      navigate("/");
     }
   };
 
   const handleLogout = async () => {
     setProfileOpen(false);
     await signOut();
-    navigate("/signup");
+    navigate("/");
   };
 
   const avatarSrc = user?.avatar?.src;
@@ -164,7 +164,7 @@ export function Navbar() {
 
   const navItems = isOrganiser
     ? [
-        { to: "/home", label: "Home" },
+        { to: "/", label: "Home" },
         { to: "/events", label: "Events" },
         { to: "/transport", label: "Transport" },
         { to: "/gallery", label: "Gallery" },
@@ -173,7 +173,7 @@ export function Navbar() {
         { to: "/manage", label: "Manage" }
       ]
     : [
-        { to: "/home", label: "Home" },
+        { to: "/", label: "Home" },
         { to: "/events", label: "Events" },
         { to: "/transport", label: "Transport" },
         { to: "/wallet", label: "Wallet" },
@@ -230,7 +230,7 @@ export function Navbar() {
     <>
       <div className="scroll-progress" style={{ width: `${scrollProgress}%` }} />
       <header className={`navbar ${scrolled ? "scrolled" : ""}`}>
-        <Link className="brand" to="/home">
+        <Link className="brand" to="/">
           <span className="brand-crest">
             <CrestIcon size={24} />
           </span>
@@ -239,7 +239,12 @@ export function Navbar() {
 
         <nav className="main-nav" aria-label="Primary navigation">
           {navItems.map((item) => (
-            <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? "active" : "")}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
               {item.label}
             </NavLink>
           ))}
@@ -248,7 +253,9 @@ export function Navbar() {
         <div className="nav-actions" ref={actionsRef}>
           <ThemeOrbButton theme={theme} onToggle={toggleTheme} />
 
-          <button
+          {user ? (
+            <>
+              <button
             type="button"
             className={`notification-btn ${unreadCount > 0 ? "has-unread" : ""}`}
             onClick={handleToggleNotifs}
@@ -451,6 +458,17 @@ export function Navbar() {
               </button>
             </div>
           </div>
+            </>
+          ) : (
+            <div className="nav-auth-actions">
+              <Link to="/signin" className="btn btn-outline nav-auth-btn">
+                Sign in
+              </Link>
+              <Link to="/signup" className="btn btn-lime nav-auth-btn">
+                Sign up
+              </Link>
+            </div>
+          )}
         </div>
       </header>
     </>

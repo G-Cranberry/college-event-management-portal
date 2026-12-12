@@ -80,7 +80,7 @@ export function ProfilePage() {
 
   const handleModeSwitch = (target) => {
     if (switchMode(target)) {
-      navigate("/home");
+      navigate("/");
     }
   };
 

@@ -33,9 +33,9 @@ function ScrollToTop() {
 function RequireAuth({ children, allowRole }) {
   const { user, authReady, role } = useAuth();
   if (!authReady) return null;
-  if (!user) return <Navigate to="/signup" replace />;
+  if (!user) return <Navigate to="/signin" replace />;
   if (allowRole && role !== allowRole) {
-    return <Navigate to="/home" replace />;
+    return <Navigate to="/" replace />;
   }
   return children;
 }
@@ -43,7 +43,7 @@ function RequireAuth({ children, allowRole }) {
 function PublicOnly({ children }) {
   const { user, authReady } = useAuth();
   if (!authReady) return null;
-  if (user) return <Navigate to="/home" replace />;
+  if (user) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -68,11 +68,12 @@ function AppRoutes() {
         <Route
           path="/"
           element={
-            <PublicOnly>
-              <SignUpPage />
-            </PublicOnly>
+            <PortalShell>
+              <HomePage />
+            </PortalShell>
           }
         />
+        <Route path="/home" element={<Navigate to="/" replace />} />
         <Route
           path="/signup"
           element={
@@ -91,33 +92,19 @@ function AppRoutes() {
         />
 
         <Route
-          path="/home"
-          element={
-            <RequireAuth>
-              <PortalShell>
-                <HomePage />
-              </PortalShell>
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/events"
           element={
-            <RequireAuth>
-              <PortalShell>
-                <EventsPage />
-              </PortalShell>
-            </RequireAuth>
+            <PortalShell>
+              <EventsPage />
+            </PortalShell>
           }
         />
         <Route
           path="/transport"
           element={
-            <RequireAuth>
-              <PortalShell>
-                <TransportPage />
-              </PortalShell>
-            </RequireAuth>
+            <PortalShell>
+              <TransportPage />
+            </PortalShell>
           }
         />
         <Route
@@ -209,7 +196,7 @@ function AppRoutes() {
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="/signin.html" element={<Navigate to="/signin" replace />} />
         <Route path="/signup.html" element={<Navigate to="/signup" replace />} />
-        <Route path="/home.html" element={<Navigate to="/home" replace />} />
+        <Route path="/home.html" element={<Navigate to="/" replace />} />
         <Route path="/events.html" element={<Navigate to="/events" replace />} />
         <Route path="/transport.html" element={<Navigate to="/transport" replace />} />
         <Route path="/wallet.html" element={<Navigate to="/wallet" replace />} />
@@ -221,7 +208,7 @@ function AppRoutes() {
         <Route path="/scanner.html" element={<Navigate to="/scanner" replace />} />
         <Route path="/profile.html" element={<Navigate to="/profile" replace />} />
 
-        <Route path="*" element={<Navigate to="/home" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <ModalHost />
     </>
