@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -145,6 +145,7 @@ export function RadialNav() {
   const { role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const snitchId = useId().replace(/:/g, "");
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -382,52 +383,108 @@ export function RadialNav() {
           className="radial-toggle"
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          aria-label={isOpen ? "Close navigation" : "Open navigation"}
+          aria-label={isOpen ? "Close quick navigation" : "Open quick navigation"}
           aria-expanded={isOpen}
+          title="Quick navigation wheel"
         >
+          <span className="snitch-compass-ring" aria-hidden="true" />
+          <span className="snitch-nav-tooltip" aria-hidden="true">
+            Navigate ✦
+          </span>
           <span className="rt-icon">
             <svg
               className="winged-emblem"
-              viewBox="0 0 64 40"
+              viewBox="0 0 96 54"
               fill="none"
               aria-hidden="true"
             >
+              <defs>
+                <radialGradient id={`${snitchId}-ball`} cx="36%" cy="30%" r="68%">
+                  <stop offset="0%" stopColor="#fffbe0" />
+                  <stop offset="28%" stopColor="#f8d264" />
+                  <stop offset="68%" stopColor="#bf841d" />
+                  <stop offset="100%" stopColor="#5d3906" />
+                </radialGradient>
+                <linearGradient id={`${snitchId}-wing-l`} x1="100%" y1="50%" x2="0%" y2="20%">
+                  <stop offset="0%" stopColor="#f5de9c" />
+                  <stop offset="45%" stopColor="#fff8e3" />
+                  <stop offset="100%" stopColor="#bfa268" stopOpacity="0.88" />
+                </linearGradient>
+                <linearGradient id={`${snitchId}-wing-r`} x1="0%" y1="50%" x2="100%" y2="20%">
+                  <stop offset="0%" stopColor="#f5de9c" />
+                  <stop offset="45%" stopColor="#fff8e3" />
+                  <stop offset="100%" stopColor="#bfa268" stopOpacity="0.88" />
+                </linearGradient>
+              </defs>
+
+              {/* Left Articulated Filigree Wing */}
               <g className="wing wing-left">
                 <path
-                  d="M27 21C20 14 10 9 3 12c4.2 3.2 7.2 4.9 11.4 5.7-3.8 1.2-7.1 2.1-9.6 3.7 4.7 1.1 9.2.6 13.4-.5-2.6 1.7-4.8 3-6.4 4.7 4.7-.1 9.1-1.9 13.6-4.7Z"
-                  fill="currentColor"
-                  opacity="0.94"
+                  d="M36 27 C27 16, 14 7, 3 9 C8 13, 15 16, 22 18 C13 17, 7 18, 4 21 C11 22, 19 22, 26 23 C17 24, 11 26, 8 29 C16 29, 24 28, 31 27 C23 30, 17 33, 14 36 C23 35, 31 32, 37 29 Z"
+                  fill={`url(#${snitchId}-wing-l)`}
+                  stroke="#7c5616"
+                  strokeWidth="0.7"
+                  strokeLinejoin="round"
                 />
                 <path
-                  d="M26.2 20.2C19.5 13.8 10.5 8.5 2 10.6M24 22c-5 1.8-9.5 2.4-14 2"
-                  stroke="currentColor"
-                  strokeWidth="1.35"
+                  d="M36 26.5 C25 16, 14 10, 4 9.5 M33 27.5 C23 22, 13 20, 5.5 21 M32 28.5 C24 27, 15 28, 9.5 28.8"
+                  stroke="#704a10"
+                  strokeWidth="0.65"
                   strokeLinecap="round"
+                  opacity="0.72"
                 />
               </g>
+
+              {/* Right Articulated Filigree Wing */}
               <g className="wing wing-right">
                 <path
-                  d="M37 21C44 14 54 9 61 12c-4.2 3.2-7.2 4.9-11.4 5.7 3.8 1.2 7.1 2.1 9.6 3.7-4.7 1.1-9.2.6-13.4-.5 2.6 1.7 4.8 3 6.4 4.7-4.7-.1-9.1-1.9-13.6-4.7Z"
-                  fill="currentColor"
-                  opacity="0.94"
+                  d="M60 27 C69 16, 82 7, 93 9 C88 13, 81 16, 74 18 C83 17, 89 18, 92 21 C85 22, 77 22, 70 23 C79 24, 85 26, 88 29 C80 29, 72 28, 65 27 C73 30, 79 33, 82 36 C73 35, 65 32, 59 29 Z"
+                  fill={`url(#${snitchId}-wing-r)`}
+                  stroke="#7c5616"
+                  strokeWidth="0.7"
+                  strokeLinejoin="round"
                 />
                 <path
-                  d="M37.8 20.2C44.5 13.8 53.5 8.5 62 10.6M40 22c5 1.8 9.5 2.4 14 2"
-                  stroke="currentColor"
-                  strokeWidth="1.35"
+                  d="M60 26.5 C71 16, 82 10, 92 9.5 M63 27.5 C73 22, 83 20, 90.5 21 M64 28.5 C72 27, 81 28, 86.5 28.8"
+                  stroke="#704a10"
+                  strokeWidth="0.65"
                   strokeLinecap="round"
+                  opacity="0.72"
                 />
               </g>
-              <circle className="orb-halo" cx="32" cy="22" r="8.4" fill="currentColor" opacity="0.2" />
-              <circle className="orb-core" cx="32" cy="22" r="6" fill="currentColor" />
-              <path
-                d="M27.3 19.9c2.9 1.2 6.5 1.2 9.4 0M27.5 24.1c2.7-1 6.3-1 9 0"
-                stroke="#221406"
-                strokeWidth="1"
-                strokeLinecap="round"
-                opacity="0.72"
+
+              {/* Golden Snitch Metallic Sphere + Signature Engraved Seams */}
+              <circle className="orb-halo" cx="48" cy="28" r="14" fill="#f7ce5e" opacity="0.22" />
+              <circle
+                className="orb-core"
+                cx="48"
+                cy="28"
+                r="11.2"
+                fill={`url(#${snitchId}-ball)`}
+                stroke="#6b440a"
+                strokeWidth="0.85"
               />
+              {/* Movie-style etched Snitch panel grooves */}
+              <path
+                d="M38.2 22.8 C43.5 26.2, 52.5 26.2, 57.8 22.8 M38.2 33.2 C43.5 29.8, 52.5 29.8, 57.8 33.2"
+                stroke="#5a3706"
+                strokeWidth="0.9"
+                strokeLinecap="round"
+                opacity="0.75"
+              />
+              <path
+                d="M42.5 18.2 C45.2 24.5, 45.2 31.5, 42.5 37.8 M53.5 18.2 C50.8 24.5, 50.8 31.5, 53.5 37.8"
+                stroke="#5a3706"
+                strokeWidth="0.8"
+                strokeLinecap="round"
+                opacity="0.68"
+              />
+              {/* Specular gleam */}
+              <ellipse cx="44" cy="23.5" rx="3.2" ry="1.8" transform="rotate(-24 44 23.5)" fill="#ffffff" opacity="0.65" />
             </svg>
+          </span>
+          <span className="rt-nav-tag" aria-hidden="true">
+            {isOpen ? "CLOSE" : "NAV"}
           </span>
         </button>
       </div>
