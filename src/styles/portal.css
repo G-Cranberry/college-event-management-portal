@@ -209,7 +209,7 @@ textarea:focus-visible {
   z-index: -2;
   pointer-events: none;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 0%, #f8f1e2 0%, #f1e6cf 56%, #e5d6b8 100%);
+  background: radial-gradient(ellipse at 50% 0%, #f5ead4 0%, #ebdcc0 56%, #dec9a4 100%);
 }
 
 body.dark-mode .atmo-canvas-wrap {
@@ -222,8 +222,8 @@ body.dark-mode .atmo-canvas-wrap {
   background-size: cover;
   background-position: right 36%;
   background-repeat: no-repeat;
-  opacity: 0.28;
-  filter: sepia(0.62) brightness(1.14) contrast(0.92) saturate(0.76);
+  opacity: 0.44;
+  filter: sepia(0.45) brightness(1.02) contrast(1.06) saturate(0.84);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -884,8 +884,8 @@ body.dark-mode .login-screen {
   background-size: cover;
   background-position: 78% center;
   background-repeat: no-repeat;
-  opacity: 0.46;
-  filter: sepia(0.56) brightness(1.12) contrast(0.95) saturate(0.78);
+  opacity: 0.56;
+  filter: sepia(0.45) brightness(1.04) contrast(1.05) saturate(0.84);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
