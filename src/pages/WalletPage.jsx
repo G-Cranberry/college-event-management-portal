@@ -1,11 +1,39 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CrestIcon } from "../components/CrestIcon";
+import { GrimoirePhoenixArt, SkeletonKeySvg } from "../components/GrimoireCoverArt";
 import { QrCode } from "../components/QrCode";
 import { POSTER_THEMES } from "../utils/certificates";
+import { parseEventDate, startOfToday } from "../utils/dates";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 import { getEventLevel } from "../utils/achievements";
+
+function parseTimeMinutes(timeStr) {
+  const m = String(timeStr || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  if (!m) return 0;
+  let hours = parseInt(m[1], 10);
+  const mins = parseInt(m[2] || "0", 10);
+  const period = (m[3] || "").toUpperCase();
+  if (period === "PM" && hours < 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+  return hours * 60 + mins;
+}
+
+function getEventTiming(event, todayMs) {
+  const d = parseEventDate(event?.dateISO || event?.date);
+  if (!d) {
+    return { dateMs: Number.MAX_SAFE_INTEGER, sortMs: Number.MAX_SAFE_INTEGER, isOver: false, isToday: false };
+  }
+  const dateMs = d.getTime();
+  const sortMs = dateMs + parseTimeMinutes(event?.time) * 60000;
+  return {
+    dateMs,
+    sortMs,
+    isOver: dateMs < todayMs,
+    isToday: dateMs === todayMs
+  };
+}
 
 function resolveOrganizerPassTheme(event, galleryItems) {
   const posterItem = galleryItems.find((item) => Number(item.eventId) === Number(event.id) && item.isPoster);
@@ -62,16 +90,24 @@ export function WalletPage() {
   } = usePortal();
   const navigate = useNavigate();
 
-  const activePasses = useMemo(
-    () => events.filter((e) => registrations.includes(e.id)),
-    [events, registrations]
-  );
+  const todayMs = startOfToday().getTime();
+
+  const sortedPasses = useMemo(() => {
+    const registered = events.filter((e) => registrations.includes(e.id));
+    return registered
+      .map((event) => ({ event, ...getEventTiming(event, todayMs) }))
+      .sort((a, b) => {
+        if (a.isOver !== b.isOver) return a.isOver ? 1 : -1;
+        if (!a.isOver) return a.sortMs - b.sortMs;
+        return b.sortMs - a.sortMs;
+      });
+  }, [events, registrations, todayMs]);
 
   const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "flipping" | "open"
   const [activeIdx, setActiveIdx] = useState(0);
   const [pageTurn, setPageTurn] = useState(""); // "" | "next" | "prev"
   const [dragOffset, setDragOffset] = useState(0);
-  const [coverTilt, setCoverTilt] = useState({ rx: 6, ry: -15 });
+  const [coverTilt, setCoverTilt] = useState({ rx: 6, ry: -14 });
 
   const stageRef = useRef(null);
   const openTimerRef = useRef(null);
@@ -80,9 +116,13 @@ export function WalletPage() {
   const dragStartRef = useRef(null);
   const didDragRef = useRef(false);
 
-  const count = activePasses.length;
+  const count = sortedPasses.length;
   const safeIdx = count ? Math.min(activeIdx, count - 1) : 0;
-  const selectedEvent = activePasses[safeIdx] || null;
+  const currentEntry = sortedPasses[safeIdx] || null;
+  const selectedEvent = currentEntry?.event || null;
+  const selectedIsOver = !!currentEntry?.isOver;
+  const selectedIsToday = !!currentEntry?.isToday;
+  const nextUpcomingEntry = sortedPasses.find((entry) => !entry.isOver) || null;
   const userName = user?.name || displayName || "Participant";
   const userId = user?.id || "CLY-2026-042";
   const level = getEventLevel(attendanceStats.attended);
@@ -158,6 +198,14 @@ export function WalletPage() {
   const selectedDetails = selectedEvent ? registrationDetails[selectedEvent.id] || {} : {};
   const selectedPassNo = selectedEvent ? passNoFor(selectedEvent.id) : "";
 
+  const statusLabel = selectedIsOver
+    ? "EVENT OVER"
+    : selectedIsToday
+      ? "HAPPENING TODAY"
+      : safeIdx === 0
+        ? "NEXT UPCOMING"
+        : "UPCOMING PASS";
+
   return (
     <section className="page wallet-page wl-page">
       <div className="page-header wallet-heading">
@@ -166,12 +214,12 @@ export function WalletPage() {
           <h1>
             Your
             <br />
-            <span>spellbook wallet.</span>
+            <span>passbook.</span>
           </h1>
         </div>
         <p>
-          Unseal your leather-bound Hogwarts passbook to turn its enchanted parchment leaves, inspect Owlery-verified
-          QR passes, and keep every campus entry safe.
+          Untie your vintage Phoenix-embossed grimoire to flip through parchment passes — sorted with your nearest
+          upcoming events first and finished events archived at the back.
         </p>
       </div>
 
@@ -185,7 +233,7 @@ export function WalletPage() {
           </span>
           <div>
             <strong>{pad(count)}</strong>
-            <small>ACTIVE PASSES</small>
+            <small>TOTAL PASSES</small>
           </div>
         </article>
         <article className="wl-stat">
@@ -300,10 +348,10 @@ export function WalletPage() {
               const ny = (e.clientY - rect.top) / rect.height - 0.5;
               setCoverTilt({
                 rx: Number((6 - ny * 14).toFixed(2)),
-                ry: Number((-15 + nx * 18).toFixed(2))
+                ry: Number((-14 + nx * 18).toFixed(2))
               });
             }}
-            onPointerLeave={() => setCoverTilt({ rx: 6, ry: -15 })}
+            onPointerLeave={() => setCoverTilt({ rx: 6, ry: -14 })}
           >
             <div
               className="hp-book-3d"
@@ -313,7 +361,7 @@ export function WalletPage() {
                   : undefined
               }
             >
-              {/* True 3D book volume: back cover, right & bottom paper walls, and ribbed brown leather spine */}
+              {/* True 3D book volume: back board, deckled right/bottom page walls, X-stitched brown spine */}
               <div className="hp-book-back-board" aria-hidden="true" />
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
@@ -323,59 +371,60 @@ export function WalletPage() {
                 <span className="hp-leaf hp-leaf-3" />
               </div>
 
-              {/* Left 3D ribbed brown leather spine */}
               <div className="hp-book-spine" aria-hidden="true">
+                <span className="hp-spine-x" />
                 <span className="hp-spine-rib" />
+                <span className="hp-spine-x" />
+                <span className="hp-spine-title">PASSBOOK IX¾</span>
+                <span className="hp-spine-x" />
                 <span className="hp-spine-rib" />
-                <span className="hp-spine-title">FOLIO IX¾</span>
-                <span className="hp-spine-rib" />
-                <span className="hp-spine-rib" />
+                <span className="hp-spine-x" />
               </div>
 
-              {/* Dangling antique bronze-brown bookmark */}
               <div className="hp-bookmark-ribbon" aria-hidden="true" />
 
-              {/* Front hardcover brown leather board */}
+              {/* First-page 3D Embossed Phoenix & Key-Wrapped Vintage Brown Cover */}
               <button
                 type="button"
-                className="hp-front-cover"
+                className="hp-front-cover hp-grimoire-cover"
                 onClick={(e) => {
                   e.stopPropagation();
                   openBooklet();
                 }}
-                aria-label="Open Harry Potter passbook"
+                aria-label="Open Hogwarts Passbook"
               >
+                <GrimoirePhoenixArt />
                 <span className="hp-corner tl" aria-hidden="true" />
                 <span className="hp-corner tr" aria-hidden="true" />
                 <span className="hp-corner bl" aria-hidden="true" />
                 <span className="hp-corner br" aria-hidden="true" />
-                <span className="hp-book-strap" aria-hidden="true" />
-                <span className="hp-book-clasp" aria-hidden="true" />
 
-                <div className="hp-cover-top">
-                  <span className="hp-cover-eyebrow">HOGWARTS ARCHIVE OF EVENTS</span>
-                  <span className="hp-cover-motto">Draco Dormiens Nunquam Titillandus</span>
-                </div>
-
-                <div className="hp-cover-crest-ring" aria-hidden="true">
-                  <CrestIcon size={58} />
-                  <span className="hp-wax-emblem">C</span>
-                </div>
-
-                <div className="hp-cover-titles">
-                  <strong className="hp-cover-title">
-                    Standard Book
-                    <br />
-                    of Event Passes
-                  </strong>
-                  <span className="hp-cover-holder">
-                    {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
+                {/* Wrap-around leather cord/strap & hanging bronze skeleton key */}
+                <div className="hp-wrap-belt" aria-hidden="true">
+                  <span className="hp-wrap-flap" />
+                  <span className="hp-key-charm">
+                    <SkeletonKeySvg />
                   </span>
                 </div>
 
-                <span className="hp-cover-prompt">
-                  {bookPhase === "flipping" ? "Alohomora · Unsealing tome…" : "Click to unbuckle & open ✦"}
-                </span>
+                <div className="hp-cover-top">
+                  <span className="hp-cover-eyebrow">HOGWARTS ARCHIVE OF EVENTS</span>
+                </div>
+
+                <div className="hp-cover-bottom-plate">
+                  <strong className="hp-cover-title">Passbook</strong>
+                  <span className="hp-cover-holder">
+                    {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
+                  </span>
+                  {nextUpcomingEntry && (
+                    <span className="hp-cover-next-pill">
+                      Next: {nextUpcomingEntry.event.title} · {nextUpcomingEntry.event.date}
+                    </span>
+                  )}
+                  <span className="hp-cover-prompt">
+                    {bookPhase === "flipping" ? "Alohomora · Untying leather seal…" : "Click to untie key & open ✦"}
+                  </span>
+                </div>
               </button>
             </div>
           </div>
@@ -386,7 +435,9 @@ export function WalletPage() {
             <div className="hp-book-topbar">
               <span className="hp-book-indicator">
                 {count > 0
-                  ? `✦ Spread ${pad(safeIdx + 1)} of ${pad(count)} · Chamber of Passes`
+                  ? `✦ Spread ${pad(safeIdx + 1)} of ${pad(count)} · ${
+                      selectedIsOver ? "Archived (Event Over)" : "Upcoming Priority"
+                    }`
                   : "✦ Empty Parchment Folio"}
               </span>
               <button type="button" className="hp-seal-btn" onClick={closeBooklet}>
@@ -396,7 +447,9 @@ export function WalletPage() {
 
             {count > 0 && selectedEvent && selectedDesign ? (
               <div
-                className={`hp-open-board ${pageTurn ? `is-turning-${pageTurn}` : ""}`}
+                className={`hp-open-board ${selectedIsOver ? "is-over-pass" : ""} ${
+                  pageTurn ? `is-turning-${pageTurn}` : ""
+                }`}
                 style={{
                   ...selectedDesign.vars,
                   transform: dragOffset
@@ -429,7 +482,7 @@ export function WalletPage() {
                     <div className="hp-page-frame">
                       <div className="hp-page-toprow">
                         <span className="hp-edition-pill">{selectedDesign.themeLabel}</span>
-                        <span className="hp-status-pill">ACTIVE PASS</span>
+                        <span className={`hp-status-pill${selectedIsOver ? " is-over" : ""}`}>{statusLabel}</span>
                       </div>
 
                       {selectedDesign.artSrc ? (
@@ -448,7 +501,7 @@ export function WalletPage() {
                           <CrestIcon size={30} />
                           <div>
                             <small>{selectedEvent.category}</small>
-                            <span>Hogwarts Official Scroll</span>
+                            <span>{selectedIsOver ? "Archived Chronicle" : "Hogwarts Official Scroll"}</span>
                           </div>
                         </div>
                       )}
@@ -479,14 +532,18 @@ export function WalletPage() {
                         >
                           Inspect full pass ↗
                         </button>
-                        <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
-                          Find a ride
-                        </button>
+                        {!selectedIsOver && (
+                          <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
+                            Find a ride
+                          </button>
+                        )}
                       </div>
 
                       <div className="hp-folio-footer">
                         <span className="hp-folio-num">Folio · p. {pad(safeIdx * 2 + 1)}</span>
-                        <span className="hp-solemn-note">I solemnly swear I am attending</span>
+                        <span className="hp-solemn-note">
+                          {selectedIsOver ? "Event concluded · Kept in archive" : "Sorted by nearest upcoming date"}
+                        </span>
                       </div>
                     </div>
                   </article>
@@ -500,7 +557,7 @@ export function WalletPage() {
                   >
                     <div className="hp-page-frame hp-ticket-folio">
                       <div className="hp-ticket-banner">
-                        <span>PLATFORM 9¾ · ADMIT ONE</span>
+                        <span>{selectedIsOver ? "ARCHIVE · EVENT CONCLUDED" : "PLATFORM 9¾ · ADMIT ONE"}</span>
                         <b>{selectedEvent.organiser || "Campusly House"}</b>
                       </div>
 
@@ -508,7 +565,11 @@ export function WalletPage() {
                         <div className="hp-qr-card">
                           <QrCode passNo={selectedPassNo} />
                         </div>
-                        <small>Present to Gatekeeper · Lumos ready</small>
+                        <small>
+                          {selectedIsOver
+                            ? "Archived entry record · Event date has passed"
+                            : "Present to Gatekeeper · Lumos ready"}
+                        </small>
                       </div>
 
                       <div className="hp-perforation" aria-hidden="true">
@@ -547,7 +608,7 @@ export function WalletPage() {
                       <div className="hp-folio-footer">
                         <span className="hp-wax-stamp" aria-label="Owlery verified wax seal">
                           <i>C</i>
-                          <span>OWLERY VERIFIED</span>
+                          <span>{selectedIsOver ? "ARCHIVED BY OWLERY" : "OWLERY VERIFIED"}</span>
                         </span>
                         <span className="hp-folio-num">Leaf {pad(safeIdx * 2 + 2)}</span>
                       </div>
@@ -574,7 +635,7 @@ export function WalletPage() {
                       <h2 className="hp-event-title">Blank parchment awaits.</h2>
                       <p className="hp-event-copy">
                         “I solemnly swear that I am up to no good.” Register for any campus event and your enchanted
-                        entry pass will appear upon these leaves.
+                        entry pass will appear in order of upcoming dates.
                       </p>
                       <div className="hp-folio-footer">
                         <span className="hp-folio-num">Folio · p. 01</span>
@@ -621,14 +682,14 @@ export function WalletPage() {
                   )}
 
                   <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
-                    {activePasses.map((ev, idx) => (
+                    {sortedPasses.map((entry, idx) => (
                       <button
-                        key={ev.id}
+                        key={entry.event.id}
                         type="button"
                         role="tab"
                         aria-selected={idx === safeIdx}
-                        aria-label={`Turn to ${ev.title}`}
-                        className={`hp-page-dot${idx === safeIdx ? " active" : ""}`}
+                        aria-label={`Turn to ${entry.event.title}`}
+                        className={`hp-page-dot${idx === safeIdx ? " active" : ""}${entry.isOver ? " is-over" : ""}`}
                         onClick={() => turnToPage(idx)}
                       />
                     ))}
@@ -647,7 +708,7 @@ export function WalletPage() {
                 </div>
                 <p className="hp-swipe-note">
                   {count > 1
-                    ? "Swipe, click a page, or use the leaf buttons to turn parchment pages."
+                    ? "Nearest upcoming events appear first; completed events are archived at the end."
                     : "Click Inspect full pass to enlarge your QR seal."}
                 </p>
               </div>

@@ -278,7 +278,7 @@ export function RegisterEventModal({ eventId }) {
     <>
       <p className="eyebrow">REGISTRATION · {event.category}</p>
       <h2>Join {event.title}.</h2>
-      <p>Fill in the details below. Your pass will be generated in your Wallet once the registration is submitted.</p>
+      <p>Fill in the details below. Your pass will be generated in your Passbook once the registration is submitted.</p>
       <form className="registration-form" onSubmit={handleSubmit}>
         <div className="registration-mode-row">
           <button type="button" className={`mode-chip ${mode === "individual" ? "active" : ""}`} disabled>
@@ -377,7 +377,7 @@ export function RegistrationSuccessModal({ eventId }) {
         if (!active) return;
         setOwlState({
           status: "fail done",
-          text: `Couldn't deliver the letter (${err.message}). Your pass is still safe in the Wallet.`
+          text: `Couldn't deliver the letter (${err.message}). Your pass is still safe in your Passbook.`
         });
       });
 
@@ -394,7 +394,7 @@ export function RegistrationSuccessModal({ eventId }) {
       <p className="eyebrow">REGISTRATION CONFIRMED</p>
       <h2>You’re in.</h2>
       <p>
-        Your registration for {event.title} was submitted successfully. Your digital pass is now available in your Wallet.
+        Your registration for {event.title} was submitted successfully. Your digital pass is now available in your Passbook.
       </p>
       <div className="success-actions">
         <button
@@ -405,7 +405,7 @@ export function RegistrationSuccessModal({ eventId }) {
             navigate("/wallet");
           }}
         >
-          Open Wallet ↗
+          Open Passbook ↗
         </button>
         <button
           type="button"
@@ -444,7 +444,7 @@ export function FullPassModal({ eventId }) {
     <div className="scan-pass-modal">
       <div className="scan-pass-head">
         <div>
-          <p className="eyebrow">CAMPUSLY WALLET</p>
+          <p className="eyebrow">CAMPUSLY PASSBOOK</p>
           <h2>{event.title}</h2>
           <p>
             {event.date} · {event.time} · {event.venue}

@@ -117,7 +117,7 @@ export function SignUpPage() {
           <div className="visual-orbit">
             <span>PASS</span>
             <span>EVENTS</span>
-            <span>WALLET</span>
+            <span>PASSBOOK</span>
             <span>PROFILE</span>
           </div>
         </div>

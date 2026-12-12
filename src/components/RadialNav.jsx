@@ -40,7 +40,7 @@ const ALL_WHEEL_ITEMS = [
   },
   {
     to: "/wallet",
-    label: "Wallet",
+    label: "Passbook",
     roles: ["attendee"],
     icon: (
       <>

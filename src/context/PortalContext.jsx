@@ -413,7 +413,7 @@ export function PortalProvider({ children }) {
       setEvents(nextEvents);
       setPassRegistry(currentReg);
 
-      pushNotification(uid, "attendee", "Registration confirmed", `Your pass for ${event.title} is in your Wallet.`);
+      pushNotification(uid, "attendee", "Registration confirmed", `Your pass for ${event.title} is in your Passbook.`);
       if (event.createdBy) {
         pushNotification(event.createdBy, "organiser", "New registration", `${data.name} registered for ${event.title}.`);
       }

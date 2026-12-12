@@ -200,7 +200,7 @@ export function ProfilePage() {
               className="btn btn-outline"
               onClick={() => navigate(isOrganiser ? "/manage" : "/wallet")}
             >
-              {isOrganiser ? "Manage events ↗" : "View wallet ↗"}
+              {isOrganiser ? "Manage events ↗" : "Open passbook ↗"}
             </button>
           </div>
 

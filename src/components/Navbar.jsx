@@ -176,7 +176,7 @@ export function Navbar() {
         { to: "/", label: "Home" },
         { to: "/events", label: "Events" },
         { to: "/transport", label: "Transport" },
-        { to: "/wallet", label: "Wallet" },
+        { to: "/wallet", label: "Passbook" },
         { to: "/gallery", label: "Gallery" },
         { to: "/registrations", label: "My Registrations" }
       ];

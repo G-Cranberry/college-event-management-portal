@@ -39,7 +39,7 @@ export function Footer() {
             </>
           ) : (
             <>
-              <Link to="/wallet">Wallet</Link>
+              <Link to="/wallet">Passbook</Link>
               <Link to="/registrations">My Registrations</Link>
               <Link to="/certificates">Certificates</Link>
             </>
