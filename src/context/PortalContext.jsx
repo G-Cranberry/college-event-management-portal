@@ -910,7 +910,7 @@ export function PortalProvider({ children }) {
   );
 
   const postEventPoster = useCallback(
-    ({ eventId, dataUrl, title, caption, setAsCover = false }) => {
+    ({ eventId, dataUrl, title, caption, setAsCover = false, posterStyle = null }) => {
       const idNum = Number(eventId);
       const ev = events.find((e) => e.id === idNum);
       if (!ev || !dataUrl) return;
@@ -924,6 +924,7 @@ export function PortalProvider({ children }) {
         teamMember: displayName || ev.organiser || "Organizer",
         uid,
         isPoster: true,
+        ...(posterStyle ? { posterStyle } : {}),
         demo: false
       };
       setGalleryItems((prev) => {
@@ -932,9 +933,17 @@ export function PortalProvider({ children }) {
         return nextGallery;
       });
 
-      if (setAsCover) {
+      if (setAsCover || posterStyle) {
         setEvents((prev) => {
-          const nextEvents = prev.map((e) => (e.id === idNum ? { ...e, image: dataUrl } : e));
+          const nextEvents = prev.map((e) =>
+            e.id === idNum
+              ? {
+                  ...e,
+                  ...(setAsCover ? { image: dataUrl } : {}),
+                  ...(posterStyle ? { posterStyle } : {})
+                }
+              : e
+          );
           saveJson("campuslyEvents", nextEvents);
           return nextEvents;
         });

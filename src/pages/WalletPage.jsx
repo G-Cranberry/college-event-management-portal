@@ -1,59 +1,176 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { QrCode } from "../components/QrCode";
-import { walletStyleVars } from "../data/defaults";
+import { POSTER_THEMES } from "../utils/certificates";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 import { getEventLevel } from "../utils/achievements";
 
-function walletDateParts(dateStr) {
-  const m = String(dateStr || "").match(/([A-Za-z]+)\s+(\d{1,2})/);
-  return m ? { mon: m[1].slice(0, 3).toUpperCase(), day: m[2] } : { mon: "", day: "" };
+function resolveOrganizerPassTheme(event, galleryItems) {
+  const posterItem = galleryItems.find((item) => Number(item.eventId) === Number(event.id) && item.isPoster);
+  const style = event.posterStyle || posterItem?.posterStyle || null;
+  const hasUploadedCover = typeof event.image === "string" && event.image.startsWith("data:");
+
+  if (!style && !posterItem && !hasUploadedCover) {
+    return {
+      isOrganizerCustom: false,
+      themeLabel: "Hogwarts Wizarding Parchment",
+      artSrc: "",
+      badge: `${event.category} · Enchanted Pass`,
+      tagline: event.description || "",
+      vars: {
+        "--hp-bg1": "#f6ecd4",
+        "--hp-bg2": "#e6d2a8",
+        "--hp-ink": "#2c1712",
+        "--hp-sub": "#6c4f3d",
+        "--hp-accent": "#6b1929",
+        "--hp-gold": "#b6832d"
+      }
+    };
+  }
+
+  const preset = POSTER_THEMES[style?.themeId] || POSTER_THEMES["cream-maroon"];
+  return {
+    isOrganizerCustom: true,
+    themeLabel: `Organizer UI · ${preset.name}`,
+    artSrc: posterItem?.src || event.image || "",
+    badge: style?.badge || `${event.category} · Official Poster`,
+    tagline: style?.tagline || event.description || "",
+    vars: {
+      "--hp-bg1": preset.bg1,
+      "--hp-bg2": preset.bg2,
+      "--hp-ink": preset.ink,
+      "--hp-sub": preset.sub,
+      "--hp-accent": preset.accent,
+      "--hp-gold": preset.gold
+    }
+  };
 }
 
 export function WalletPage() {
   const { user, displayName } = useAuth();
-  const { events, registrations, registrationDetails, attendanceStats, certificates, passNoFor, openModal } =
-    usePortal();
+  const {
+    events,
+    registrations,
+    registrationDetails,
+    attendanceStats,
+    certificates,
+    galleryItems,
+    passNoFor,
+    openModal
+  } = usePortal();
   const navigate = useNavigate();
 
-  const activePasses = events.filter((e) => registrations.includes(e.id));
+  const activePasses = useMemo(
+    () => events.filter((e) => registrations.includes(e.id)),
+    [events, registrations]
+  );
+
+  const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "flipping" | "open"
   const [activeIdx, setActiveIdx] = useState(0);
-  const [swapping, setSwapping] = useState(false);
+  const [pageTurn, setPageTurn] = useState(""); // "" | "next" | "prev"
+  const [dragOffset, setDragOffset] = useState(0);
 
   const stageRef = useRef(null);
-  const arrowRef = useRef(null);
+  const openTimerRef = useRef(null);
+  const turnTimerRef = useRef(null);
+  const wheelLockRef = useRef(0);
   const dragStartRef = useRef(null);
-  const draggedRef = useRef(false);
+  const didDragRef = useRef(false);
 
   const count = activePasses.length;
   const safeIdx = count ? Math.min(activeIdx, count - 1) : 0;
-  const selectedEvent = activePasses[safeIdx];
+  const selectedEvent = activePasses[safeIdx] || null;
   const userName = user?.name || displayName || "Participant";
   const userId = user?.id || "CLY-2026-042";
   const level = getEventLevel(attendanceStats.attended);
 
-  const selectIndex = (nextIdx) => {
-    if (nextIdx < 0 || nextIdx >= count || nextIdx === safeIdx) return;
-    setSwapping(true);
-    setActiveIdx(nextIdx);
-    setTimeout(() => setSwapping(false), 160);
+  useEffect(() => {
+    return () => {
+      clearTimeout(openTimerRef.current);
+      clearTimeout(turnTimerRef.current);
+    };
+  }, []);
+
+  const openBooklet = useCallback(() => {
+    if (bookPhase !== "closed") return;
+    setBookPhase("flipping");
+    clearTimeout(openTimerRef.current);
+    openTimerRef.current = setTimeout(() => {
+      setBookPhase("open");
+    }, 950);
+  }, [bookPhase]);
+
+  const closeBooklet = () => {
+    clearTimeout(openTimerRef.current);
+    clearTimeout(turnTimerRef.current);
+    setPageTurn("");
+    setDragOffset(0);
+    setBookPhase("closed");
   };
 
+  const turnToPage = useCallback(
+    (nextIdx) => {
+      if (bookPhase !== "open" || !count) return;
+      const wrapped = ((nextIdx % count) + count) % count;
+      if (wrapped === safeIdx) return;
+      const dir = nextIdx > safeIdx ? "next" : "prev";
+      setPageTurn(dir);
+      clearTimeout(turnTimerRef.current);
+      turnTimerRef.current = setTimeout(() => {
+        setActiveIdx(wrapped);
+        setPageTurn("");
+      }, 210);
+    },
+    [bookPhase, count, safeIdx]
+  );
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX <= absY || absX < 18) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLockRef.current < 320) return;
+      wheelLockRef.current = now;
+      if (bookPhase === "closed") {
+        openBooklet();
+        return;
+      }
+      if (bookPhase === "open" && count > 1) {
+        turnToPage(safeIdx + (e.deltaX > 0 ? 1 : -1));
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [bookPhase, count, safeIdx, openBooklet, turnToPage]);
+
   const pad = (n) => String(n).padStart(2, "0");
+  const selectedDesign = useMemo(
+    () => (selectedEvent ? resolveOrganizerPassTheme(selectedEvent, galleryItems) : null),
+    [selectedEvent, galleryItems]
+  );
+  const selectedDetails = selectedEvent ? registrationDetails[selectedEvent.id] || {} : {};
+  const selectedPassNo = selectedEvent ? passNoFor(selectedEvent.id) : "";
 
   return (
     <section className="page wallet-page wl-page">
       <div className="page-header wallet-heading">
         <div>
-          <p className="eyebrow">CAMPUSLY WALLET</p>
+          <p className="eyebrow">WIZARDING PASS FOLIO</p>
           <h1>
             Your
             <br />
-            <span>passes.</span>
+            <span>passbook.</span>
           </h1>
         </div>
-        <p>Your confirmed passes live in this glass pocket. Pick a pass, open its QR and scan it at the gate.</p>
+        <p>
+          Open your enchanted Campusly passbook to flip its parchment pages, reveal organizer-styled or Hogwarts
+          passes, and swipe to turn leaves.
+        </p>
       </div>
 
       <div className="wl-stats">
@@ -105,269 +222,288 @@ export function WalletPage() {
         </article>
       </div>
 
-      <div className={`wl-layout ${count ? "" : "is-empty"}`}>
-        <div className="wl-stage-col">
-          <div
-            ref={stageRef}
-            className={`wl-stage ${count ? "" : "is-empty"}`}
-            tabIndex={0}
-            role="listbox"
-            aria-label="Your event passes"
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                e.preventDefault();
-                selectIndex(safeIdx + 1);
-              }
-              if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                e.preventDefault();
-                selectIndex(safeIdx - 1);
-              }
-              if (e.key === "Enter" && e.target === stageRef.current && selectedEvent) {
-                openModal("fullPass", { eventId: selectedEvent.id });
-              }
-            }}
-            onPointerMove={(e) => {
-              const stage = stageRef.current;
-              if (!stage) return;
-              const r = stage.getBoundingClientRect();
-              stage.style.setProperty("--px", (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
-              stage.style.setProperty("--py", (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
-              if (arrowRef.current) {
-                const a = arrowRef.current.getBoundingClientRect();
-                const deg =
-                  (Math.atan2(e.clientY - (a.top + a.height / 2), e.clientX - (a.left + a.width / 2)) * 180) /
-                    Math.PI +
-                  90;
-                arrowRef.current.style.setProperty("--rot", `${deg.toFixed(1)}deg`);
-              }
-            }}
-            onPointerLeave={() => {
-              const stage = stageRef.current;
-              if (!stage) return;
-              stage.style.setProperty("--px", "0");
-              stage.style.setProperty("--py", "0");
-              arrowRef.current?.style.setProperty("--rot", "-14deg");
-              dragStartRef.current = null;
-            }}
-            onPointerDown={(e) => {
-              dragStartRef.current = e.clientX;
-              draggedRef.current = false;
-            }}
-            onPointerUp={(e) => {
-              if (dragStartRef.current === null) return;
-              const dx = e.clientX - dragStartRef.current;
-              dragStartRef.current = null;
-              if (Math.abs(dx) > 48) {
-                draggedRef.current = true;
-                selectIndex(safeIdx + (dx < 0 ? 1 : -1));
-                setTimeout(() => {
-                  draggedRef.current = false;
-                }, 60);
-              }
-            }}
-          >
-            <div className="wl-glow" aria-hidden="true" />
-            <div className="wl-pocket">
-              <div className="wl-pocket-back" aria-hidden="true" />
-              <div className="wl-cards">
-                {activePasses.map((event, i) => {
-                  const d = i - safeIdx;
-                  const ad = Math.abs(d);
-                  const details = registrationDetails[event.id] || {};
-                  const passNo = passNoFor(event.id);
-                  const { mon, day } = walletDateParts(event.date);
+      <div
+        ref={stageRef}
+        className={`hp-book-stage phase-${bookPhase}`}
+        tabIndex={0}
+        role="region"
+        aria-label="Enchanted Passbook Wallet"
+        onClick={(e) => {
+          if (bookPhase === "closed") {
+            openBooklet();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (bookPhase === "closed" && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            openBooklet();
+            return;
+          }
+          if (bookPhase === "open") {
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              turnToPage(safeIdx + 1);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              turnToPage(safeIdx - 1);
+            }
+          }
+        }}
+        onPointerDown={(e) => {
+          if (e.target.closest("button, a")) return;
+          dragStartRef.current = e.clientX;
+          didDragRef.current = false;
+        }}
+        onPointerMove={(e) => {
+          if (dragStartRef.current === null || bookPhase !== "open") return;
+          const delta = e.clientX - dragStartRef.current;
+          if (Math.abs(delta) > 8) didDragRef.current = true;
+          if (didDragRef.current) {
+            setDragOffset(Math.max(-90, Math.min(90, delta)));
+          }
+        }}
+        onPointerUp={(e) => {
+          if (dragStartRef.current === null) return;
+          const delta = e.clientX - dragStartRef.current;
+          dragStartRef.current = null;
+          setDragOffset(0);
+          if (bookPhase === "open" && Math.abs(delta) >= 32 && count > 1) {
+            turnToPage(safeIdx + (delta < 0 ? 1 : -1));
+          }
+          setTimeout(() => {
+            didDragRef.current = false;
+          }, 0);
+        }}
+        onPointerCancel={() => {
+          dragStartRef.current = null;
+          setDragOffset(0);
+          didDragRef.current = false;
+        }}
+      >
+        {bookPhase !== "open" && (
+          <div className={`hp-book-closed-wrap${bookPhase === "flipping" ? " is-opening" : ""}`}>
+            <div className="hp-book-3d">
+              <div className="hp-book-pages-block" aria-hidden="true">
+                <span className="hp-leaf hp-leaf-1" />
+                <span className="hp-leaf hp-leaf-2" />
+                <span className="hp-leaf hp-leaf-3" />
+              </div>
 
-                  return (
-                    <div
-                      key={event.id}
-                      className={`wl-pcard ${d === 0 ? "is-active" : ""} ${ad > 2 ? "is-far" : ""}`}
-                      role="option"
-                      aria-selected={d === 0}
-                      aria-label={`${event.title} pass`}
-                      style={{
-                        ...walletStyleVars(event.category),
-                        "--d": d,
-                        "--ad": ad,
-                        zIndex: 20 - ad
-                      }}
-                      onClick={(e) => {
-                        if (draggedRef.current) return;
-                        if (e.target.closest(".wl-play")) {
-                          e.stopPropagation();
-                          openModal("fullPass", { eventId: event.id });
-                          return;
-                        }
-                        if (i === safeIdx) openModal("fullPass", { eventId: event.id });
-                        else selectIndex(i);
-                      }}
-                    >
-                      <span className="wl-pcard-art" aria-hidden="true" />
-                      <span className="wl-pcard-top">
-                        <em>{event.category}</em>
-                        <span className="wl-pcard-date">
-                          <b>{day}</b>
-                          <small>{mon}</small>
-                        </span>
-                      </span>
-                      <strong className="wl-pcard-title">{event.title}</strong>
-                      <span className="wl-player">
-                        <span className="wl-player-qr" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                            <path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4" />
-                          </svg>
-                        </span>
-                        <span className="wl-player-info">
-                          <b>{passNo}</b>
-                          <small>
-                            {event.time} · {details.mode === "team" ? "Team" : "Solo"}
-                          </small>
-                        </span>
-                        <button
-                          type="button"
-                          className="wl-play"
-                          aria-label={`Open ${event.title} pass`}
-                        >
-                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
-                          </svg>
-                        </button>
-                      </span>
-                      <span className="wl-pcard-bar" aria-hidden="true">
-                        <i />
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="wl-pocket-front" aria-hidden="true">
-                <span className="wl-fill" />
-                <span className="wl-sheen" />
-                <span className="wl-vault-ring" />
-                <div className="wl-brand">
-                  <i>C</i>
-                  <b>campusly vault</b>
-                </div>
-              </div>
+              <button
+                type="button"
+                className="hp-front-cover"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openBooklet();
+                }}
+                aria-label="Open Harry Potter pass booklet"
+              >
+                <span className="hp-corner tl" aria-hidden="true" />
+                <span className="hp-corner tr" aria-hidden="true" />
+                <span className="hp-corner bl" aria-hidden="true" />
+                <span className="hp-corner br" aria-hidden="true" />
+                <span className="hp-cover-eyebrow">MINISTRY OF CAMPUS EVENTS</span>
+                <span className="hp-wax-emblem" aria-hidden="true">C</span>
+                <strong className="hp-cover-title">
+                  Book of
+                  <br />
+                  Event Passes
+                </strong>
+                <span className="hp-cover-holder">
+                  {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
+                </span>
+                <span className="hp-cover-prompt">
+                  {bookPhase === "flipping" ? "Unsealing parchment pages…" : "Click to open & flip pages ✦"}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {bookPhase === "open" && (
+          <div className="hp-open-wrap">
+            <div className="hp-book-topbar">
+              <span className="hp-book-indicator">
+                {count > 0 ? `Folio Page ${pad(safeIdx + 1)} of ${pad(count)}` : "Empty Parchment Folio"}
+              </span>
+              <button type="button" className="hp-seal-btn" onClick={closeBooklet}>
+                Close &amp; seal folio
+              </button>
             </div>
 
-            <div className="wl-floor" aria-hidden="true" />
-            {count > 0 ? (
-              <div className="wl-controls">
-                <button
-                  type="button"
-                  className="wl-nav"
-                  disabled={safeIdx === 0}
-                  onClick={() => selectIndex(safeIdx - 1)}
-                  aria-label="Previous pass"
+            {count > 0 && selectedEvent && selectedDesign ? (
+              <div
+                className={`hp-spread ${pageTurn ? `is-turning-${pageTurn}` : ""} ${
+                  selectedDesign.isOrganizerCustom ? "is-organizer-ui" : "is-hp-default"
+                }`}
+                style={{
+                  ...selectedDesign.vars,
+                  transform: dragOffset
+                    ? `perspective(1400px) rotateY(${(dragOffset * 0.06).toFixed(2)}deg)`
+                    : undefined
+                }}
+              >
+                <div className="hp-spine-crease" aria-hidden="true" />
+
+                <article
+                  className="hp-page hp-page-left"
+                  onClick={(e) => {
+                    if (didDragRef.current || e.target.closest("button, a")) return;
+                    if (count > 1) turnToPage(safeIdx - 1);
+                  }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m15 5-7 7 7 7" />
-                  </svg>
-                </button>
-                <div className="wl-arrow-wrap">
-                  <i ref={arrowRef} className="wl-arrow" aria-hidden="true" />
-                  <small className="wl-count">
-                    {pad(safeIdx + 1)} / {pad(count)}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="wl-nav"
-                  disabled={safeIdx === count - 1}
-                  onClick={() => selectIndex(safeIdx + 1)}
-                  aria-label="Next pass"
+                  <div className="hp-page-frame">
+                    <div className="hp-page-toprow">
+                      <span className="hp-edition-pill">{selectedDesign.themeLabel}</span>
+                      <span className="hp-status-pill">ACTIVE PASS</span>
+                    </div>
+
+                    {selectedDesign.artSrc ? (
+                      <div className="hp-poster-art-frame">
+                        <img
+                          src={selectedDesign.artSrc}
+                          alt={selectedEvent.title}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                        <span className="hp-art-badge">{selectedDesign.badge}</span>
+                      </div>
+                    ) : (
+                      <div className="hp-crest-medallion" aria-hidden="true">
+                        <span>✦</span>
+                        <small>{selectedEvent.category}</small>
+                      </div>
+                    )}
+
+                    <h2 className="hp-event-title">{selectedEvent.title}</h2>
+                    <p className="hp-event-copy">{selectedDesign.tagline}</p>
+
+                    <div className="hp-chronicle-grid">
+                      <div>
+                        <span>DATE</span>
+                        <strong>{selectedEvent.date}</strong>
+                      </div>
+                      <div>
+                        <span>TIME</span>
+                        <strong>{selectedEvent.time}</strong>
+                      </div>
+                      <div className="full">
+                        <span>VENUE</span>
+                        <strong>{selectedEvent.venue}</strong>
+                      </div>
+                    </div>
+
+                    <div className="hp-pass-actions">
+                      <button
+                        type="button"
+                        className="btn btn-dark"
+                        onClick={() => openModal("fullPass", { eventId: selectedEvent.id })}
+                      >
+                        Inspect full pass ↗
+                      </button>
+                      <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
+                        Find a ride
+                      </button>
+                    </div>
+                  </div>
+                </article>
+
+                <article
+                  className="hp-page hp-page-right"
+                  onClick={(e) => {
+                    if (didDragRef.current || e.target.closest("button, a")) return;
+                    if (count > 1) turnToPage(safeIdx + 1);
+                  }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m9 5 7 7-7 7" />
-                  </svg>
-                </button>
+                  <div className="hp-page-frame hp-ticket-folio">
+                    <div className="hp-ticket-banner">
+                      <span>ADMIT ONE · OFFICIAL ENTRY</span>
+                      <b>{selectedEvent.organiser || "Campusly House"}</b>
+                    </div>
+
+                    <div className="hp-qr-altar">
+                      <div className="hp-qr-card">
+                        <QrCode passNo={selectedPassNo} />
+                      </div>
+                      <small>Present at gate · Tap swipe or press dot to flip</small>
+                    </div>
+
+                    <div className="hp-perforation" aria-hidden="true">
+                      <i />
+                      <span />
+                      <i />
+                    </div>
+
+                    <dl className="hp-holder-ledger">
+                      <div>
+                        <dt>PASS HOLDER</dt>
+                        <dd>{userName}</dd>
+                      </div>
+                      <div>
+                        <dt>STUDENT ID</dt>
+                        <dd>{userId}</dd>
+                      </div>
+                      <div>
+                        <dt>PASS NUMBER</dt>
+                        <dd>
+                          <code>{selectedPassNo}</code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>ENTRY TYPE</dt>
+                        <dd>
+                          {selectedDetails.mode === "team"
+                            ? `Team · ${selectedDetails.teamName || "Registered"}`
+                            : "Individual"}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="hp-folio-footer">
+                      <span className="hp-seal-stamp">VERIFIED BY OWLERY</span>
+                      <span className="hp-folio-num">Leaf {pad(safeIdx + 1)}</span>
+                    </div>
+                  </div>
+                </article>
               </div>
             ) : (
-              <div className="wl-empty-note">
-                <p className="eyebrow">EMPTY WALLET</p>
-                <h2>No passes yet.</h2>
-                <p>Register for an event and its pass will slide into your wallet.</p>
-                <button type="button" className="btn btn-lime" onClick={() => navigate("/events")}>
-                  Explore events ↗
-                </button>
+              <div className="hp-spread hp-spread-empty">
+                <div className="hp-spine-crease" aria-hidden="true" />
+                <div className="hp-empty-folio">
+                  <p className="eyebrow">EMPTY PARCHMENT FOLIO</p>
+                  <h2>No event passes yet.</h2>
+                  <p>Register for any event on campus and its parchment pass will materialize inside this book.</p>
+                  <button type="button" className="btn btn-dark" onClick={() => navigate("/events")}>
+                    Explore events ↗
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {count > 0 && (
+              <div className="hp-page-dots-bar">
+                <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
+                  {activePasses.map((ev, idx) => (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === safeIdx}
+                      aria-label={`Turn to ${ev.title}`}
+                      className={`hp-page-dot${idx === safeIdx ? " active" : ""}`}
+                      onClick={() => turnToPage(idx)}
+                    />
+                  ))}
+                </div>
+                <p className="hp-swipe-note">
+                  {count > 1
+                    ? "Swipe left or right across the book (trackpad, touch, or drag) to turn pages."
+                    : "Click Inspect full pass to enlarge your QR seal."}
+                </p>
               </div>
             )}
           </div>
-          {count > 0 && (
-            <p className="wl-hint">
-              Tap a side pass to bring it forward · tap the ▶ button to open its QR · swipe or use ← →
-            </p>
-          )}
-        </div>
-
-        {selectedEvent && (
-          <aside className={`wl-detail ${swapping ? "swap" : ""}`} aria-live="polite">
-            <div className="wl-ticket" style={walletStyleVars(selectedEvent.category)}>
-              <div className="wl-ticket-head">
-                <div>
-                  <p className="eyebrow">{selectedEvent.category} EVENT PASS</p>
-                  <h2>{selectedEvent.title}</h2>
-                </div>
-                <span className="wl-live">ACTIVE</span>
-              </div>
-              <div className="wl-qr-wrap">
-                <div className="wl-qr">
-                  <QrCode passNo={passNoFor(selectedEvent.id)} />
-                </div>
-                <small>Show this QR at the entry gate</small>
-              </div>
-              <div className="wl-perf" aria-hidden="true">
-                <i />
-                <span />
-                <i />
-              </div>
-              <dl className="wl-info">
-                <div>
-                  <dt>Date</dt>
-                  <dd>{selectedEvent.date}</dd>
-                </div>
-                <div>
-                  <dt>Time</dt>
-                  <dd>{selectedEvent.time}</dd>
-                </div>
-                <div className="wide">
-                  <dt>Venue</dt>
-                  <dd>{selectedEvent.venue}</dd>
-                </div>
-                <div>
-                  <dt>Holder</dt>
-                  <dd>{userName}</dd>
-                </div>
-                <div>
-                  <dt>Entry</dt>
-                  <dd>{(registrationDetails[selectedEvent.id] || {}).mode === "team" ? "Team" : "Individual"}</dd>
-                </div>
-                <div>
-                  <dt>Student ID</dt>
-                  <dd>{userId}</dd>
-                </div>
-                <div>
-                  <dt>Pass no.</dt>
-                  <dd>{passNoFor(selectedEvent.id)}</dd>
-                </div>
-              </dl>
-              <div className="wl-actions">
-                <button
-                  type="button"
-                  className="btn btn-dark"
-                  onClick={() => openModal("fullPass", { eventId: selectedEvent.id })}
-                >
-                  Open full pass ↗
-                </button>
-                <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
-                  Find a ride
-                </button>
-              </div>
-            </div>
-          </aside>
         )}
       </div>
 

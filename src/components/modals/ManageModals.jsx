@@ -694,7 +694,13 @@ export function PosterStudioModal({ eventId }) {
         dataUrl,
         title: `${title || selectedEvent.title} — Official Poster`,
         caption: `${selectedEvent.date} · ${selectedEvent.venue}`,
-        setAsCover
+        setAsCover,
+        posterStyle: {
+          themeId,
+          title: title || selectedEvent.title,
+          badge,
+          tagline
+        }
       });
       closeModal();
     } catch {

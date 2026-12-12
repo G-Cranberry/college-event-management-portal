@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import castleBg from "../assets/castle-bg.jpg";
 import { CrestIcon } from "../components/CrestIcon";
+import { ThemeOrbButton } from "../components/ThemeOrbButton";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
@@ -67,20 +68,9 @@ export function SignInPage() {
     }
   };
 
-  const isDark = theme === "dark";
-
   return (
     <div className="auth-shell">
-      <button
-        id="themeToggle"
-        className="theme-toggle auth-theme-toggle"
-        type="button"
-        onClick={toggleTheme}
-        aria-label="Toggle theme"
-      >
-        <span className="theme-icon">{isDark ? "☀" : "☾"}</span>
-        <span className="theme-text">{isDark ? "Light" : "Dark"}</span>
-      </button>
+      <ThemeOrbButton className="auth-theme-toggle" theme={theme} onToggle={toggleTheme} />
 
       <section className="login-screen">
         <div className="login-visual">

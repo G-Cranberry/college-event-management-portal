@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 import { timeAgo } from "../utils/dates";
 import { CrestIcon } from "./CrestIcon";
+import { ThemeOrbButton } from "./ThemeOrbButton";
 
 const NOTIF_ICONS = {
   cert: (
@@ -245,16 +246,7 @@ export function Navbar() {
         </nav>
 
         <div className="nav-actions" ref={actionsRef}>
-          <button
-            id="themeToggle"
-            className="theme-toggle"
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-          >
-            <span className="theme-icon">{isDark ? "☀" : "☾"}</span>
-            <span className="theme-text">{isDark ? "Light" : "Dark"}</span>
-          </button>
+          <ThemeOrbButton theme={theme} onToggle={toggleTheme} />
 
           <button
             type="button"
