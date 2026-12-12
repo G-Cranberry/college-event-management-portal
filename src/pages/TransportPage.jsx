@@ -3,6 +3,36 @@ import { BUS_ROUTES } from "../data/defaults";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
+function BusLineTrack() {
+  return (
+    <div className="transport-bus-track" aria-hidden="true">
+      <div className="transport-bus-runner">
+        <span className="transport-bus-beam" />
+        <svg className="transport-bus-svg" viewBox="0 0 64 32">
+          {/* Bus body */}
+          <rect x="4" y="5" width="52" height="19" rx="4.5" fill="#8b2938" stroke="#e4ba64" strokeWidth="1.6" />
+          {/* Roof trim */}
+          <path d="M10 5 H48" stroke="#f7dc96" strokeWidth="1.5" strokeLinecap="round" />
+          {/* Windows */}
+          <rect x="9" y="9" width="8.5" height="6.5" rx="1.4" fill="#ffe9a6" opacity="0.92" />
+          <rect x="20" y="9" width="8.5" height="6.5" rx="1.4" fill="#ffe9a6" opacity="0.92" />
+          <rect x="31" y="9" width="8.5" height="6.5" rx="1.4" fill="#ffe9a6" opacity="0.92" />
+          <path d="M42 9 H50.5 A2 2 0 0 1 52.5 11 V15.5 H42 Z" fill="#ffe9a6" opacity="0.92" />
+          {/* Gold stripe */}
+          <line x1="5" y1="18.5" x2="55" y2="18.5" stroke="#e4ba64" strokeWidth="1.4" />
+          {/* Headlight */}
+          <circle cx="55.5" cy="20.5" r="1.6" fill="#fff4be" />
+          {/* Wheels */}
+          <circle cx="15" cy="25.5" r="4" fill="#181214" stroke="#e4ba64" strokeWidth="1.3" />
+          <circle cx="15" cy="25.5" r="1.4" fill="#e4ba64" />
+          <circle cx="44" cy="25.5" r="4" fill="#181214" stroke="#e4ba64" strokeWidth="1.3" />
+          <circle cx="44" cy="25.5" r="1.4" fill="#e4ba64" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export function TransportPage() {
   const { user, uid, isOrganiser, profileComplete } = useAuth();
   const {
@@ -42,7 +72,7 @@ export function TransportPage() {
     const mine = events.filter(isOwnEvent);
     return (
       <section className="page">
-        <div className="page-header">
+        <div className="page-header transport-page-header">
           <div>
             <p className="eyebrow">GET THERE</p>
             <h1>
@@ -52,6 +82,7 @@ export function TransportPage() {
             </h1>
           </div>
           <p>See how many participants reserved college bus seats or are sharing rides to your events.</p>
+          <BusLineTrack />
         </div>
 
         {mine.length ? (
@@ -115,7 +146,7 @@ export function TransportPage() {
 
   return (
     <section className="page">
-      <div className="page-header">
+      <div className="page-header transport-page-header">
         <div>
           <p className="eyebrow">GET THERE</p>
           <h1>
@@ -127,6 +158,7 @@ export function TransportPage() {
         <p>
           For each event you're registered for, pick one way to get there: a college bus seat or a carpool (offer a ride or request one).
         </p>
+        <BusLineTrack />
       </div>
 
       <div className="transport-hero">
