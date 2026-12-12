@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CrestIcon } from "../components/CrestIcon";
-import { GrimoirePhoenixArt, SkeletonKeySvg } from "../components/GrimoireCoverArt";
+import { AntiqueLeatherCoverArt } from "../components/GrimoireCoverArt";
 import { QrCode } from "../components/QrCode";
 import { POSTER_THEMES } from "../utils/certificates";
 import { parseEventDate, startOfToday } from "../utils/dates";
@@ -103,15 +103,10 @@ export function WalletPage() {
       });
   }, [events, registrations, todayMs]);
 
-  const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "flipping" | "open"
+  const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "open"
   const [activeIdx, setActiveIdx] = useState(0);
-  const [pageTurn, setPageTurn] = useState(""); // "" | "next" | "prev"
-  const [dragOffset, setDragOffset] = useState(0);
-  const [coverTilt, setCoverTilt] = useState({ rx: 6, ry: -14 });
 
   const stageRef = useRef(null);
-  const openTimerRef = useRef(null);
-  const turnTimerRef = useRef(null);
   const wheelLockRef = useRef(0);
   const dragStartRef = useRef(null);
   const didDragRef = useRef(false);
@@ -127,32 +122,11 @@ export function WalletPage() {
   const userId = user?.id || "CLY-2026-042";
   const level = getEventLevel(attendanceStats.attended);
 
-  useEffect(() => {
-    return () => {
-      clearTimeout(openTimerRef.current);
-      clearTimeout(turnTimerRef.current);
-    };
+  const openBooklet = useCallback(() => {
+    setBookPhase("open");
   }, []);
 
-  const openBooklet = useCallback((immediate = false) => {
-    if (bookPhase !== "closed") return;
-    if (immediate) {
-      clearTimeout(openTimerRef.current);
-      setBookPhase("open");
-      return;
-    }
-    setBookPhase("flipping");
-    clearTimeout(openTimerRef.current);
-    openTimerRef.current = setTimeout(() => {
-      setBookPhase("open");
-    }, 240);
-  }, [bookPhase]);
-
   const closeBooklet = () => {
-    clearTimeout(openTimerRef.current);
-    clearTimeout(turnTimerRef.current);
-    setPageTurn("");
-    setDragOffset(0);
     setBookPhase("closed");
   };
 
@@ -161,13 +135,7 @@ export function WalletPage() {
       if (bookPhase !== "open" || !count) return;
       const wrapped = ((nextIdx % count) + count) % count;
       if (wrapped === safeIdx) return;
-      const dir = nextIdx > safeIdx ? "next" : "prev";
-      setPageTurn(dir);
-      clearTimeout(turnTimerRef.current);
-      turnTimerRef.current = setTimeout(() => {
-        setActiveIdx(wrapped);
-        setPageTurn("");
-      }, 240);
+      setActiveIdx(wrapped);
     },
     [bookPhase, count, safeIdx]
   );
@@ -313,23 +281,13 @@ export function WalletPage() {
           if (dragStartRef.current === null) return;
           const delta = e.clientX - dragStartRef.current;
           if (Math.abs(delta) > 8) didDragRef.current = true;
-          if (bookPhase === "closed") {
-            if (didDragRef.current && delta < 0) {
-              setDragOffset(Math.max(-140, delta));
-            }
-            return;
-          }
-          if (bookPhase === "open" && didDragRef.current) {
-            setDragOffset(Math.max(-90, Math.min(90, delta)));
-          }
         }}
         onPointerUp={(e) => {
           if (dragStartRef.current === null) return;
           const delta = e.clientX - dragStartRef.current;
           dragStartRef.current = null;
-          setDragOffset(0);
           if (bookPhase === "closed" && delta <= -24) {
-            openBooklet(true);
+            openBooklet();
           } else if (bookPhase === "open" && Math.abs(delta) >= 32 && count > 1) {
             turnToPage(safeIdx + (delta < 0 ? 1 : -1));
           }
@@ -339,114 +297,44 @@ export function WalletPage() {
         }}
         onPointerCancel={() => {
           dragStartRef.current = null;
-          setDragOffset(0);
           didDragRef.current = false;
         }}
       >
-        <div className="hp-stage-sparkles" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-
-        {bookPhase !== "open" && (
-          <div
-            className={`hp-book-closed-wrap${bookPhase === "flipping" ? " is-opening" : ""}`}
-            onPointerMove={(e) => {
-              if (bookPhase !== "closed") return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              const nx = (e.clientX - rect.left) / rect.width - 0.5;
-              const ny = (e.clientY - rect.top) / rect.height - 0.5;
-              setCoverTilt({
-                rx: Number((6 - ny * 14).toFixed(2)),
-                ry: Number((-14 + nx * 18).toFixed(2))
-              });
-            }}
-            onPointerLeave={() => setCoverTilt({ rx: 6, ry: -14 })}
-          >
-            <div
-              className="hp-book-3d"
-              style={
-                bookPhase === "closed"
-                  ? { transform: `rotateX(${coverTilt.rx}deg) rotateY(${coverTilt.ry}deg)` }
-                  : undefined
-              }
-            >
-              {/* True 3D book volume: back board, deckled right/bottom page walls, X-stitched brown spine */}
+        {bookPhase === "closed" && (
+          <div className="hp-book-closed-wrap">
+            <div className="hp-book-3d">
               <div className="hp-book-back-board" aria-hidden="true" />
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
-              <div className="hp-book-pages-block" aria-hidden="true">
-                <span className="hp-leaf hp-leaf-1" />
-                <span className="hp-leaf hp-leaf-2" />
-                <span className="hp-leaf hp-leaf-3" />
-              </div>
+              <div className="hp-book-pages-block" aria-hidden="true" />
+              <div className="hp-book-spine" aria-hidden="true" />
 
-              <div className="hp-book-spine" aria-hidden="true">
-                <span className="hp-spine-x" />
-                <span className="hp-spine-rib" />
-                <span className="hp-spine-x" />
-                <span className="hp-spine-title">PASSBOOK IX¾</span>
-                <span className="hp-spine-x" />
-                <span className="hp-spine-rib" />
-                <span className="hp-spine-x" />
-              </div>
-
-              <div className="hp-bookmark-ribbon" aria-hidden="true" />
-
-              {/* First-page 3D Embossed Phoenix & Key-Wrapped Vintage Brown Cover */}
               <button
                 type="button"
-                className="hp-front-cover hp-grimoire-cover"
-                style={
-                  bookPhase === "closed" && dragOffset < 0
-                    ? {
-                        transform: `translateZ(2px) rotateY(${Math.max(-130, dragOffset * 0.95).toFixed(1)}deg)`,
-                        transition: "none"
-                      }
-                    : undefined
-                }
+                className="hp-front-cover hp-antique-cover"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (didDragRef.current) return;
                   openBooklet();
                 }}
-                aria-label="Open Hogwarts Passbook"
+                aria-label="Open Passbook"
               >
-                <GrimoirePhoenixArt />
-                <span className="hp-corner tl" aria-hidden="true" />
-                <span className="hp-corner tr" aria-hidden="true" />
-                <span className="hp-corner bl" aria-hidden="true" />
-                <span className="hp-corner br" aria-hidden="true" />
+                <AntiqueLeatherCoverArt />
 
-                {/* Wrap-around leather cord/strap & hanging bronze skeleton key */}
-                <div className="hp-wrap-belt" aria-hidden="true">
-                  <span className="hp-wrap-flap" />
-                  <span className="hp-key-charm">
-                    <SkeletonKeySvg />
-                  </span>
-                </div>
-
-                <div className="hp-cover-top">
-                  <span className="hp-cover-eyebrow">HOGWARTS ARCHIVE OF EVENTS</span>
-                </div>
-
-                <div className="hp-cover-bottom-plate">
-                  <strong className="hp-cover-title">Passbook</strong>
-                  <span className="hp-cover-holder">
+                <div className="hp-antique-center">
+                  <span className="hp-antique-kicker">HOGWARTS REGISTRY</span>
+                  <strong className="hp-antique-title">PASSBOOK</strong>
+                  <span className="hp-antique-holder">
                     {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
                   </span>
                   {nextUpcomingEntry && (
-                    <span className="hp-cover-next-pill">
+                    <span className="hp-antique-next">
                       Next: {nextUpcomingEntry.event.title} · {nextUpcomingEntry.event.date}
                     </span>
                   )}
-                  <span className="hp-cover-prompt">
-                    {bookPhase === "flipping" ? "Alohomora · Untying leather seal…" : "Click to untie key & open ✦"}
-                  </span>
                 </div>
+
+                <span className="hp-antique-open-hint">Open passbook</span>
               </button>
             </div>
           </div>
@@ -457,34 +345,18 @@ export function WalletPage() {
             <div className="hp-book-topbar">
               <span className="hp-book-indicator">
                 {count > 0
-                  ? `✦ Spread ${pad(safeIdx + 1)} of ${pad(count)} · ${
-                      selectedIsOver ? "Archived (Event Over)" : "Upcoming Priority"
+                  ? `Spread ${pad(safeIdx + 1)} of ${pad(count)} · ${
+                      selectedIsOver ? "Event Over (Archived)" : "Upcoming Priority"
                     }`
-                  : "✦ Empty Parchment Folio"}
+                  : "Empty Folio"}
               </span>
               <button type="button" className="hp-seal-btn" onClick={closeBooklet}>
-                Mischief Managed · Seal book
+                Close book
               </button>
             </div>
 
             {count > 0 && selectedEvent && selectedDesign ? (
-              <div
-                className={`hp-open-board ${selectedIsOver ? "is-over-pass" : ""} ${
-                  pageTurn ? `is-turning-${pageTurn}` : ""
-                }`}
-                style={{
-                  ...selectedDesign.vars,
-                  transform: dragOffset
-                    ? `perspective(1600px) rotateY(${(dragOffset * 0.05).toFixed(2)}deg)`
-                    : undefined
-                }}
-              >
-                <span className="hp-board-corner tl" aria-hidden="true" />
-                <span className="hp-board-corner tr" aria-hidden="true" />
-                <span className="hp-board-corner bl" aria-hidden="true" />
-                <span className="hp-board-corner br" aria-hidden="true" />
-                <div className="hp-open-ribbon" aria-hidden="true" />
-
+              <div className={`hp-open-board ${selectedIsOver ? "is-over-pass" : ""}`} style={selectedDesign.vars}>
                 <div className="hp-page-stack hp-page-stack-left" aria-hidden="true" />
                 <div className="hp-page-stack hp-page-stack-right" aria-hidden="true" />
 
@@ -492,7 +364,6 @@ export function WalletPage() {
                   className={`hp-spread ${selectedDesign.isOrganizerCustom ? "is-organizer-ui" : "is-hp-default"}`}
                 >
                   <div className="hp-spine-crease" aria-hidden="true" />
-                  {pageTurn && <div className={`hp-turning-leaf is-${pageTurn}`} aria-hidden="true" />}
 
                   <article
                     className="hp-page hp-page-left"
