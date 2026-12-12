@@ -139,6 +139,40 @@ export function RegisterEventModal({ eventId }) {
     }));
   };
 
+  const addMemberSlot = () => {
+    if (teamSize >= teamMax) {
+      showToast(`You can add up to ${teamMax} members for this event.`);
+      return;
+    }
+    const nextSize = teamSize + 1;
+    setAnswersMap((prev) => {
+      if (prev[nextSize]) return prev;
+      const blank = {};
+      fields.forEach((f) => {
+        blank[f.id] = initialAnswer(nextSize, f);
+      });
+      return { ...prev, [nextSize]: blank };
+    });
+    setTeamSize(nextSize);
+  };
+
+  const removeMemberSlot = (memberIdx) => {
+    if (teamSize <= teamMin || memberIdx <= teamMin) return;
+    setAnswersMap((prev) => {
+      const next = {};
+      let target = 1;
+      for (let i = 1; i <= teamSize; i++) {
+        if (i === memberIdx) continue;
+        next[target++] = prev[i] || {};
+      }
+      for (let i = target; i <= teamMax; i++) {
+        next[i] = prev[i + 1] || {};
+      }
+      return next;
+    });
+    setTeamSize((prev) => Math.max(teamMin, prev - 1));
+  };
+
   const collectMember = (m) => {
     const who = m > 1 ? `Member ${m}: ` : "";
     const answers = [];
@@ -149,8 +183,8 @@ export function RegisterEventModal({ eventId }) {
         if (f.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
           return { error: `${who}enter a valid email for "${f.label}".` };
         }
-        if (f.type === "tel" && !/^[0-9+\-\s()]{7,15}$/.test(value)) {
-          return { error: `${who}enter a valid phone number for "${f.label}".` };
+        if (f.type === "tel" && !/^\d{10}$/.test(value)) {
+          return { error: `${who}enter a valid 10-digit phone number (digits only) for "${f.label}".` };
         }
         if (f.type === "number" && !Number.isFinite(Number(value))) {
           return { error: `${who}"${f.label}" must be a number.` };
@@ -244,11 +278,18 @@ export function RegisterEventModal({ eventId }) {
 
   const renderField = (f, m) => {
     const val = answersMap[m]?.[f.id] || "";
+    const isPhone = f.type === "tel";
     return (
       <label key={`${m}-${f.id}`} className={`form-field ${f.type === "textarea" ? "full" : ""}`}>
         <span>
           {f.label}
-          {f.required ? "" : " (optional)"}
+          {f.required ? (
+            <em className="req-mark" aria-label="important">
+              {" "}*
+            </em>
+          ) : (
+            <small className="opt-mark"> (optional)</small>
+          )}
         </span>
         {f.type === "textarea" ? (
           <textarea required={f.required} value={val} onChange={(e) => setFieldVal(m, f.id, e.target.value)} />
@@ -264,11 +305,24 @@ export function RegisterEventModal({ eventId }) {
         ) : (
           <input
             type={f.type}
-            inputMode={f.type === "tel" ? "tel" : undefined}
+            inputMode={isPhone ? "numeric" : undefined}
+            maxLength={isPhone ? 10 : undefined}
+            pattern={isPhone ? "\\d{10}" : undefined}
+            placeholder={isPhone ? "10-digit mobile number" : undefined}
+            title={isPhone ? "Enter a 10-digit phone number (digits only)" : undefined}
             required={f.required}
             value={val}
-            onChange={(e) => setFieldVal(m, f.id, e.target.value)}
+            onChange={(e) =>
+              setFieldVal(
+                m,
+                f.id,
+                isPhone ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value
+              )
+            }
           />
+        )}
+        {isPhone && val.length > 0 && val.length !== 10 && (
+          <small className="field-hint-warn">Phone number must be exactly 10 digits ({val.length}/10).</small>
         )}
       </label>
     );
@@ -278,7 +332,10 @@ export function RegisterEventModal({ eventId }) {
     <>
       <p className="eyebrow">REGISTRATION · {event.category}</p>
       <h2>Join {event.title}.</h2>
-      <p>Fill in the details below. Your pass will be generated in your Passbook once the registration is submitted.</p>
+      <p>
+        Fill in the details below. Fields marked with <em className="req-mark">*</em> are important. Your pass will be
+        generated in your Passbook once submitted.
+      </p>
       <form className="registration-form" onSubmit={handleSubmit}>
         <div className="registration-mode-row">
           <button type="button" className={`mode-chip ${mode === "individual" ? "active" : ""}`} disabled>
@@ -293,12 +350,19 @@ export function RegisterEventModal({ eventId }) {
           <>
             <div className="team-config-note">
               <strong>
-                Team size: {teamMin}-{teamMax}
+                Team size: {teamMin}–{teamMax} members ({teamSize} added)
               </strong>
-              <span>Fill in the details for every member of your team.</span>
+              <span>
+                Minimum {teamMin} members required. Use “+ Add member” below to add up to {teamMax} members.
+              </span>
             </div>
             <label className="form-field">
-              <span>Team name</span>
+              <span>
+                Team name
+                <em className="req-mark" aria-label="important">
+                  {" "}*
+                </em>
+              </span>
               <input
                 required
                 value={teamName}
@@ -307,7 +371,12 @@ export function RegisterEventModal({ eventId }) {
               />
             </label>
             <label className="form-field">
-              <span>Team size</span>
+              <span>
+                Team size
+                <em className="req-mark" aria-label="important">
+                  {" "}*
+                </em>
+              </span>
               <select value={teamSize} onChange={(e) => setTeamSize(Number(e.target.value))}>
                 {Array.from({ length: teamMax - teamMin + 1 }, (_, k) => teamMin + k).map((n) => (
                   <option key={n} value={n}>
@@ -323,9 +392,32 @@ export function RegisterEventModal({ eventId }) {
                     Member {m}
                     {m === 1 ? " · you (team lead)" : ""}
                   </legend>
+                  {m > teamMin && (
+                    <div className="member-card-head">
+                      <button
+                        type="button"
+                        className="btn-link-remove"
+                        onClick={() => removeMemberSlot(m)}
+                      >
+                        Remove member {m}
+                      </button>
+                    </div>
+                  )}
                   <div className="member-fields">{fields.map((f) => renderField(f, m))}</div>
                 </fieldset>
               ))}
+              <div className="team-add-row">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={teamSize >= teamMax}
+                  onClick={addMemberSlot}
+                >
+                  {teamSize < teamMax
+                    ? `+ Add member (${teamSize}/${teamMax})`
+                    : `Maximum ${teamMax} members reached`}
+                </button>
+              </div>
             </div>
           </>
         ) : (

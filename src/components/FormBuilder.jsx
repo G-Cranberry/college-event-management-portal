@@ -61,8 +61,8 @@ export function FormBuilder({ fields, mode, onChange }) {
     <div id="formBuilderBox" data-mode={isTeam ? "team" : "individual"}>
       <p className="fb-hint">
         {isTeam
-          ? "Fields every team member fills in. Name and Email are always asked; add, remove or reorder the rest."
-          : "Fields every participant fills in. Name and Email are always asked; add or remove the rest."}
+          ? "Fields every team member fills in. Name and Email are always required (*); mark other important fields as Required."
+          : "Fields every participant fills in. Name and Email are always required (*); mark other important fields as Required."}
       </p>
       <div className="fb-list" ref={listRef}>
         {fields.map((f, i) => (
@@ -96,7 +96,7 @@ export function FormBuilder({ fields, mode, onChange }) {
                 disabled={!!f.locked}
                 onChange={(e) => updateField(i, "required", e.target.checked)}
               />
-              Required
+              Important *
             </label>
             <div className="fb-tools">
               {f.locked ? (

@@ -87,7 +87,7 @@ export function CreateEventPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-field">
-              <label htmlFor="newTitle">Event name</label>
+              <label htmlFor="newTitle">Event name <em className="req-mark">*</em></label>
               <input
                 id="newTitle"
                 required
@@ -98,7 +98,7 @@ export function CreateEventPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="newCategory">Category</label>
+              <label htmlFor="newCategory">Category <em className="req-mark">*</em></label>
               <select id="newCategory" required value={category} onChange={(e) => setCategory(e.target.value)}>
                 <option value="Technical">Technical</option>
                 <option value="Cultural">Cultural</option>
@@ -110,12 +110,12 @@ export function CreateEventPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="newDate">Date</label>
+              <label htmlFor="newDate">Date <em className="req-mark">*</em></label>
               <DatePickerField id="newDate" required minDate={startOfToday()} value={date} onChange={setDate} />
             </div>
 
             <div className="form-field">
-              <label htmlFor="newTime">Time</label>
+              <label htmlFor="newTime">Time <em className="req-mark">*</em></label>
               <input
                 id="newTime"
                 required
@@ -126,7 +126,7 @@ export function CreateEventPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="newVenue">Venue</label>
+              <label htmlFor="newVenue">Venue <em className="req-mark">*</em></label>
               <input
                 id="newVenue"
                 required
@@ -137,7 +137,7 @@ export function CreateEventPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="newSeats">Participant limit</label>
+              <label htmlFor="newSeats">Participant limit <em className="req-mark">*</em></label>
               <input
                 id="newSeats"
                 type="number"
@@ -150,7 +150,7 @@ export function CreateEventPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="newRegistrationMode">Registration type</label>
+              <label htmlFor="newRegistrationMode">Registration type <em className="req-mark">*</em></label>
               <select
                 id="newRegistrationMode"
                 value={registrationMode}
@@ -163,7 +163,7 @@ export function CreateEventPage() {
 
             {registrationMode === "team" && (
               <div className="form-field">
-                <label htmlFor="newTeamRange">Team size</label>
+                <label htmlFor="newTeamRange">Team size <em className="req-mark">*</em></label>
                 <input
                   id="newTeamRange"
                   placeholder="2-4"
@@ -174,7 +174,7 @@ export function CreateEventPage() {
             )}
 
             <div className="form-field full">
-              <label htmlFor="newDescription">Description</label>
+              <label htmlFor="newDescription">Description <em className="req-mark">*</em></label>
               <textarea
                 id="newDescription"
                 required
