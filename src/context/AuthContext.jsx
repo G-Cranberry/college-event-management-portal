@@ -59,7 +59,8 @@ export function AuthProvider({ children }) {
         setAuthReady(true);
         if (!cached) {
           hideSplash(!session);
-        } else if (session && CampuslyAuth.cloudChanged()) {
+        }
+        if (session && CampuslyAuth.cloudChanged()) {
           window.dispatchEvent(new Event("campusly:cloud"));
         }
       })
@@ -98,6 +99,9 @@ export function AuthProvider({ children }) {
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    if (CampuslyAuth.cloudChanged()) {
+      window.dispatchEvent(new Event("campusly:cloud"));
+    }
     triggerSplash(650);
     return session;
   }, [triggerSplash]);
@@ -107,15 +111,22 @@ export function AuthProvider({ children }) {
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    if (CampuslyAuth.cloudChanged()) {
+      window.dispatchEvent(new Event("campusly:cloud"));
+    }
     triggerSplash(700);
     return session;
   }, [triggerSplash]);
 
-  const signInWithGoogle = useCallback(async () => {
-    const session = await CampuslyAuth.signInWithGoogle();
+  const signInWithGoogle = useCallback(async (options) => {
+    const session = await CampuslyAuth.signInWithGoogle(options);
+    if (!session || session.redirected) return session;
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    if (CampuslyAuth.cloudChanged()) {
+      window.dispatchEvent(new Event("campusly:cloud"));
+    }
     triggerSplash(650);
     return session;
   }, [triggerSplash]);

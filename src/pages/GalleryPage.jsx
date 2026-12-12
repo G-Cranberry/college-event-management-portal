@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
@@ -19,8 +19,8 @@ export function GalleryPage() {
     showToast
   } = usePortal();
   const navigate = useNavigate();
-  const uploadInputRef = useRef(null);
-  const quickUploadInputRef = useRef(null);
+  const albumUploadId = useId();
+  const studioUploadId = useId();
 
   const [postEventId, setPostEventId] = useState("");
   const [postCaption, setPostCaption] = useState("");
@@ -51,15 +51,19 @@ export function GalleryPage() {
       return;
     }
 
-    const pending = files.filter((file) => file.type.startsWith("image/"));
+    const isImageFile = (file) =>
+      (file.type && file.type.startsWith("image/")) ||
+      /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name || "");
+
+    const pending = files.filter(isImageFile);
     if (!pending.length) {
-      showToast("Please choose an image file.");
+      showToast("Please choose an image file (JPG, PNG, WebP, or GIF).");
       return;
     }
 
     const validFiles = pending.filter((file) => {
-      if (file.size > 1500000) {
-        showToast("Please keep images under 1.5 MB for browser storage.");
+      if (file.size > 15 * 1024 * 1024) {
+        showToast("Please keep individual images under 15 MB.");
         return false;
       }
       return true;
@@ -85,8 +89,8 @@ export function GalleryPage() {
       );
       addGalleryPhotos(results, `Posted to ${targetEvent.title} gallery.`);
       if (customCaption) setPostCaption("");
-    } catch {
-      showToast("Could not read one of the selected photos.");
+    } catch (err) {
+      showToast(err?.message || "Could not read one of the selected photos.");
     } finally {
       setUploading(false);
     }
@@ -136,20 +140,20 @@ export function GalleryPage() {
             >
               Download poster
             </button>
-            <button
-              type="button"
-              className="btn btn-dark upload-photo-btn"
-              disabled={uploading}
-              onClick={() => uploadInputRef.current?.click()}
+            <label
+              htmlFor={albumUploadId}
+              className={`btn btn-dark upload-photo-btn${uploading ? " is-disabled" : ""}`}
+              aria-disabled={uploading}
             >
               {uploading ? "Uploading…" : isOrganiser ? "Upload & post photo" : "Upload team photo"}
-            </button>
+            </label>
             <input
-              ref={uploadInputRef}
+              id={albumUploadId}
+              className="sr-file-input"
               type="file"
               accept="image/*"
               multiple
-              hidden
+              disabled={uploading}
               onChange={(e) => handleUpload(e, selectedEvent.id)}
             />
           </div>
@@ -308,14 +312,13 @@ export function GalleryPage() {
               value={postCaption}
               onChange={(e) => setPostCaption(e.target.value)}
             />
-            <button
-              type="button"
-              className="btn btn-lime"
-              disabled={uploading || !activePostEventId}
-              onClick={() => quickUploadInputRef.current?.click()}
+            <label
+              htmlFor={studioUploadId}
+              className={`btn btn-lime${uploading || !activePostEventId ? " is-disabled" : ""}`}
+              aria-disabled={uploading || !activePostEventId}
             >
               {uploading ? "Posting…" : "Upload & post photo"}
-            </button>
+            </label>
             <button
               type="button"
               className="btn btn-outline"
@@ -325,11 +328,12 @@ export function GalleryPage() {
               Create poster
             </button>
             <input
-              ref={quickUploadInputRef}
+              id={studioUploadId}
+              className="sr-file-input"
               type="file"
               accept="image/*"
               multiple
-              hidden
+              disabled={uploading || !activePostEventId}
               onChange={async (e) => {
                 await handleUpload(e, activePostEventId, postCaption);
                 if (activePostEventId) selectGalleryEvent(activePostEventId);

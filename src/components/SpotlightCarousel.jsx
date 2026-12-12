@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FALLBACK_EVENT_IMAGE } from "../data/defaults";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
@@ -7,10 +7,16 @@ export function SpotlightCarousel() {
   const { isOrganiser } = useAuth();
   const { visibleEvents, registrations, openModal } = usePortal();
 
-  const list = visibleEvents.slice(0, 6);
+  const list = visibleEvents.slice(0, 12);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const rootRef = useRef(null);
   const dragStartRef = useRef(null);
   const dragDeltaRef = useRef(0);
+  const capturedRef = useRef(false);
+  const didDragRef = useRef(false);
+  const wheelLockRef = useRef(0);
 
   const total = list.length;
   const safeIndex = total ? ((activeIndex % total) + total) % total : 0;
@@ -22,6 +28,23 @@ export function SpotlightCarousel() {
     },
     [total]
   );
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !total) return;
+    const onWheel = (e) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX <= absY || absX < 18) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLockRef.current < 320) return;
+      wheelLockRef.current = now;
+      move(e.deltaX > 0 ? 1 : -1);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [total, move]);
 
   if (!total) return null;
 
@@ -36,11 +59,12 @@ export function SpotlightCarousel() {
             <span>Make it yours.</span>
           </h2>
         </div>
-        <p className="events-spotlight-copy">Use the arrows, swipe the cards, or click any card to open its details.</p>
+        <p className="events-spotlight-copy">Swipe left or right across the cards, or click any card to inspect its details.</p>
       </div>
 
       <div
-        className="events-page-carousel"
+        ref={rootRef}
+        className={`events-page-carousel${isDragging ? " is-dragging" : ""}`}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") move(-1);
@@ -50,24 +74,45 @@ export function SpotlightCarousel() {
         <div
           className="events-page-track"
           onPointerDown={(e) => {
-            if (e.target.closest("button")) return;
+            if (e.target.closest("button, a")) return;
             dragStartRef.current = e.clientX;
             dragDeltaRef.current = 0;
-            e.currentTarget.setPointerCapture?.(e.pointerId);
+            capturedRef.current = false;
+            didDragRef.current = false;
+            setIsDragging(true);
           }}
           onPointerMove={(e) => {
             if (dragStartRef.current === null) return;
-            dragDeltaRef.current = e.clientX - dragStartRef.current;
+            const delta = e.clientX - dragStartRef.current;
+            dragDeltaRef.current = delta;
+            if (!capturedRef.current && Math.abs(delta) > 8) {
+              capturedRef.current = true;
+              didDragRef.current = true;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            }
+            if (didDragRef.current) {
+              setDragOffset(Math.max(-160, Math.min(160, delta)));
+            }
           }}
           onPointerUp={() => {
             if (dragStartRef.current === null) return;
-            if (Math.abs(dragDeltaRef.current) > 55) move(dragDeltaRef.current < 0 ? 1 : -1);
+            if (Math.abs(dragDeltaRef.current) >= 32) move(dragDeltaRef.current < 0 ? 1 : -1);
             dragStartRef.current = null;
             dragDeltaRef.current = 0;
+            capturedRef.current = false;
+            setDragOffset(0);
+            setIsDragging(false);
+            setTimeout(() => {
+              didDragRef.current = false;
+            }, 0);
           }}
           onPointerCancel={() => {
             dragStartRef.current = null;
             dragDeltaRef.current = 0;
+            capturedRef.current = false;
+            didDragRef.current = false;
+            setDragOffset(0);
+            setIsDragging(false);
           }}
         >
           {list.map((event, index) => {
@@ -81,9 +126,25 @@ export function SpotlightCarousel() {
 
             const image = event.image || FALLBACK_EVENT_IMAGE;
             const registered = !isOrganiser && registrations.includes(event.id);
+            const dragStyle =
+              offset === 0 && dragOffset
+                ? {
+                    transform: `translateX(calc(-50% + ${dragOffset}px)) rotate(${(dragOffset * 0.025).toFixed(2)}deg)`,
+                    transition: "none"
+                  }
+                : undefined;
 
             return (
-              <article key={event.id} className={`events-page-card ${posClass}`}>
+              <article
+                key={event.id}
+                className={`events-page-card ${posClass}`}
+                style={dragStyle}
+                onClick={() => {
+                  if (didDragRef.current) return;
+                  if (posClass === "is-left") move(-1);
+                  else if (posClass === "is-right") move(1);
+                }}
+              >
                 <div className={`events-page-cover ${event.cover || ""}`}>
                   <img
                     className="cover-img"
@@ -116,13 +177,6 @@ export function SpotlightCarousel() {
             );
           })}
         </div>
-
-        <button className="events-page-arrow prev" type="button" onClick={() => move(-1)} aria-label="Previous event">
-          ←
-        </button>
-        <button className="events-page-arrow next" type="button" onClick={() => move(1)} aria-label="Next event">
-          →
-        </button>
 
         <div className="events-page-dots">
           {list.map((event, index) => (

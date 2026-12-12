@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import castleBg from "../assets/castle-bg.jpg";
 import { CrestIcon } from "../components/CrestIcon";
@@ -14,6 +14,18 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState({ text: "", type: "error" });
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      const pendingError = sessionStorage.getItem("campuslyGoogleError");
+      if (pendingError) {
+        sessionStorage.removeItem("campuslyGoogleError");
+        setMessage({ text: pendingError, type: "error" });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,11 +46,14 @@ export function SignInPage() {
 
   const handleGoogle = async () => {
     setMessage({ text: "", type: "error" });
+    setBusy(true);
     try {
-      await signInWithGoogle();
+      const result = await signInWithGoogle();
+      if (result && result.redirected) return;
       navigate("/home");
     } catch (err) {
       setMessage({ text: err.message || "Google sign-in failed.", type: "error" });
+      setBusy(false);
     }
   };
 

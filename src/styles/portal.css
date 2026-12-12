@@ -2106,12 +2106,17 @@ body.dark-mode .hero-copy {
   opacity: 0.48;
   z-index: 3;
   filter: saturate(0.75) brightness(0.75);
+  cursor: pointer;
 }
 .featured-card.is-right {
   transform: translateX(calc(-50% + 145px)) scale(0.83) rotateY(-7deg);
   opacity: 0.48;
   z-index: 3;
   filter: saturate(0.75) brightness(0.75);
+  cursor: pointer;
+}
+.featured-carousel.is-dragging .featured-card {
+  cursor: grabbing;
 }
 .featured-card.is-hidden {
   transform: translateX(-50%) scale(0.58);
@@ -2541,12 +2546,17 @@ body.dark-mode .events-page-carousel {
   opacity: 0.42;
   z-index: 3;
   filter: saturate(0.72) brightness(0.78);
+  cursor: pointer;
 }
 .events-page-card.is-right {
   transform: translateX(calc(-50% + 315px)) scale(0.82) rotateY(-8deg);
   opacity: 0.42;
   z-index: 3;
   filter: saturate(0.72) brightness(0.78);
+  cursor: pointer;
+}
+.events-page-carousel.is-dragging .events-page-card {
+  cursor: grabbing;
 }
 .events-page-card.is-hidden {
   transform: translateX(-50%) scale(0.6);
@@ -4185,6 +4195,203 @@ body.dark-mode .form-field > span {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(240, 194, 75, 0.25);
 }
+::selection {
+  background: rgba(143, 45, 57, 0.18);
+  color: #3a141b;
+}
+body.dark-mode ::selection {
+  background: rgba(216, 169, 72, 0.26);
+  color: #f7efdc;
+}
+input[type="date"],
+input[type="time"] {
+  accent-color: #8f2d39;
+  color-scheme: light;
+}
+body.dark-mode input[type="date"],
+body.dark-mode input[type="time"] {
+  accent-color: #d8a948;
+  color-scheme: dark;
+}
+input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+input[type="date"]::-webkit-datetime-edit-day-field,
+input[type="date"]::-webkit-datetime-edit-month-field,
+input[type="date"]::-webkit-datetime-edit-year-field,
+input[type="date"]::-webkit-datetime-edit-text {
+  padding: 1px 3px;
+  border-radius: 5px;
+  color: var(--control-text);
+}
+input[type="date"]::-webkit-datetime-edit-day-field:focus,
+input[type="date"]::-webkit-datetime-edit-month-field:focus,
+input[type="date"]::-webkit-datetime-edit-year-field:focus {
+  background-color: rgba(143, 45, 57, 0.14);
+  color: #5b1824;
+  outline: none;
+}
+body.dark-mode input[type="date"]::-webkit-datetime-edit-day-field:focus,
+body.dark-mode input[type="date"]::-webkit-datetime-edit-month-field:focus,
+body.dark-mode input[type="date"]::-webkit-datetime-edit-year-field:focus {
+  background-color: rgba(216, 169, 72, 0.24);
+  color: #f6eedb;
+  outline: none;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--control-text);
+  -webkit-box-shadow: 0 0 0 1000px #fcf8ee inset;
+  box-shadow: 0 0 0 1000px #fcf8ee inset;
+  transition: background-color 9999s ease-out 0s;
+}
+body.dark-mode input:-webkit-autofill,
+body.dark-mode input:-webkit-autofill:hover,
+body.dark-mode input:-webkit-autofill:focus,
+body.dark-mode textarea:-webkit-autofill,
+body.dark-mode select:-webkit-autofill {
+  -webkit-text-fill-color: #f5eddb;
+  -webkit-box-shadow: 0 0 0 1000px #141424 inset;
+  box-shadow: 0 0 0 1000px #141424 inset;
+}
+
+.date-picker-wrap {
+  position: relative;
+}
+.date-picker-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.date-picker-display {
+  padding-right: 42px !important;
+  cursor: pointer;
+}
+.date-picker-btn {
+  position: absolute;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--gold-deep);
+  background: transparent;
+  transition: background 0.18s;
+}
+.date-picker-btn:hover {
+  background: rgba(143, 45, 57, 0.1);
+}
+body.dark-mode .date-picker-btn {
+  color: var(--gold);
+}
+body.dark-mode .date-picker-btn:hover {
+  background: rgba(216, 169, 72, 0.14);
+}
+.date-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: min(300px, 90vw);
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--v2-border-strong);
+  background: linear-gradient(180deg, #fcf7ea, #f2e4c7);
+  box-shadow: var(--v2-shadow-lg);
+}
+body.dark-mode .date-popover {
+  background: linear-gradient(180deg, #1b182c, #110f1d);
+  color: #f4ecdb;
+}
+.date-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--f-display);
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.date-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--v2-border-strong);
+  background: var(--control-bg);
+  color: var(--ink);
+  font-size: 16px;
+}
+.date-nav-btn:hover {
+  border-color: var(--gold);
+}
+.date-weekdays,
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.date-weekdays span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.date-day {
+  height: 34px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  transition: background 0.16s, color 0.16s;
+}
+.date-day:hover:not(:disabled) {
+  background: rgba(143, 45, 57, 0.14);
+}
+body.dark-mode .date-day:hover:not(:disabled) {
+  background: rgba(216, 169, 72, 0.22);
+}
+.date-day.today:not(.selected) {
+  border: 1px solid var(--gold);
+}
+.date-day.selected {
+  background: linear-gradient(135deg, #8f2d39, #621c27);
+  color: #fff6e2;
+  box-shadow: 0 4px 12px rgba(105, 29, 39, 0.25);
+}
+body.dark-mode .date-day.selected {
+  background: linear-gradient(135deg, #d8a948, #b58428);
+  color: #16111c;
+}
+.date-day:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+.date-popover-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--v2-border);
+}
+.date-foot-link {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+  background: transparent;
+}
+body.dark-mode .date-foot-link {
+  color: var(--gold);
+}
 .form-actions {
   display: flex;
   gap: 10px;
@@ -4789,7 +4996,9 @@ body.dark-mode .ach-badge-icon {
   background: linear-gradient(180deg, #faf4e6, #f1e3c7);
   box-shadow: var(--v2-shadow-lg);
 }
-.modal-card:has(.excel-modal),
+.modal-card:has(.excel-modal) {
+  width: min(1100px, 95vw);
+}
 .modal-card:has(.poster-studio-modal) {
   width: min(980px, 95vw);
 }
@@ -5776,11 +5985,37 @@ body.nav-locked {
   max-height: 52vh;
   overflow: auto;
 }
+.excel-table th,
+.excel-table td {
+  padding: 9px 10px;
+  font-size: 12.5px;
+}
+.excel-table td:first-child code {
+  font-size: 11px;
+  white-space: nowrap;
+}
 .excel-table th {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--surface-2);
+}
+.sr-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.btn.is-disabled {
+  opacity: 0.52;
+  pointer-events: none;
 }
 .excel-check {
   display: inline-flex;
@@ -5791,7 +6026,7 @@ body.nav-locked {
 }
 .excel-note-input {
   width: 100%;
-  min-width: 130px;
+  min-width: 108px;
   padding: 6px 9px;
   border-radius: 9px;
   border: 1px solid var(--v2-border-strong);

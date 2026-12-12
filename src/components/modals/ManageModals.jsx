@@ -260,12 +260,15 @@ export function CertificatesManagerModal({ eventId }) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    const isImage =
+      (file.type && file.type.startsWith("image/")) ||
+      /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name || "");
+    if (!isImage) {
       showToast("Please upload an image file (PNG, JPG, WebP, or SVG).");
       return;
     }
-    if (file.size > 1500000) {
-      showToast("Keep template images under 1.5 MB for browser storage.");
+    if (file.size > 15 * 1024 * 1024) {
+      showToast("Keep template images under 15 MB.");
       return;
     }
     try {
@@ -314,9 +317,9 @@ export function CertificatesManagerModal({ eventId }) {
           </select>
         </label>
         <div className="cert-tpl-actions">
-          <button type="button" className="btn btn-outline" onClick={() => tplInputRef.current?.click()}>
+          <label htmlFor="certTemplateUpload" className="btn btn-outline">
             Upload template
-          </button>
+          </label>
           {activeTpl.custom && (
             <button
               type="button"
@@ -330,10 +333,11 @@ export function CertificatesManagerModal({ eventId }) {
             </button>
           )}
           <input
+            id="certTemplateUpload"
             ref={tplInputRef}
+            className="sr-file-input"
             type="file"
             accept="image/*"
-            hidden
             onChange={handleUploadTemplate}
           />
         </div>
@@ -419,28 +423,41 @@ export function ExcelSheetModal({ initialEventId = "all" }) {
   } = usePortal();
 
   const ownEvents = useMemo(() => events.filter(isOwnEvent), [events, isOwnEvent]);
-  const [selectedEvent, setSelectedEvent] = useState(
-    initialEventId && initialEventId !== "all" ? String(initialEventId) : "all"
-  );
+  const [selectedEvent, setSelectedEvent] = useState(() => {
+    if (initialEventId && initialEventId !== "all") return String(initialEventId);
+    return ownEvents.length > 0 ? "all" : "campus";
+  });
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);
 
   const ownEventIds = useMemo(() => new Set(ownEvents.map((e) => Number(e.id))), [ownEvents]);
+  const effectiveSelectedEvent = selectedEvent === "all" && ownEvents.length === 0 ? "campus" : selectedEvent;
+  const scopedEvents = useMemo(() => {
+    if (effectiveSelectedEvent === "campus") return events;
+    if (effectiveSelectedEvent === "all") return ownEvents;
+    return events.filter((e) => Number(e.id) === Number(effectiveSelectedEvent));
+  }, [effectiveSelectedEvent, events, ownEvents]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return passRegistry
       .filter((r) => {
-        if (!ownEventIds.has(Number(r.eventId))) return false;
-        if (selectedEvent !== "all" && Number(r.eventId) !== Number(selectedEvent)) return false;
+        if (effectiveSelectedEvent === "all" && !ownEventIds.has(Number(r.eventId))) return false;
+        if (
+          effectiveSelectedEvent !== "all" &&
+          effectiveSelectedEvent !== "campus" &&
+          Number(r.eventId) !== Number(effectiveSelectedEvent)
+        ) {
+          return false;
+        }
+        const ev = events.find((e) => Number(e.id) === Number(r.eventId));
         if (!q) return true;
-        const ev = ownEvents.find((e) => Number(e.id) === Number(r.eventId));
         return [r.passNo, r.name, r.email, r.college, r.teamName, r.note, ev?.title]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q));
       })
       .map((r) => {
-        const ev = ownEvents.find((e) => Number(e.id) === Number(r.eventId));
+        const ev = events.find((e) => Number(e.id) === Number(r.eventId));
         const hasBus = busBookings.some((b) => b.uid === r.uid && Number(b.eventId) === Number(r.eventId));
         const hasRide = rides.some(
           (rd) =>
@@ -454,7 +471,7 @@ export function ExcelSheetModal({ initialEventId = "all" }) {
           transportLabel: hasBus ? "College Bus" : hasRide ? "Carpool" : "None"
         };
       });
-  }, [passRegistry, ownEventIds, selectedEvent, query, ownEvents, busBookings, rides]);
+  }, [passRegistry, ownEventIds, effectiveSelectedEvent, query, events, busBookings, rides]);
 
   const handleDownloadExcel = async () => {
     setExporting(true);
@@ -499,7 +516,7 @@ export function ExcelSheetModal({ initialEventId = "all" }) {
       ]);
 
       const summaryColumns = ["Event", "Category", "Date", "Venue", "Capacity", "Registered", "Checked In", "Certificates Issued"];
-      const filteredEvents = selectedEvent === "all" ? ownEvents : ownEvents.filter((e) => Number(e.id) === Number(selectedEvent));
+      const filteredEvents = scopedEvents;
       const summaryRows = filteredEvents.map((ev) => {
         const evRegs = rows.filter((r) => Number(r.eventId) === Number(ev.id));
         return [
@@ -515,8 +532,10 @@ export function ExcelSheetModal({ initialEventId = "all" }) {
       });
 
       const fileSlug =
-        selectedEvent === "all"
+        effectiveSelectedEvent === "all"
           ? "campusly-live-registrations"
+          : effectiveSelectedEvent === "campus"
+          ? "campusly-all-events-registrations"
           : `${(filteredEvents[0]?.title || "event").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-sheet`;
 
       await downloadExcelWorkbook(fileSlug, [
@@ -540,9 +559,10 @@ export function ExcelSheetModal({ initialEventId = "all" }) {
       </p>
 
       <div className="excel-toolbar">
-        <select value={selectedEvent} onChange={(e) => setSelectedEvent(e.target.value)} aria-label="Filter by event">
-          <option value="all">All my events ({ownEvents.length})</option>
-          {ownEvents.map((ev) => (
+        <select value={effectiveSelectedEvent} onChange={(e) => setSelectedEvent(e.target.value)} aria-label="Filter by event">
+          {ownEvents.length > 0 && <option value="all">All my events ({ownEvents.length})</option>}
+          <option value="campus">All campus events ({events.length})</option>
+          {(ownEvents.length > 0 ? ownEvents : events).map((ev) => (
             <option key={ev.id} value={ev.id}>
               {ev.title}
             </option>

@@ -286,11 +286,27 @@ const remoteProvider = (() => {
   }
 
   let watching = false;
+  let watchUnsubs = [];
+  function stopWatching() {
+    watchUnsubs.forEach((unsub) => {
+      try {
+        unsub();
+      } catch {
+        // ignore unsubscribe errors
+      }
+    });
+    watchUnsubs = [];
+    watching = false;
+    cloudLive = false;
+    cloudUid = null;
+  }
+
   function watchEvents() {
     if (watching) return;
     watching = true;
     SHARED_KEYS.forEach((docKey) => {
-      db.collection("shared")
+      const unsub = db
+        .collection("shared")
         .doc(docKey)
         .onSnapshot(
           (snap) => {
@@ -301,7 +317,15 @@ const remoteProvider = (() => {
             const isDirty = !!localStorage.getItem(DIRTY(docKey));
             let nextVal = remote;
             if (docKey === "campuslyEvents") {
-              nextVal = JSON.stringify(mergeEvents(parseList(remote), isDirty ? parseList(local) : []));
+              const localList = parseList(local);
+              const remoteList = parseList(remote);
+              if (isDirty) {
+                nextVal = JSON.stringify(mergeEvents(remoteList, localList));
+              } else {
+                const remoteIds = new Set(remoteList.map((e) => e && String(e.id)));
+                const unsynced = localList.filter((e) => e && Number(e.id) >= 1e12 && !remoteIds.has(String(e.id)));
+                nextVal = JSON.stringify(mergeEvents(remoteList, unsynced));
+              }
             } else if (docKey === "campuslyGalleryItems" && isDirty) {
               nextVal = JSON.stringify(mergeById(parseList(remote), parseList(local), "id"));
             } else if (docKey === "campuslyPassRegistry" && isDirty) {
@@ -314,10 +338,22 @@ const remoteProvider = (() => {
           },
           () => {}
         );
+      watchUnsubs.push(unsub);
     });
   }
 
+  function flushDirty() {
+    if (!cloudLive) return;
+    SHARED_KEYS.forEach((key) => {
+      if (localStorage.getItem(DIRTY(key))) push(key);
+    });
+  }
+
+  window.addEventListener("online", flushDirty);
+  window.addEventListener("focus", flushDirty);
+
   async function hydrate(uid) {
+    stopWatching();
     cloudUid = uid;
     const get = (ref) => ref.get().then((s) => (s.exists ? s.data() : null)).catch(() => null);
     const [userDoc, notifDoc, ...sharedDocs] = await Promise.all([
@@ -330,9 +366,14 @@ const remoteProvider = (() => {
       const remote = doc && typeof doc[field] === "string" ? doc[field] : null;
       const local = localStorage.getItem(key);
       if (key === "campuslyEvents" && remote !== null && local !== null && remote !== local) {
-        const merged = JSON.stringify(
-          mergeEvents(parseList(remote), localStorage.getItem(DIRTY(key)) || earlyWrites.has(key) ? parseList(local) : [])
-        );
+        const remoteList = parseList(remote);
+        const localList = parseList(local);
+        const keepLocalEdits = localStorage.getItem(DIRTY(key)) || earlyWrites.has(key);
+        const remoteIds = new Set(remoteList.map((e) => e && String(e.id)));
+        const fallbackCustom = keepLocalEdits
+          ? localList
+          : localList.filter((e) => e && Number(e.id) >= 1e12 && !remoteIds.has(String(e.id)));
+        const merged = JSON.stringify(mergeEvents(remoteList, fallbackCustom));
         if (merged !== local) cloudChanged = true;
         rawSet.call(localStorage, key, merged);
         if (merged !== remote) jobs.push(["push", key]);
@@ -355,6 +396,7 @@ const remoteProvider = (() => {
     USER_BASES.forEach((base) => apply(`${base}:${uid}`, userDoc, base));
     apply(`campuslyNotifications:${uid}`, notifDoc, "value");
     SHARED_KEYS.forEach((k, i) => apply(k, sharedDocs[i], "value"));
+    earlyWrites.clear();
     cloudLive = true;
     await Promise.all(jobs.map(([, key]) => push(key)));
     watchEvents();
@@ -432,54 +474,87 @@ const remoteProvider = (() => {
     },
     ready: () =>
       init()
-        .then(
-          () =>
-            new Promise((resolve) => {
-              let first = true;
-              auth.onAuthStateChanged(async (user) => {
-                if (first) {
-                  first = false;
-                  if (!user) {
-                    store.clear();
-                    resolve(null);
-                    return;
-                  }
-                  try {
-                    let profile;
-                    try {
-                      profile = await loadProfile(user);
-                    } catch {
-                      const cached = store.getUser();
-                      profile =
-                        cached && cached.uid === user.uid
-                          ? cached
-                          : toSession(user, {
-                              name: user.displayName || (user.email || "").split("@")[0] || "Campusly Member",
-                              email: user.email || "",
-                              college: "",
-                              role: "attendee",
-                              id: makeId(),
-                              joined: joinedLabel()
-                            });
-                    }
-                    store.setUser(profile);
-                    try {
-                      await hydrate(user.uid);
-                    } catch {
-                      // Stay signed in with cached local data
-                    }
-                    resolve(profile);
-                  } catch {
-                    store.clear();
-                    resolve(null);
-                  }
-                } else if (!user) {
+        .then(async () => {
+          let redirectCred = null;
+          try {
+            redirectCred = await auth.getRedirectResult();
+          } catch (err) {
+            try {
+              sessionStorage.setItem("campuslyGoogleError", friendly(err).message || "Google sign-in failed.");
+            } catch {
+              // ignore storage errors
+            }
+          }
+          if (redirectCred && redirectCred.user) {
+            let preferredRole = "attendee";
+            try {
+              const savedRole = sessionStorage.getItem("campuslyGoogleRole");
+              if (savedRole === "organiser" || savedRole === "attendee") preferredRole = savedRole;
+              sessionStorage.removeItem("campuslyGoogleRole");
+            } catch {
+              // ignore storage errors
+            }
+            const session = await loadProfile(redirectCred.user, {
+              name:
+                redirectCred.user.displayName ||
+                (redirectCred.user.email || "").split("@")[0] ||
+                "Campusly Member",
+              role: preferredRole
+            });
+            store.setUser(session);
+            try {
+              await hydrate(redirectCred.user.uid);
+            } catch {
+              // Stay signed in with cached local data
+            }
+            return session;
+          }
+          return new Promise((resolve) => {
+            let first = true;
+            auth.onAuthStateChanged(async (user) => {
+              if (first) {
+                first = false;
+                if (!user) {
                   store.clear();
-                  window.dispatchEvent(new Event("campusly:signed-out"));
+                  resolve(null);
+                  return;
                 }
-              });
-            })
-        )
+                try {
+                  let profile;
+                  try {
+                    profile = await loadProfile(user);
+                  } catch {
+                    const cached = store.getUser();
+                    profile =
+                      cached && cached.uid === user.uid
+                        ? cached
+                        : toSession(user, {
+                            name: user.displayName || (user.email || "").split("@")[0] || "Campusly Member",
+                            email: user.email || "",
+                            college: "",
+                            role: "attendee",
+                            id: makeId(),
+                            joined: joinedLabel()
+                          });
+                  }
+                  store.setUser(profile);
+                  try {
+                    await hydrate(user.uid);
+                  } catch {
+                    // Stay signed in with cached local data
+                  }
+                  resolve(profile);
+                } catch {
+                  store.clear();
+                  resolve(null);
+                }
+              } else if (!user) {
+                store.clear();
+                window.dispatchEvent(new Event("campusly:signed-out"));
+              }
+            });
+          });
+        })
         .catch(() => store.getUser()),
     signUp: wrap(async (input) => {
       validateSignup(input);
@@ -528,13 +603,33 @@ const remoteProvider = (() => {
         throw err;
       }
     }),
-    google: wrap(async () => {
+    google: wrap(async (options = {}) => {
+      const requestedRole = options?.role === "organiser" ? "organiser" : "attendee";
+      try {
+        sessionStorage.setItem("campuslyGoogleRole", requestedRole);
+      } catch {
+        // ignore storage errors
+      }
       const provider = new window.firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      const cred = await auth.signInWithPopup(provider);
+      let cred;
+      try {
+        cred = await auth.signInWithPopup(provider);
+      } catch (err) {
+        if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+          await auth.signInWithRedirect(provider);
+          return { redirected: true };
+        }
+        throw err;
+      }
+      try {
+        sessionStorage.removeItem("campuslyGoogleRole");
+      } catch {
+        // ignore storage errors
+      }
       const session = await loadProfile(cred.user, {
         name: cred.user.displayName || (cred.user.email || "").split("@")[0] || "Campusly Member",
-        role: "attendee"
+        role: requestedRole
       });
       store.setUser(session);
       try {
@@ -549,6 +644,7 @@ const remoteProvider = (() => {
       await auth.sendPasswordResetEmail(normEmail(email));
     }),
     signOut: wrap(async () => {
+      stopWatching();
       await auth.signOut();
       store.clear();
     }),
@@ -568,7 +664,7 @@ export const CampuslyAuth = {
   ready: () => Promise.resolve().then(() => provider.ready()),
   signUp: (input) => provider.signUp(input),
   signIn: (email, password) => provider.signIn(email, password),
-  signInWithGoogle: () => (useFirebase ? remoteProvider.google() : localProvider.google()),
+  signInWithGoogle: (options) => (useFirebase ? remoteProvider.google(options) : localProvider.google()),
   resetPassword: (email) => provider.reset(email),
   signOut: () => provider.signOut(),
   syncProfile: (profile) => Promise.resolve(provider.syncProfile(profile)).catch(() => {}),

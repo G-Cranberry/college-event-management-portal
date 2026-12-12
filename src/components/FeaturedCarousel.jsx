@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FALLBACK_EVENT_IMAGE } from "../data/defaults";
 import { useAuth } from "../context/AuthContext";
@@ -9,10 +9,16 @@ export function FeaturedCarousel() {
   const { visibleEvents, registrations, openModal } = usePortal();
   const navigate = useNavigate();
 
-  const featured = visibleEvents.slice(0, 6);
+  const featured = visibleEvents.slice(0, 12);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const rootRef = useRef(null);
   const dragStartRef = useRef(null);
   const dragDeltaRef = useRef(0);
+  const capturedRef = useRef(false);
+  const didDragRef = useRef(false);
+  const wheelLockRef = useRef(0);
 
   const count = featured.length;
   const safeIndex = count ? ((activeIndex % count) + count) % count : 0;
@@ -24,6 +30,23 @@ export function FeaturedCarousel() {
     },
     [count]
   );
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !count) return;
+    const onWheel = (e) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      if (absX <= absY || absX < 18) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLockRef.current < 320) return;
+      wheelLockRef.current = now;
+      move(e.deltaX > 0 ? 1 : -1);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [count, move]);
 
   if (!count) {
     return (
@@ -41,7 +64,8 @@ export function FeaturedCarousel() {
 
   return (
     <div
-      className="featured-carousel"
+      ref={rootRef}
+      className={`featured-carousel${isDragging ? " is-dragging" : ""}`}
       tabIndex={0}
       aria-label="Featured events carousel"
       onKeyDown={(e) => {
@@ -52,26 +76,47 @@ export function FeaturedCarousel() {
       <div
         className="featured-track"
         onPointerDown={(e) => {
-          if (e.target.closest("button")) return;
+          if (e.target.closest("button, a")) return;
           dragStartRef.current = e.clientX;
           dragDeltaRef.current = 0;
-          e.currentTarget.setPointerCapture?.(e.pointerId);
+          capturedRef.current = false;
+          didDragRef.current = false;
+          setIsDragging(true);
         }}
         onPointerMove={(e) => {
           if (dragStartRef.current === null) return;
-          dragDeltaRef.current = e.clientX - dragStartRef.current;
+          const delta = e.clientX - dragStartRef.current;
+          dragDeltaRef.current = delta;
+          if (!capturedRef.current && Math.abs(delta) > 8) {
+            capturedRef.current = true;
+            didDragRef.current = true;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }
+          if (didDragRef.current) {
+            setDragOffset(Math.max(-140, Math.min(140, delta)));
+          }
         }}
         onPointerUp={() => {
           if (dragStartRef.current === null) return;
-          if (Math.abs(dragDeltaRef.current) > 55) {
+          if (Math.abs(dragDeltaRef.current) >= 32) {
             move(dragDeltaRef.current < 0 ? 1 : -1);
           }
           dragStartRef.current = null;
           dragDeltaRef.current = 0;
+          capturedRef.current = false;
+          setDragOffset(0);
+          setIsDragging(false);
+          setTimeout(() => {
+            didDragRef.current = false;
+          }, 0);
         }}
         onPointerCancel={() => {
           dragStartRef.current = null;
           dragDeltaRef.current = 0;
+          capturedRef.current = false;
+          didDragRef.current = false;
+          setDragOffset(0);
+          setIsDragging(false);
         }}
       >
         {featured.map((event, index) => {
@@ -83,9 +128,25 @@ export function FeaturedCarousel() {
 
           const isRegistered = registrations.includes(event.id);
           const image = event.image || FALLBACK_EVENT_IMAGE;
+          const dragStyle =
+            diff === 0 && dragOffset
+              ? {
+                  transform: `translateX(calc(-50% + ${dragOffset}px)) rotate(${(dragOffset * 0.03).toFixed(2)}deg)`,
+                  transition: "none"
+                }
+              : undefined;
 
           return (
-            <article key={event.id} className={`featured-card ${posClass}`}>
+            <article
+              key={event.id}
+              className={`featured-card ${posClass}`}
+              style={dragStyle}
+              onClick={() => {
+                if (didDragRef.current) return;
+                if (posClass === "is-left") move(-1);
+                else if (posClass === "is-right") move(1);
+              }}
+            >
               <div className={`featured-cover ${event.cover || ""}`}>
                 <img
                   className="cover-img"
@@ -120,9 +181,6 @@ export function FeaturedCarousel() {
       </div>
 
       <div className="carousel-controls">
-        <button className="carousel-arrow" type="button" onClick={() => move(-1)} aria-label="Previous event">
-          ←
-        </button>
         <div className="carousel-dots">
           {featured.map((event, index) => (
             <button
@@ -134,11 +192,8 @@ export function FeaturedCarousel() {
             />
           ))}
         </div>
-        <button className="carousel-arrow" type="button" onClick={() => move(1)} aria-label="Next event">
-          →
-        </button>
       </div>
-      <p className="carousel-hint">Swipe, drag, or use the arrows to browse featured events.</p>
+      <p className="carousel-hint">Swipe left or right to slide featured events.</p>
     </div>
   );
 }

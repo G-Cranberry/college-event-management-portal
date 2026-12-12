@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { DatePickerField } from "../components/DatePickerField";
 import { FormBuilder } from "../components/FormBuilder";
 import { defaultFormFields } from "../data/defaults";
 import { usePortal } from "../context/PortalContext";
-import { startOfToday, toISODate } from "../utils/dates";
+import { startOfToday } from "../utils/dates";
 
 export function CreateEventPage() {
   const { publishEvent, showToast } = usePortal();
@@ -110,14 +111,7 @@ export function CreateEventPage() {
 
             <div className="form-field">
               <label htmlFor="newDate">Date</label>
-              <input
-                id="newDate"
-                type="date"
-                required
-                min={toISODate(startOfToday())}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+              <DatePickerField id="newDate" required minDate={startOfToday()} value={date} onChange={setDate} />
             </div>
 
             <div className="form-field">

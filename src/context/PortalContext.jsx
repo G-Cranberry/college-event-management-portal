@@ -35,13 +35,27 @@ function loadJson(key, fallback, user = null) {
   }
 }
 
+function broadcastSync(key) {
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("campusly-sync");
+      ch.postMessage({ key, ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // ignore channel errors
+  }
+}
+
 function saveJson(key, value, user = null) {
   try {
     localStorage.setItem(scopedKeyFor(key, user), JSON.stringify(value));
+    if (!USER_SCOPED_KEYS.has(key)) broadcastSync(key);
   } catch {
     if (key === "campuslyGalleryItems" && Array.isArray(value) && value.length > 6) {
       try {
         localStorage.setItem(scopedKeyFor(key, user), JSON.stringify(value.slice(0, 12)));
+        broadcastSync(key);
       } catch {
         // Ignore storage quota overflow cleanly
       }
@@ -216,11 +230,25 @@ export function PortalProvider({ children }) {
         reloadFromStorage();
       }
     };
+    let channel = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel("campusly-sync");
+        channel.onmessage = () => reloadFromStorage();
+      }
+    } catch {
+      channel = null;
+    }
     window.addEventListener("campusly:cloud", onCloud);
     window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("campusly:cloud", onCloud);
       window.removeEventListener("storage", onStorage);
+      try {
+        channel?.close();
+      } catch {
+        // ignore close errors
+      }
     };
   }, [reloadFromStorage]);
 
@@ -484,26 +512,30 @@ export function PortalProvider({ children }) {
         image: "https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=1000&q=80"
       };
 
-      const nextEvents = [newEvent, ...events];
-      saveJson("campuslyEvents", nextEvents);
-      setEvents(nextEvents);
+      setEvents((prev) => {
+        const nextEvents = [newEvent, ...prev];
+        saveJson("campuslyEvents", nextEvents);
+        return nextEvents;
+      });
       pushNotification(uid, "organiser", "Event published", `${newEvent.title} is now live for registrations.`);
       showToast("Event published successfully.");
       return true;
     },
-    [events, displayName, uid, pushNotification, showToast]
+    [displayName, uid, pushNotification, showToast]
   );
 
   const updateEventForm = useCallback(
     (eventId, formFields) => {
-      const nextEvents = events.map((ev) =>
-        ev.id === eventId ? { ...ev, formFields: sanitizeFields(formFields, ev.registrationMode || "individual") } : ev
-      );
-      saveJson("campuslyEvents", nextEvents);
-      setEvents(nextEvents);
+      setEvents((prev) => {
+        const nextEvents = prev.map((ev) =>
+          ev.id === eventId ? { ...ev, formFields: sanitizeFields(formFields, ev.registrationMode || "individual") } : ev
+        );
+        saveJson("campuslyEvents", nextEvents);
+        return nextEvents;
+      });
       showToast("Registration form updated.");
     },
-    [events, showToast]
+    [showToast]
   );
 
   const setAttendance = useCallback(
@@ -867,12 +899,14 @@ export function PortalProvider({ children }) {
 
   const addGalleryPhotos = useCallback(
     (newItems, customToast) => {
-      const next = [...newItems, ...galleryItems].slice(0, 60);
-      saveJson("campuslyGalleryItems", next);
-      setGalleryItems(next);
+      setGalleryItems((prev) => {
+        const next = [...newItems, ...prev].slice(0, 60);
+        saveJson("campuslyGalleryItems", next);
+        return next;
+      });
       showToast(customToast || "Photo added to this event album.");
     },
-    [galleryItems, showToast]
+    [showToast]
   );
 
   const postEventPoster = useCallback(
@@ -892,29 +926,35 @@ export function PortalProvider({ children }) {
         isPoster: true,
         demo: false
       };
-      const nextGallery = [posterItem, ...galleryItems].slice(0, 60);
-      saveJson("campuslyGalleryItems", nextGallery);
-      setGalleryItems(nextGallery);
+      setGalleryItems((prev) => {
+        const nextGallery = [posterItem, ...prev].slice(0, 60);
+        saveJson("campuslyGalleryItems", nextGallery);
+        return nextGallery;
+      });
 
       if (setAsCover) {
-        const nextEvents = events.map((e) => (e.id === idNum ? { ...e, image: dataUrl } : e));
-        saveJson("campuslyEvents", nextEvents);
-        setEvents(nextEvents);
+        setEvents((prev) => {
+          const nextEvents = prev.map((e) => (e.id === idNum ? { ...e, image: dataUrl } : e));
+          saveJson("campuslyEvents", nextEvents);
+          return nextEvents;
+        });
       }
 
       showToast(setAsCover ? "Event poster posted to gallery and set as event cover." : "Event poster posted to gallery.");
     },
-    [events, galleryItems, displayName, uid, showToast]
+    [events, displayName, uid, showToast]
   );
 
   const deleteGalleryPhoto = useCallback(
     (id) => {
-      const next = galleryItems.filter((g) => g.id !== id);
-      saveJson("campuslyGalleryItems", next);
-      setGalleryItems(next);
+      setGalleryItems((prev) => {
+        const next = prev.filter((g) => g.id !== id);
+        saveJson("campuslyGalleryItems", next);
+        return next;
+      });
       showToast("Photo deleted.");
     },
-    [galleryItems, showToast]
+    [showToast]
   );
 
   const value = useMemo(

@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
 export function SignUpPage() {
-  const { signUp } = useAuth();
+  const { signUp, signInWithGoogle, authMode } = useAuth();
   const { theme, toggleTheme } = usePortal();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -28,7 +28,29 @@ export function SignUpPage() {
     if (paramRole === "attendee" || paramRole === "organiser") {
       setRole(paramRole);
     }
+    try {
+      const pendingError = sessionStorage.getItem("campuslyGoogleError");
+      if (pendingError) {
+        sessionStorage.removeItem("campuslyGoogleError");
+        setMessage(pendingError);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, [searchParams]);
+
+  const handleGoogle = async () => {
+    setMessage("");
+    setBusy(true);
+    try {
+      const result = await signInWithGoogle({ role });
+      if (result && result.redirected) return;
+      navigate("/home");
+    } catch (err) {
+      setMessage(err.message || "Google sign-in failed.");
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -137,6 +159,17 @@ export function SignUpPage() {
           </div>
 
           <form className="signup-form" onSubmit={handleSubmit} noValidate>
+            {authMode === "firebase" && (
+              <div className="signup-provider-row">
+                <button type="button" className="google-btn" onClick={handleGoogle} disabled={busy}>
+                  <span className="google-mark">G</span> Continue with Google
+                </button>
+                <div className="signup-divider">
+                  <span>or sign up with email</span>
+                </div>
+              </div>
+            )}
+
             <div className="signup-grid">
               <label className="signup-field">
                 <span>Full name</span>
