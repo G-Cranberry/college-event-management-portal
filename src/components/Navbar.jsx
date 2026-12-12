@@ -63,7 +63,7 @@ function notifTarget(n) {
 }
 
 export function Navbar() {
-  const { user, displayName, role, isOrganiser, switchMode, signOut } = useAuth();
+  const { user, displayName, role, isOrganiser, profileComplete, switchMode, signOut } = useAuth();
   const {
     theme,
     toggleTheme,
@@ -403,12 +403,13 @@ export function Navbar() {
             </div>
 
             <div className="pm-links">
-              <Link to="/profile" role="menuitem" onClick={() => setProfileOpen(false)}>
+              <Link to={profileComplete ? "/profile" : "/profile?complete=1"} role="menuitem" onClick={() => setProfileOpen(false)}>
                 <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>
                 <span>My profile</span>
+                {!profileComplete && <em className="pm-incomplete-pill">Incomplete</em>}
               </Link>
               {!isOrganiser && (
                 <Link to="/certificates" role="menuitem" onClick={() => setProfileOpen(false)}>

@@ -8,7 +8,7 @@ import { buildCertificateSVG, downloadCertificateFile } from "../../utils/certif
 import { QrCode } from "../QrCode";
 
 export function EventDetailModal({ eventId }) {
-  const { user, isOrganiser } = useAuth();
+  const { user, isOrganiser, profileComplete } = useAuth();
   const { events, registrations, isOwnEvent, openModal, cancelRegistration, closeModal, showToast } = usePortal();
   const navigate = useNavigate();
 
@@ -66,6 +66,12 @@ export function EventDetailModal({ eventId }) {
                 closeModal();
                 showToast("Please sign in to register for events.");
                 navigate("/signin");
+                return;
+              }
+              if (!profileComplete) {
+                closeModal();
+                showToast("Complete your profile before registering for events.");
+                navigate("/profile?complete=1");
                 return;
               }
               if (isRegistered) {

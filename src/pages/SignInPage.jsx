@@ -5,6 +5,7 @@ import { CrestIcon } from "../components/CrestIcon";
 import { ThemeOrbButton } from "../components/ThemeOrbButton";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
+import { isProfileComplete } from "../utils/profile";
 
 export function SignInPage() {
   const { signIn, signInWithGoogle, resetPassword, authMode } = useAuth();
@@ -37,8 +38,8 @@ export function SignInPage() {
     }
     setBusy(true);
     try {
-      await signIn(email.trim(), password);
-      navigate("/");
+      const session = await signIn(email.trim(), password);
+      navigate(isProfileComplete(session) ? "/" : "/profile?complete=1");
     } catch (err) {
       setMessage({ text: err.message || "Couldn't sign you in. Try again.", type: "error" });
       setBusy(false);
@@ -51,7 +52,7 @@ export function SignInPage() {
     try {
       const result = await signInWithGoogle();
       if (result && result.redirected) return;
-      navigate("/");
+      navigate(isProfileComplete(result) ? "/" : "/profile?complete=1");
     } catch (err) {
       setMessage({ text: err.message || "Google sign-in failed.", type: "error" });
       setBusy(false);

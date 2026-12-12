@@ -30,10 +30,13 @@ function ScrollToTop() {
   return null;
 }
 
-function RequireAuth({ children, allowRole }) {
-  const { user, authReady, role } = useAuth();
+function RequireAuth({ children, allowRole, allowIncomplete = false }) {
+  const { user, authReady, role, profileComplete } = useAuth();
   if (!authReady) return null;
   if (!user) return <Navigate to="/signin" replace />;
+  if (!allowIncomplete && !profileComplete) {
+    return <Navigate to="/profile?complete=1" replace />;
+  }
   if (allowRole && role !== allowRole) {
     return <Navigate to="/" replace />;
   }
@@ -41,9 +44,9 @@ function RequireAuth({ children, allowRole }) {
 }
 
 function PublicOnly({ children }) {
-  const { user, authReady } = useAuth();
+  const { user, authReady, profileComplete } = useAuth();
   if (!authReady) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={profileComplete ? "/" : "/profile?complete=1"} replace />;
   return children;
 }
 
@@ -120,7 +123,7 @@ function AppRoutes() {
         <Route
           path="/profile"
           element={
-            <RequireAuth>
+            <RequireAuth allowIncomplete>
               <PortalShell>
                 <ProfilePage />
               </PortalShell>

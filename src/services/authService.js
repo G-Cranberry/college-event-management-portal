@@ -5,6 +5,8 @@ const useFirebase = !!(cfg && cfg.apiKey && cfg.projectId && !/YOUR_/i.test(cfg.
 const mode = useFirebase ? "firebase" : "local";
 const FIREBASE_VERSION = "10.12.5";
 
+const PROFILE_CACHE_PREFIX = "campuslyProfileCache:";
+
 const store = {
   getUser() {
     try {
@@ -13,9 +15,29 @@ const store = {
       return null;
     }
   },
+  getCachedProfile(uid) {
+    if (!uid) return null;
+    try {
+      const fromMap = JSON.parse(localStorage.getItem(PROFILE_CACHE_PREFIX + uid) || "null");
+      if (fromMap && fromMap.uid === uid) return fromMap;
+    } catch {
+      // ignore parse errors
+    }
+    const current = this.getUser();
+    return current && current.uid === uid ? current : null;
+  },
+  setCachedProfile(profile) {
+    if (!profile || !profile.uid) return;
+    try {
+      localStorage.setItem(PROFILE_CACHE_PREFIX + profile.uid, JSON.stringify(profile));
+    } catch {
+      // ignore storage quota errors
+    }
+  },
   setUser(profile) {
     localStorage.setItem("campuslyUser", JSON.stringify(profile));
     localStorage.setItem("campuslyRole", profile.role || "attendee");
+    this.setCachedProfile(profile);
   },
   clear() {
     localStorage.removeItem("campuslyUser");
@@ -128,6 +150,7 @@ const localProvider = (() => {
       store.clear();
     },
     async syncProfile(profile) {
+      store.setCachedProfile(profile);
       const email = localStorage.getItem(SESSION);
       const all = accounts();
       if (!email || !all[email]) return;
@@ -406,7 +429,35 @@ const remoteProvider = (() => {
 
   const toSession = (user, profile) => ({ ...profile, uid: user.uid, email: user.email || profile.email });
 
+  function mergeProfileData(base, remote, localBackup) {
+    const merged = { ...base, ...(remote || {}) };
+    if (!localBackup) return merged;
+    const localTs = Number(localBackup.profileUpdatedAt) || 0;
+    const remoteTs = Number(remote?.profileUpdatedAt) || 0;
+    const editableKeys = ["name", "college", "rollNo", "degree", "year", "avatar", "id", "joined"];
+    if (localTs > remoteTs) {
+      editableKeys.forEach((k) => {
+        if (k === "avatar") {
+          if (localBackup.avatar !== undefined) merged.avatar = localBackup.avatar;
+        } else if (clean(localBackup[k])) {
+          merged[k] = clean(localBackup[k]);
+        }
+      });
+      merged.profileUpdatedAt = localTs;
+    } else {
+      editableKeys.forEach((k) => {
+        if (k === "avatar") {
+          if (!merged.avatar && localBackup.avatar) merged.avatar = localBackup.avatar;
+        } else if (!clean(merged[k]) && clean(localBackup[k])) {
+          merged[k] = clean(localBackup[k]);
+        }
+      });
+    }
+    return merged;
+  }
+
   async function loadProfile(user, defaults = {}) {
+    const localBackup = store.getCachedProfile(user.uid);
     const fallbackProfile = {
       name: defaults.name || user.displayName || (user.email || "").split("@")[0] || "Campusly Member",
       email: user.email || "",
@@ -414,20 +465,32 @@ const remoteProvider = (() => {
       rollNo: clean(defaults.rollNo),
       degree: clean(defaults.degree),
       year: clean(defaults.year),
-      role: defaults.role || "attendee",
-      id: makeId(),
-      joined: joinedLabel()
+      role: defaults.role || localBackup?.role || "attendee",
+      id: localBackup?.id || makeId(),
+      joined: localBackup?.joined || joinedLabel()
     };
     try {
       const ref = db.collection("users").doc(user.uid);
       const snap = await ref.get();
-      if (snap.exists) return toSession(user, snap.data());
-      await ref.set(fallbackProfile);
-      return toSession(user, fallbackProfile);
+      if (snap.exists) {
+        const remote = snap.data();
+        const merged = mergeProfileData(fallbackProfile, remote, localBackup);
+        const needsSync =
+          (localBackup && Number(localBackup.profileUpdatedAt) > (Number(remote?.profileUpdatedAt) || 0)) ||
+          ["college", "rollNo", "degree", "year"].some((k) => !clean(remote?.[k]) && clean(merged[k]));
+        if (needsSync) {
+          const { uid: _uid, ...toSave } = merged;
+          ref.set({ ...toSave, role: remote.role || merged.role || "attendee" }, { merge: true }).catch(() => {});
+        }
+        return toSession(user, merged);
+      }
+      const merged = mergeProfileData(fallbackProfile, null, localBackup);
+      const { uid: _uid, ...toCreate } = merged;
+      await ref.set(toCreate).catch(() => {});
+      return toSession(user, merged);
     } catch {
-      const cached = store.getUser();
-      if (cached && cached.uid === user.uid) return cached;
-      return toSession(user, fallbackProfile);
+      const merged = mergeProfileData(fallbackProfile, null, localBackup);
+      return toSession(user, merged);
     }
   }
 
@@ -649,10 +712,39 @@ const remoteProvider = (() => {
       store.clear();
     }),
     syncProfile: wrap(async (profile) => {
+      store.setCachedProfile(profile);
       const user = auth.currentUser;
-      if (!user) return;
+      if (!user) {
+        await localProvider.syncProfile(profile);
+        return;
+      }
+      const ref = db.collection("users").doc(user.uid);
       const { uid: _uid, role: _role, ...rest } = profile;
-      await db.collection("users").doc(user.uid).set(rest, { merge: true });
+      const payload = {
+        ...rest,
+        name: clean(rest.name),
+        college: clean(rest.college),
+        rollNo: clean(rest.rollNo),
+        degree: clean(rest.degree),
+        year: clean(rest.year),
+        profileUpdatedAt: rest.profileUpdatedAt || Date.now()
+      };
+      const snap = await ref.get().catch(() => null);
+      if (!snap || !snap.exists) {
+        await ref.set({
+          ...payload,
+          role: profile.role === "organiser" ? "organiser" : "attendee"
+        });
+      } else {
+        const existingRole = snap.data()?.role;
+        await ref.set(
+          {
+            ...payload,
+            ...(existingRole ? { role: existingRole } : {})
+          },
+          { merge: true }
+        );
+      }
     })
   };
 })();

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CampuslyAuth } from "../services/authService";
+import { getMissingProfileFields, isProfileComplete } from "../utils/profile";
 
 const AuthContext = createContext(null);
 
@@ -158,23 +159,26 @@ export function AuthProvider({ children }) {
   );
 
   const updateProfile = useCallback(
-    (partial) => {
-      setUser((prev) => {
-        const base = prev || {};
-        const next = {
-          ...base,
-          ...partial,
-          role: base.role || "attendee",
-          id: base.id || `CLY-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-          joined: base.joined || new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" })
-        };
-        localStorage.setItem("campuslyUser", JSON.stringify(next));
-        CampuslyAuth.syncProfile(next);
-        return next;
-      });
+    async (partial) => {
+      const base = user || readCachedSession() || {};
+      const next = {
+        ...base,
+        ...partial,
+        role: base.role || "attendee",
+        id: base.id || `CLY-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
+        joined: base.joined || new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+        profileUpdatedAt: Date.now()
+      };
+      localStorage.setItem("campuslyUser", JSON.stringify(next));
+      setUser(next);
+      await CampuslyAuth.syncProfile(next);
+      return next;
     },
-    []
+    [user]
   );
+
+  const profileComplete = useMemo(() => isProfileComplete(user), [user]);
+  const missingProfileFields = useMemo(() => getMissingProfileFields(user), [user]);
 
   const value = useMemo(
     () => ({
@@ -185,6 +189,8 @@ export function AuthProvider({ children }) {
       authMode: CampuslyAuth.mode,
       role,
       isOrganiser: role === "organiser",
+      profileComplete,
+      missingProfileFields,
       splashVisible,
       triggerSplash,
       hideSplash,
@@ -202,6 +208,8 @@ export function AuthProvider({ children }) {
       displayName,
       authReady,
       role,
+      profileComplete,
+      missingProfileFields,
       splashVisible,
       triggerSplash,
       hideSplash,

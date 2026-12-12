@@ -1,11 +1,12 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 import { LEVELS, buildAchievements, levelInfo } from "../utils/achievements";
 import { yearLabel } from "../utils/dates";
 
 export function ProfilePage() {
-  const { user, displayName, isOrganiser, switchMode } = useAuth();
+  const { user, displayName, isOrganiser, profileComplete, missingProfileFields, switchMode } = useAuth();
   const {
     events,
     registrations,
@@ -20,11 +21,22 @@ export function ProfilePage() {
     openModal
   } = usePortal();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const autoOpenedRef = useRef(false);
+
+  useEffect(() => {
+    if (!profileComplete && searchParams.get("complete") === "1" && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      openModal("editProfile");
+    } else if (profileComplete && searchParams.get("complete") === "1") {
+      setSearchParams({}, { replace: true });
+    }
+  }, [profileComplete, searchParams, setSearchParams, openModal]);
 
   const profile = {
     name: user?.name || displayName || (isOrganiser ? "Campusly Organizer" : "Campusly Attendee"),
-    email: user?.email || "demo@campusly.app",
-    college: user?.college || "Campusly Demo College",
+    email: user?.email || "—",
+    college: user?.college || "—",
     rollNo: user?.rollNo || "—",
     degree: user?.degree || "—",
     year: yearLabel(user?.year),
@@ -97,6 +109,21 @@ export function ProfilePage() {
         </div>
         <p>Your Campusly identity, activity, achievements and event journey — all in one place.</p>
       </div>
+
+      {!profileComplete && (
+        <div className="soft-card profile-incomplete-banner" role="status">
+          <div>
+            <p className="eyebrow">COMPLETE YOUR PROFILE</p>
+            <h3>Finish setting up your student details first.</h3>
+            <p>
+              Missing: <strong>{missingProfileFields.join(", ")}</strong>. Add these details before registering for events, booking transport, or accessing passes.
+            </p>
+          </div>
+          <button type="button" className="btn btn-lime" onClick={() => openModal("editProfile")}>
+            Complete profile →
+          </button>
+        </div>
+      )}
 
       <div className="profile-hero-grid">
         <article className="profile-card-main profile-identity-card">

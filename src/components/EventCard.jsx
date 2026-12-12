@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
 export function EventCard({ event }) {
-  const { user, isOrganiser } = useAuth();
+  const { user, isOrganiser, profileComplete } = useAuth();
   const { registrations, isOwnEvent, openModal, cancelRegistration, showToast } = usePortal();
   const navigate = useNavigate();
 
@@ -112,6 +112,11 @@ export function EventCard({ event }) {
                   if (!user) {
                     showToast("Please sign in to register for events.");
                     navigate("/signin");
+                    return;
+                  }
+                  if (!profileComplete) {
+                    showToast("Complete your profile before registering for events.");
+                    navigate("/profile?complete=1");
                     return;
                   }
                   if (isRegistered) cancelRegistration(event.id);

@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
 
 export function TransportPage() {
-  const { user, uid, isOrganiser } = useAuth();
+  const { user, uid, isOrganiser, profileComplete } = useAuth();
   const {
     events,
     registrations,
@@ -25,6 +25,11 @@ export function TransportPage() {
     if (!user) {
       showToast("Please sign in to arrange transport.");
       navigate("/signin");
+      return;
+    }
+    if (!profileComplete) {
+      showToast("Complete your profile before arranging transport.");
+      navigate("/profile?complete=1");
       return;
     }
     action();

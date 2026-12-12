@@ -5,6 +5,7 @@ import { CrestIcon } from "../components/CrestIcon";
 import { ThemeOrbButton } from "../components/ThemeOrbButton";
 import { useAuth } from "../context/AuthContext";
 import { usePortal } from "../context/PortalContext";
+import { isProfileComplete } from "../utils/profile";
 
 export function SignUpPage() {
   const { signUp, signInWithGoogle, authMode } = useAuth();
@@ -46,7 +47,7 @@ export function SignUpPage() {
     try {
       const result = await signInWithGoogle({ role });
       if (result && result.redirected) return;
-      navigate("/");
+      navigate(isProfileComplete(result) ? "/" : "/profile?complete=1");
     } catch (err) {
       setMessage(err.message || "Google sign-in failed.");
       setBusy(false);

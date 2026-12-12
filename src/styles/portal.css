@@ -5114,6 +5114,37 @@ body.dark-mode .status {
   padding: 32px;
   position: relative;
 }
+.profile-incomplete-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  margin-bottom: 22px;
+  border-color: var(--gold);
+  background: rgba(238, 186, 48, 0.12);
+}
+.profile-incomplete-banner h3 {
+  margin: 4px 0 6px;
+}
+.profile-incomplete-banner p {
+  margin: 0;
+  color: var(--muted);
+}
+.pm-incomplete-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  background: rgba(238, 186, 48, 0.22);
+  color: var(--gold-deep);
+}
+body.dark-mode .pm-incomplete-pill {
+  color: var(--gold);
+}
 .profile-identity-top {
   display: flex;
   align-items: center;
