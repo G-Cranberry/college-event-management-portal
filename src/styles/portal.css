@@ -39,10 +39,10 @@
 
   --v2-accent: #5b1a28;
   --v2-accent-2: #c99a4a;
-  --v2-org: #1d573a;
-  --v2-org-soft: rgba(29, 87, 58, 0.13);
-  --v2-org-ink: #174930;
-  --v2-org-grad: linear-gradient(135deg, #2b7a53, #16442d);
+  --v2-org: #6b1929;
+  --v2-org-soft: rgba(107, 25, 41, 0.13);
+  --v2-org-ink: #5b1523;
+  --v2-org-grad: linear-gradient(135deg, #8b2336, #4b1523);
   --v2-card: rgba(250, 244, 230, 0.92);
   --v2-border: rgba(118, 76, 40, 0.18);
   --v2-border-strong: rgba(118, 76, 40, 0.28);
@@ -91,10 +91,10 @@ body.dark-mode {
 
   --v2-accent: #e5c37a;
   --v2-accent-2: #f0cf82;
-  --v2-org: #45c896;
-  --v2-org-soft: rgba(69, 200, 150, 0.14);
-  --v2-org-ink: #89ebc2;
-  --v2-org-grad: linear-gradient(135deg, #52dba5, #1b875e);
+  --v2-org: #c4455b;
+  --v2-org-soft: rgba(168, 48, 70, 0.22);
+  --v2-org-ink: #e88394;
+  --v2-org-grad: linear-gradient(135deg, #a9283c, #59101c);
   --v2-card: rgba(19, 19, 34, 0.86);
   --v2-border: rgba(164, 154, 204, 0.14);
   --v2-border-strong: rgba(216, 179, 106, 0.26);
@@ -607,10 +607,10 @@ body.role-organiser .gallery-album-heading > p {
   transform: translateY(-2px);
 }
 body.role-organiser:not(.dark-mode) .btn-lime {
-  background: linear-gradient(180deg, #215b3e 0%, #16402b 100%);
-  color: #f0f8f3;
-  border-color: rgba(190, 235, 208, 0.36);
-  box-shadow: 0 10px 24px rgba(20, 56, 38, 0.24), inset 0 1px 0 rgba(220, 255, 235, 0.18);
+  background: linear-gradient(180deg, #7c2233 0%, #4d131f 100%);
+  color: #faf0dc;
+  border-color: rgba(232, 198, 134, 0.42);
+  box-shadow: 0 10px 24px rgba(72, 16, 28, 0.28), inset 0 1px 0 rgba(255, 232, 200, 0.22);
 }
 body.dark-mode .btn-lime {
   background: linear-gradient(180deg, #e5c37a 0%, #c1923f 100%);
@@ -623,9 +623,13 @@ body.dark-mode .btn-lime:hover {
   background: linear-gradient(180deg, #edd08c 0%, #cb9d4b 100%);
 }
 body.role-organiser.dark-mode .btn-lime {
-  background: linear-gradient(180deg, #43ca96 0%, #1c855e 100%);
-  color: #061c12;
-  border-color: rgba(162, 245, 210, 0.65);
+  background: linear-gradient(180deg, #8c2437 0%, #521320 100%);
+  color: #fae8c8;
+  border-color: rgba(231, 194, 108, 0.48);
+  box-shadow: 0 10px 26px rgba(96, 18, 32, 0.42), inset 0 1px 0 rgba(255, 224, 182, 0.22);
+}
+body.role-organiser.dark-mode .btn-lime:hover {
+  background: linear-gradient(180deg, #9e2b40 0%, #611827 100%);
 }
 
 .btn-dark {
@@ -1409,8 +1413,8 @@ body.dark-mode .navbar {
   color: #faf0dc;
 }
 body.role-organiser:not(.dark-mode) .main-nav a.active {
-  background: #1d573a;
-  color: #f0f8f3;
+  background: #6b1929;
+  color: #faf0dc;
 }
 body.dark-mode .main-nav a.active {
   background: rgba(216, 179, 106, 0.18);
