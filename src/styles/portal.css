@@ -3386,15 +3386,15 @@ body.dark-mode .hp-book-stage {
 }
 .hp-book-closed-wrap.is-opening .hp-leaf-1 {
   opacity: 1;
-  animation: hpFlipLeaf 0.55s 0.18s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
+  animation: hpFlipLeaf 0.22s 0.02s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
 }
 .hp-book-closed-wrap.is-opening .hp-leaf-2 {
   opacity: 1;
-  animation: hpFlipLeaf 0.55s 0.34s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
+  animation: hpFlipLeaf 0.22s 0.06s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
 }
 .hp-book-closed-wrap.is-opening .hp-leaf-3 {
   opacity: 1;
-  animation: hpFlipLeaf 0.55s 0.5s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
+  animation: hpFlipLeaf 0.22s 0.1s cubic-bezier(0.32, 0.08, 0.22, 1) forwards;
 }
 @keyframes hpFlipLeaf {
   0% { transform: rotateY(0deg); }
@@ -3425,7 +3425,7 @@ body.dark-mode .hp-book-stage {
     0 18px 38px rgba(10, 5, 2, 0.52);
   transform-origin: left center;
   transform: translateZ(2px);
-  transition: transform 0.55s cubic-bezier(0.32, 0.08, 0.22, 1);
+  transition: transform 0.24s cubic-bezier(0.32, 0.08, 0.22, 1);
   cursor: pointer;
 }
 .hp-phoenix-art {
@@ -3727,12 +3727,12 @@ body.dark-mode .hp-seal-btn {
 .hp-turning-leaf.is-next {
   right: 0;
   transform-origin: left center;
-  animation: hpLeafTurnNext 0.36s cubic-bezier(0.36, 0.07, 0.25, 1) forwards;
+  animation: hpLeafTurnNext 0.24s cubic-bezier(0.36, 0.07, 0.25, 1) forwards;
 }
 .hp-turning-leaf.is-prev {
   left: 0;
   transform-origin: right center;
-  animation: hpLeafTurnPrev 0.36s cubic-bezier(0.36, 0.07, 0.25, 1) forwards;
+  animation: hpLeafTurnPrev 0.24s cubic-bezier(0.36, 0.07, 0.25, 1) forwards;
 }
 @keyframes hpLeafTurnNext {
   0% { transform: rotateY(0deg); opacity: 0.92; }

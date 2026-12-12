@@ -134,13 +134,18 @@ export function WalletPage() {
     };
   }, []);
 
-  const openBooklet = useCallback(() => {
+  const openBooklet = useCallback((immediate = false) => {
     if (bookPhase !== "closed") return;
+    if (immediate) {
+      clearTimeout(openTimerRef.current);
+      setBookPhase("open");
+      return;
+    }
     setBookPhase("flipping");
     clearTimeout(openTimerRef.current);
     openTimerRef.current = setTimeout(() => {
       setBookPhase("open");
-    }, 950);
+    }, 240);
   }, [bookPhase]);
 
   const closeBooklet = () => {
@@ -162,7 +167,7 @@ export function WalletPage() {
       turnTimerRef.current = setTimeout(() => {
         setActiveIdx(wrapped);
         setPageTurn("");
-      }, 360);
+      }, 240);
     },
     [bookPhase, count, safeIdx]
   );
@@ -279,7 +284,7 @@ export function WalletPage() {
         role="region"
         aria-label="Enchanted Hogwarts Passbook"
         onClick={() => {
-          if (bookPhase === "closed") {
+          if (bookPhase === "closed" && !didDragRef.current) {
             openBooklet();
           }
         }}
@@ -300,15 +305,21 @@ export function WalletPage() {
           }
         }}
         onPointerDown={(e) => {
-          if (e.target.closest("button, a")) return;
+          if (bookPhase === "open" && e.target.closest("button, a")) return;
           dragStartRef.current = e.clientX;
           didDragRef.current = false;
         }}
         onPointerMove={(e) => {
-          if (dragStartRef.current === null || bookPhase !== "open") return;
+          if (dragStartRef.current === null) return;
           const delta = e.clientX - dragStartRef.current;
           if (Math.abs(delta) > 8) didDragRef.current = true;
-          if (didDragRef.current) {
+          if (bookPhase === "closed") {
+            if (didDragRef.current && delta < 0) {
+              setDragOffset(Math.max(-140, delta));
+            }
+            return;
+          }
+          if (bookPhase === "open" && didDragRef.current) {
             setDragOffset(Math.max(-90, Math.min(90, delta)));
           }
         }}
@@ -317,7 +328,9 @@ export function WalletPage() {
           const delta = e.clientX - dragStartRef.current;
           dragStartRef.current = null;
           setDragOffset(0);
-          if (bookPhase === "open" && Math.abs(delta) >= 32 && count > 1) {
+          if (bookPhase === "closed" && delta <= -24) {
+            openBooklet(true);
+          } else if (bookPhase === "open" && Math.abs(delta) >= 32 && count > 1) {
             turnToPage(safeIdx + (delta < 0 ? 1 : -1));
           }
           setTimeout(() => {
@@ -387,8 +400,17 @@ export function WalletPage() {
               <button
                 type="button"
                 className="hp-front-cover hp-grimoire-cover"
+                style={
+                  bookPhase === "closed" && dragOffset < 0
+                    ? {
+                        transform: `translateZ(2px) rotateY(${Math.max(-130, dragOffset * 0.95).toFixed(1)}deg)`,
+                        transition: "none"
+                      }
+                    : undefined
+                }
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (didDragRef.current) return;
                   openBooklet();
                 }}
                 aria-label="Open Hogwarts Passbook"
