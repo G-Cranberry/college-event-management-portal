@@ -3569,7 +3569,7 @@ body.dark-mode .hp-real-open-book {
   position: relative;
   min-width: 0;
   min-height: 0;
-  padding: 8px 10px;
+  padding: 6px 8px;
   background: transparent;
   color: var(--hp-ink, #2d1a0e);
 }
@@ -3577,12 +3577,11 @@ body.dark-mode .hp-real-open-book {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 6px;
+  padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--hp-gold, #9e6e24) 44%, transparent);
   border-radius: 6px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
 /* First-page Marauder's Oath & Index Spread */
@@ -3590,14 +3589,14 @@ body.dark-mode .hp-real-open-book {
   align-items: center;
   text-align: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
 }
 .hp-oath-crest {
   margin-top: auto;
 }
 .hp-oath-eyebrow {
   font-family: var(--f-title);
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.2em;
   color: #6f371b;
@@ -3605,39 +3604,39 @@ body.dark-mode .hp-real-open-book {
 .hp-oath-quote {
   font-family: var(--f-story);
   font-style: italic;
-  font-size: clamp(20px, 2.2vw, 28px);
-  line-height: 1.25;
+  font-size: clamp(16px, 1.8vw, 22px);
+  line-height: 1.22;
   color: #2d1a0e;
-  max-width: 310px;
+  max-width: 300px;
 }
 .hp-oath-sub {
   font-family: var(--f-story);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.38;
   color: #6b472c;
-  max-width: 320px;
+  max-width: 310px;
 }
 .hp-oath-ledger {
   width: 100%;
   text-align: left;
-  margin-top: 6px;
-  padding-top: 10px;
+  margin-top: 4px;
+  padding-top: 7px;
   border-top: 1px dashed rgba(158, 110, 36, 0.45);
 }
 .hp-index-list {
   display: grid;
-  gap: 7px;
-  margin: 4px 0;
-  overflow-y: auto;
+  gap: 5px;
+  margin: 2px 0;
+  overflow: hidden;
 }
 .hp-index-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
   border: 1px solid rgba(158, 110, 36, 0.32);
   background: rgba(255, 250, 238, 0.35);
   color: #2d1a0e;
@@ -3653,21 +3652,34 @@ body.dark-mode .hp-real-open-book {
 }
 .hp-index-num {
   font-family: var(--f-title);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #6f371b;
+}
+.hp-index-info {
+  min-width: 0;
 }
 .hp-index-info strong,
 .hp-index-info small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hp-index-info strong {
-  font-size: 13px;
-  line-height: 1.2;
+  font-size: 12px;
+  line-height: 1.18;
 }
 .hp-index-info small {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #6b472c;
+}
+.hp-index-more {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6f371b;
+  padding-top: 2px;
 }
 .hp-index-tag {
   padding: 3px 8px;
@@ -3728,7 +3740,7 @@ body.dark-mode .hp-real-open-book {
 }
 .hp-poster-art-frame {
   position: relative;
-  height: 104px;
+  height: 76px;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--hp-gold, #9e6e24) 58%, transparent);
@@ -3741,13 +3753,13 @@ body.dark-mode .hp-real-open-book {
 }
 .hp-art-badge {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 4px 10px;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: rgba(14, 10, 18, 0.74);
   color: #f8e4ad;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3755,17 +3767,17 @@ body.dark-mode .hp-real-open-book {
 .hp-crest-medallion {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   align-self: flex-start;
-  padding: 8px 14px 8px 10px;
-  border-radius: 14px;
+  padding: 5px 11px 5px 8px;
+  border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--hp-gold, #b88428) 60%, transparent);
   background: color-mix(in srgb, var(--hp-gold, #b88428) 12%, transparent);
 }
 .hp-crest-medallion small {
   display: block;
   font-family: var(--f-title);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3775,26 +3787,30 @@ body.dark-mode .hp-real-open-book {
   display: block;
   font-family: var(--f-story);
   font-style: italic;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-event-title {
   font-family: var(--f-display);
-  font-size: clamp(17px, 1.8vw, 22px);
+  font-size: clamp(15px, 1.5vw, 19px);
   line-height: 1.1;
   color: var(--hp-ink, #2d1a0e);
 }
 .hp-event-copy {
   font-family: var(--f-story);
-  font-size: 13.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.32;
   color: var(--hp-sub, #6b472c);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .hp-chronicle-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 9px 11px;
+  gap: 5px 8px;
+  padding: 6px 9px;
   border-radius: 8px;
   border: 1px dashed color-mix(in srgb, var(--hp-gold, #9e6e24) 55%, transparent);
 }
@@ -3803,20 +3819,24 @@ body.dark-mode .hp-real-open-book {
 }
 .hp-chronicle-grid span {
   display: block;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-chronicle-grid strong {
-  font-size: 13.5px;
+  font-size: 12px;
   color: var(--hp-ink, #2c1712);
 }
 .hp-pass-actions {
   margin-top: auto;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+.hp-pass-actions .btn {
+  padding: 7px 13px;
+  font-size: 12px;
 }
 .hp-pass-actions .btn-outline {
   color: var(--hp-ink, #2c1712);
@@ -3826,7 +3846,7 @@ body.dark-mode .hp-real-open-book {
 .hp-solemn-note {
   font-family: var(--f-story);
   font-style: italic;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-ticket-banner {
@@ -3834,43 +3854,43 @@ body.dark-mode .hp-real-open-book {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 10px;
+  padding-bottom: 6px;
   border-bottom: 1.5px solid color-mix(in srgb, var(--hp-gold, #b88428) 55%, transparent);
 }
 .hp-ticket-banner span {
   font-family: var(--f-title);
-  font-size: 10.5px;
+  font-size: 9.5px;
   letter-spacing: 0.14em;
   color: var(--hp-accent, #741b29);
   font-weight: 700;
 }
 .hp-ticket-banner b {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-qr-altar {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 5px;
+  padding: 2px 0;
 }
 .hp-qr-card {
-  padding: 8px;
-  border-radius: 10px;
+  padding: 6px;
+  border-radius: 9px;
   background: #ffffff;
   border: 1.5px solid color-mix(in srgb, var(--hp-gold, #9e6e24) 65%, transparent);
-  box-shadow: 0 6px 14px rgba(15, 10, 8, 0.14);
+  box-shadow: 0 5px 12px rgba(15, 10, 8, 0.14);
 }
 .hp-qr-card svg,
 .hp-qr-card canvas {
   display: block;
-  width: 108px;
-  height: 108px;
+  width: 86px;
+  height: 86px;
 }
 .hp-qr-altar small {
   font-family: var(--f-story);
   font-style: italic;
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-perforation {
@@ -3880,8 +3900,8 @@ body.dark-mode .hp-real-open-book {
   gap: 8px;
 }
 .hp-perforation i {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--hp-accent, #741b29) 42%, transparent);
 }
@@ -3889,25 +3909,28 @@ body.dark-mode .hp-real-open-book {
   border-top: 1.5px dashed color-mix(in srgb, var(--hp-gold, #b88428) 65%, transparent);
 }
 .hp-perforation b {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--hp-gold, #b88428);
 }
 .hp-holder-ledger {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 14px;
+  gap: 6px 10px;
 }
 .hp-holder-ledger dt {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--hp-sub, #6c4f3d);
 }
 .hp-holder-ledger dd {
-  margin-top: 2px;
-  font-size: 13.5px;
+  margin-top: 1px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--hp-ink, #2c1712);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hp-holder-ledger code {
   font-size: 12px;

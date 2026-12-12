@@ -369,7 +369,7 @@ export function WalletPage() {
                   <article className="hp-page hp-page-left hp-oath-page">
                     <div className="hp-page-frame hp-oath-frame">
                       <div className="hp-oath-crest">
-                        <CrestIcon size={46} />
+                        <CrestIcon size={36} />
                       </div>
                       <p className="hp-oath-eyebrow">THE MARAUDER&apos;S ARCHIVE</p>
                       <h2 className="hp-oath-quote">
@@ -422,7 +422,7 @@ export function WalletPage() {
                       {count > 0 ? (
                         <>
                           <div className="hp-index-list">
-                            {sortedPasses.map((entry, idx) => (
+                            {sortedPasses.slice(0, 5).map((entry, idx) => (
                               <button
                                 key={entry.event.id}
                                 type="button"
@@ -441,6 +441,11 @@ export function WalletPage() {
                                 </span>
                               </button>
                             ))}
+                            {sortedPasses.length > 5 && (
+                              <div className="hp-index-more">
+                                +{sortedPasses.length - 5} more {sortedPasses.length - 5 === 1 ? "pass" : "passes"} ahead →
+                              </div>
+                            )}
                           </div>
                           <div className="hp-pass-actions">
                             <button type="button" className="btn btn-dark" onClick={() => turnToSpread(1)}>
