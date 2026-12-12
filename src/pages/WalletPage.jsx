@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import passbookClosedImg from "../assets/passbook-closed.jpg";
+import passbookOpenImg from "../assets/passbook-open.jpg";
 import { CrestIcon } from "../components/CrestIcon";
-import { AntiqueLeatherCoverArt } from "../components/GrimoireCoverArt";
 import { QrCode } from "../components/QrCode";
 import { POSTER_THEMES } from "../utils/certificates";
 import { parseEventDate, startOfToday } from "../utils/dates";
@@ -48,12 +49,10 @@ function resolveOrganizerPassTheme(event, galleryItems) {
       badge: `${event.category} · Enchanted Pass`,
       tagline: event.description || "",
       vars: {
-        "--hp-bg1": "#f4e5c4",
-        "--hp-bg2": "#dfc492",
         "--hp-ink": "#2d1a0e",
         "--hp-sub": "#6b472c",
         "--hp-accent": "#6f371b",
-        "--hp-gold": "#b6802a"
+        "--hp-gold": "#9e6e24"
       }
     };
   }
@@ -66,12 +65,10 @@ function resolveOrganizerPassTheme(event, galleryItems) {
     badge: style?.badge || `${event.category} · Official Poster`,
     tagline: style?.tagline || event.description || "",
     vars: {
-      "--hp-bg1": preset.bg1,
-      "--hp-bg2": preset.bg2,
-      "--hp-ink": preset.ink,
-      "--hp-sub": preset.sub,
-      "--hp-accent": preset.accent,
-      "--hp-gold": preset.gold
+      "--hp-ink": "#2d1a0e",
+      "--hp-sub": "#6b472c",
+      "--hp-accent": preset.accent || "#6f371b",
+      "--hp-gold": preset.gold || "#9e6e24"
     }
   };
 }
@@ -191,8 +188,8 @@ export function WalletPage() {
           </h1>
         </div>
         <p>
-          Untie your vintage Phoenix-embossed grimoire to flip through parchment passes — sorted with your nearest
-          upcoming events first and finished events archived at the back.
+          Open your antique leather passbook to browse your event entries — nearest upcoming events appear first, and
+          completed events are archived at the end.
         </p>
       </div>
 
@@ -250,7 +247,7 @@ export function WalletPage() {
         className={`hp-book-stage phase-${bookPhase}`}
         tabIndex={0}
         role="region"
-        aria-label="Enchanted Hogwarts Passbook"
+        aria-label="Antique Leather Passbook"
         onClick={() => {
           if (bookPhase === "closed" && !didDragRef.current) {
             openBooklet();
@@ -301,40 +298,46 @@ export function WalletPage() {
         }}
       >
         {bookPhase === "closed" && (
-          <div className="hp-book-closed-wrap">
-            <div className="hp-book-3d">
-              <div className="hp-book-back-board" aria-hidden="true" />
-              <div className="hp-book-foreedge" aria-hidden="true" />
-              <div className="hp-book-bottom-edge" aria-hidden="true" />
-              <div className="hp-book-pages-block" aria-hidden="true" />
-              <div className="hp-book-spine" aria-hidden="true" />
+          <div className="hp-real-closed-wrap">
+            <button
+              type="button"
+              className="hp-real-closed-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (didDragRef.current) return;
+                openBooklet();
+              }}
+              aria-label="Open Passbook"
+            >
+              <img
+                src={passbookClosedImg}
+                alt="Antique brown leather passbook resting on a mahogany desk"
+                className="hp-real-closed-img"
+              />
+            </button>
 
+            <div className="hp-desk-nameplate">
+              <div>
+                <strong>
+                  {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
+                </strong>
+                <span>
+                  {nextUpcomingEntry
+                    ? `Next upcoming: ${nextUpcomingEntry.event.title} · ${nextUpcomingEntry.event.date}`
+                    : count > 0
+                      ? "All saved passes are archived in this folio"
+                      : "Register for an event to record your first pass"}
+                </span>
+              </div>
               <button
                 type="button"
-                className="hp-front-cover hp-antique-cover"
+                className="hp-seal-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (didDragRef.current) return;
                   openBooklet();
                 }}
-                aria-label="Open Passbook"
               >
-                <AntiqueLeatherCoverArt />
-
-                <div className="hp-antique-center">
-                  <span className="hp-antique-kicker">HOGWARTS REGISTRY</span>
-                  <strong className="hp-antique-title">PASSBOOK</strong>
-                  <span className="hp-antique-holder">
-                    {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
-                  </span>
-                  {nextUpcomingEntry && (
-                    <span className="hp-antique-next">
-                      Next: {nextUpcomingEntry.event.title} · {nextUpcomingEntry.event.date}
-                    </span>
-                  )}
-                </div>
-
-                <span className="hp-antique-open-hint">Open passbook</span>
+                Open passbook →
               </button>
             </div>
           </div>
@@ -356,15 +359,15 @@ export function WalletPage() {
             </div>
 
             {count > 0 && selectedEvent && selectedDesign ? (
-              <div className={`hp-open-board ${selectedIsOver ? "is-over-pass" : ""}`} style={selectedDesign.vars}>
-                <div className="hp-page-stack hp-page-stack-left" aria-hidden="true" />
-                <div className="hp-page-stack hp-page-stack-right" aria-hidden="true" />
+              <div className={`hp-real-open-book ${selectedIsOver ? "is-over-pass" : ""}`} style={selectedDesign.vars}>
+                <img
+                  src={passbookOpenImg}
+                  alt=""
+                  aria-hidden="true"
+                  className="hp-real-open-bg"
+                />
 
-                <div
-                  className={`hp-spread ${selectedDesign.isOrganizerCustom ? "is-organizer-ui" : "is-hp-default"}`}
-                >
-                  <div className="hp-spine-crease" aria-hidden="true" />
-
+                <div className="hp-real-pages-grid">
                   <article
                     className="hp-page hp-page-left"
                     onClick={(e) => {
@@ -391,7 +394,7 @@ export function WalletPage() {
                         </div>
                       ) : (
                         <div className="hp-crest-medallion" aria-hidden="true">
-                          <CrestIcon size={30} />
+                          <CrestIcon size={28} />
                           <div>
                             <small>{selectedEvent.category}</small>
                             <span>{selectedIsOver ? "Archived Chronicle" : "Hogwarts Official Scroll"}</span>
@@ -435,7 +438,7 @@ export function WalletPage() {
                       <div className="hp-folio-footer">
                         <span className="hp-folio-num">Folio · p. {pad(safeIdx * 2 + 1)}</span>
                         <span className="hp-solemn-note">
-                          {selectedIsOver ? "Event concluded · Kept in archive" : "Sorted by nearest upcoming date"}
+                          {selectedIsOver ? "Event concluded · Archived" : "Sorted by nearest upcoming date"}
                         </span>
                       </div>
                     </div>
@@ -461,7 +464,7 @@ export function WalletPage() {
                         <small>
                           {selectedIsOver
                             ? "Archived entry record · Event date has passed"
-                            : "Present to Gatekeeper · Lumos ready"}
+                            : "Present to Gatekeeper at entry"}
                         </small>
                       </div>
 
@@ -510,25 +513,21 @@ export function WalletPage() {
                 </div>
               </div>
             ) : (
-              <div className="hp-open-board">
-                <span className="hp-board-corner tl" aria-hidden="true" />
-                <span className="hp-board-corner tr" aria-hidden="true" />
-                <span className="hp-board-corner bl" aria-hidden="true" />
-                <span className="hp-board-corner br" aria-hidden="true" />
-                <div className="hp-open-ribbon" aria-hidden="true" />
-                <div className="hp-page-stack hp-page-stack-left" aria-hidden="true" />
-                <div className="hp-page-stack hp-page-stack-right" aria-hidden="true" />
-
-                <div className="hp-spread hp-spread-empty">
-                  <div className="hp-spine-crease" aria-hidden="true" />
+              <div className="hp-real-open-book">
+                <img
+                  src={passbookOpenImg}
+                  alt=""
+                  aria-hidden="true"
+                  className="hp-real-open-bg"
+                />
+                <div className="hp-real-pages-grid">
                   <article className="hp-page hp-page-left hp-empty-folio">
                     <div className="hp-page-frame hp-empty-frame">
-                      <CrestIcon size={54} />
+                      <CrestIcon size={46} />
                       <p className="eyebrow">MARAUDER&apos;S ARCHIVE</p>
                       <h2 className="hp-event-title">Blank parchment awaits.</h2>
                       <p className="hp-event-copy">
-                        “I solemnly swear that I am up to no good.” Register for any campus event and your enchanted
-                        entry pass will appear in order of upcoming dates.
+                        Register for any campus event and your pass will appear here in order of upcoming dates.
                       </p>
                       <div className="hp-folio-footer">
                         <span className="hp-folio-num">Folio · p. 01</span>
@@ -538,14 +537,10 @@ export function WalletPage() {
                   </article>
                   <article className="hp-page hp-page-right hp-empty-folio">
                     <div className="hp-page-frame hp-empty-frame">
-                      <span className="hp-wax-emblem hp-empty-wax" aria-hidden="true">
-                        9¾
-                      </span>
                       <p className="eyebrow">NO ACTIVE PASSES YET</p>
                       <h3>Summon your first pass.</h3>
                       <p className="hp-event-copy">
-                        Explore upcoming technical, cultural, sports, and music gatherings to claim your Hogwarts-sealed
-                        QR ticket.
+                        Explore upcoming technical, cultural, sports, and music gatherings to claim your entry pass.
                       </p>
                       <button type="button" className="btn btn-dark" onClick={() => navigate("/events")}>
                         Explore events ↗
