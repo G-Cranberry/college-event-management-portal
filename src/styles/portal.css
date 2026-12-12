@@ -3180,28 +3180,30 @@ body.dark-mode .wl-stat-ico {
   margin-bottom: 52px;
 }
 
-/* Harry Potter Interactive Spellbook Wallet */
+/* Harry Potter Interactive 3D Brown Spellbook Wallet */
 .hp-book-stage {
   position: relative;
   overflow: hidden;
   margin-bottom: 52px;
-  padding: 40px 26px 34px;
+  padding: 40px 26px 36px;
   border-radius: 30px;
-  border: 1px solid var(--v2-border-strong);
+  border: 1px solid rgba(138, 91, 44, 0.36);
   background:
-    radial-gradient(circle at 50% 24%, rgba(212, 166, 82, 0.2), transparent 62%),
-    radial-gradient(circle at 18% 82%, rgba(116, 27, 41, 0.08), transparent 45%),
-    linear-gradient(160deg, rgba(247, 236, 212, 0.82), rgba(226, 203, 160, 0.62));
+    radial-gradient(circle at 50% 22%, rgba(214, 158, 76, 0.24), transparent 60%),
+    radial-gradient(circle at 18% 82%, rgba(114, 65, 28, 0.14), transparent 48%),
+    linear-gradient(160deg, rgba(242, 224, 190, 0.9), rgba(213, 182, 134, 0.72));
   box-shadow: var(--v2-shadow-lg);
   user-select: none;
   touch-action: pan-y;
   outline: none;
 }
 body.dark-mode .hp-book-stage {
+  border-color: rgba(196, 146, 78, 0.28);
   background:
-    radial-gradient(circle at 50% 22%, rgba(216, 179, 106, 0.18), transparent 62%),
-    radial-gradient(circle at 82% 85%, rgba(116, 27, 41, 0.22), transparent 48%),
-    linear-gradient(160deg, rgba(25, 19, 44, 0.92), rgba(10, 8, 20, 0.94));
+    radial-gradient(circle at 50% 22%, rgba(214, 158, 76, 0.18), transparent 58%),
+    radial-gradient(circle at 82% 85%, rgba(122, 68, 30, 0.24), transparent 50%),
+    repeating-linear-gradient(90deg, rgba(255, 220, 170, 0.015) 0px, rgba(255, 220, 170, 0.015) 3px, transparent 3px, transparent 14px),
+    linear-gradient(160deg, #2a180d 0%, #1a0f08 55%, #110904 100%);
 }
 .hp-book-stage.phase-closed {
   cursor: pointer;
@@ -3217,7 +3219,7 @@ body.dark-mode .hp-book-stage {
   height: 5px;
   border-radius: 50%;
   background: radial-gradient(circle, #ffeaa8, rgba(232, 184, 75, 0));
-  box-shadow: 0 0 10px rgba(240, 194, 75, 0.75);
+  box-shadow: 0 0 12px rgba(240, 194, 75, 0.8);
   animation: hpSparkleFloat 5.5s ease-in-out infinite;
 }
 .hp-stage-sparkles span:nth-child(1) { top: 14%; left: 10%; animation-delay: 0s; }
@@ -3230,81 +3232,107 @@ body.dark-mode .hp-book-stage {
   50% { opacity: 0.95; transform: translateY(-10px) scale(1.25); }
 }
 
-/* Closed 3D Leather-Bound Book */
+/* Closed 3D Brown Leather-Bound Spellbook */
 .hp-book-closed-wrap {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 455px;
-  padding: 18px 0 32px;
-  perspective: 1800px;
+  min-height: 465px;
+  padding: 18px 0 34px;
+  perspective: 1700px;
 }
 .hp-book-3d {
   position: relative;
   width: min(334px, 84vw);
   height: 432px;
   transform-style: preserve-3d;
-  transform: rotateX(4deg) rotateY(-12deg);
-  transition: transform 0.6s var(--v2-ease);
+  transform: rotateX(6deg) rotateY(-15deg);
+  transition: transform 0.22s ease-out;
 }
-.hp-book-closed-wrap:hover .hp-book-3d {
-  transform: translateY(-8px) rotateX(6deg) rotateY(-16deg);
+.hp-book-closed-wrap.is-opening .hp-book-3d {
+  transform: translateY(-6px) rotateX(8deg) rotateY(-8deg);
+  transition: transform 0.55s var(--v2-ease);
 }
 .hp-book-back-board {
   position: absolute;
-  inset: 6px -14px -10px 10px;
+  inset: 2px -6px -4px 4px;
   border-radius: 10px 18px 18px 10px;
-  background: linear-gradient(155deg, #2d0c15, #140409);
-  border: 1.5px solid #9c7432;
-  transform: translateZ(-26px);
-  box-shadow: 0 30px 55px rgba(6, 3, 8, 0.58);
+  background: linear-gradient(155deg, #3c2110, #1c0e06);
+  border: 1.5px solid #9e7130;
+  transform: translateZ(-36px);
+  box-shadow: 18px 34px 56px rgba(10, 5, 2, 0.65);
+}
+/* True 3D right fore-edge paper wall */
+.hp-book-foreedge {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: 0;
+  width: 36px;
+  transform-origin: right center;
+  transform: rotateY(90deg) translateZ(2px);
+  background:
+    linear-gradient(180deg, rgba(84, 52, 22, 0.25), transparent 14%, transparent 86%, rgba(84, 52, 22, 0.3)),
+    repeating-linear-gradient(90deg, #f3e2be 0px, #f3e2be 2px, #cfb37e 3px);
+  border-top: 1px solid #caa96c;
+  border-bottom: 1px solid #b59152;
+  box-shadow: inset 0 0 12px rgba(72, 42, 16, 0.26);
+}
+/* True 3D bottom paper wall */
+.hp-book-bottom-edge {
+  position: absolute;
+  left: 12px;
+  right: 6px;
+  bottom: 0;
+  height: 36px;
+  transform-origin: center bottom;
+  transform: rotateX(-90deg) translateZ(2px);
+  background:
+    linear-gradient(90deg, rgba(84, 52, 22, 0.32), transparent 16%, transparent 86%, rgba(84, 52, 22, 0.24)),
+    repeating-linear-gradient(180deg, #eedbb3 0px, #eedbb3 2px, #c6a870 3px);
+  border-right: 1px solid #b59152;
+  box-shadow: inset 0 0 12px rgba(72, 42, 16, 0.28);
 }
 .hp-book-pages-block {
   position: absolute;
-  inset: 14px -10px -4px 20px;
+  inset: 10px 4px 10px 18px;
   border-radius: 4px 12px 12px 4px;
   background:
-    linear-gradient(180deg, rgba(110, 74, 30, 0.18), transparent 16%, transparent 86%, rgba(110, 74, 30, 0.24)),
     repeating-linear-gradient(
       90deg,
-      #f8edd4 0px,
-      #f8edd4 2px,
-      #dfca9c 3px
+      #f6e8c8 0px,
+      #f6e8c8 2px,
+      #d8be89 3px
     );
-  border-right: 2px solid #d5bc88;
-  border-bottom: 4px solid #cfb37a;
-  box-shadow:
-    inset 0 8px 12px rgba(45, 22, 10, 0.22),
-    inset -4px 0 10px rgba(90, 58, 22, 0.2),
-    12px 14px 28px rgba(10, 6, 8, 0.45);
-  transform: translateZ(-14px);
+  transform: translateZ(-18px);
   transform-style: preserve-3d;
 }
 .hp-book-spine {
   position: absolute;
-  top: 2px;
-  bottom: -2px;
-  left: -10px;
-  width: 30px;
+  top: 1px;
+  bottom: -1px;
+  left: -2px;
+  width: 38px;
   border-radius: 10px 4px 4px 10px;
-  background: linear-gradient(90deg, #1b050b 0%, #4d1624 45%, #310b15 80%, #19040a 100%);
-  border: 1.5px solid rgba(208, 165, 86, 0.72);
+  background: linear-gradient(90deg, #1f1008 0%, #5c351c 42%, #3f2211 78%, #221108 100%);
+  border: 1.5px solid rgba(208, 160, 82, 0.72);
   box-shadow:
-    inset -4px 0 8px rgba(0, 0, 0, 0.5),
-    -6px 10px 22px rgba(8, 3, 8, 0.45);
+    inset -4px 0 8px rgba(0, 0, 0, 0.55),
+    -6px 10px 22px rgba(10, 5, 2, 0.52);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   padding: 26px 0;
-  transform: translateZ(-8px) rotateY(-28deg);
+  transform-origin: left center;
+  transform: rotateY(-88deg);
   pointer-events: none;
 }
 .hp-spine-rib {
   width: 100%;
-  height: 7px;
-  background: linear-gradient(180deg, #e7c26c 0%, #8e6122 50%, #3d141d 100%);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  height: 8px;
+  background: linear-gradient(180deg, #e7be6a 0%, #8f6024 48%, #341b0d 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
 }
 .hp-spine-title {
   writing-mode: vertical-rl;
@@ -3313,27 +3341,27 @@ body.dark-mode .hp-book-stage {
   font-size: 9px;
   letter-spacing: 0.26em;
   color: #ebca7c;
-  opacity: 0.92;
+  opacity: 0.94;
 }
 .hp-bookmark-ribbon {
   position: absolute;
-  left: 44px;
-  bottom: -34px;
+  left: 48px;
+  bottom: -36px;
   width: 18px;
-  height: 46px;
-  background: linear-gradient(90deg, #681120, #a31f34 55%, #5c0d1b);
-  border-left: 1px solid rgba(236, 196, 108, 0.65);
-  border-right: 1px solid rgba(236, 196, 108, 0.65);
+  height: 48px;
+  background: linear-gradient(90deg, #5c2812, #8c411f 55%, #4a1e0c);
+  border-left: 1px solid rgba(232, 188, 98, 0.68);
+  border-right: 1px solid rgba(232, 188, 98, 0.68);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
-  transform: translateZ(-10px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.42);
+  transform: translateZ(-16px);
 }
 .hp-leaf {
   position: absolute;
   inset: 0;
   border-radius: 4px 12px 12px 4px;
-  background: linear-gradient(90deg, #dfc99a, #fcf4e1 22%, #f4e6c7);
-  border: 1px solid rgba(130, 92, 42, 0.3);
+  background: linear-gradient(90deg, #dfc693, #fbf1d8 22%, #f1dfb7);
+  border: 1px solid rgba(130, 92, 42, 0.34);
   transform-origin: left center;
   opacity: 0;
 }
@@ -3357,13 +3385,13 @@ body.dark-mode .hp-book-stage {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 28px 24px 24px 30px;
+  padding: 28px 28px 24px 26px;
   border-radius: 8px 18px 18px 8px;
-  border: 2px solid #d4a64e;
+  border: 2px solid #cfa049;
   background:
-    radial-gradient(circle at 52% 44%, rgba(242, 198, 86, 0.18), transparent 58%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 2px, transparent 2px, transparent 6px),
-    linear-gradient(148deg, #561726 0%, #320b16 56%, #18050b 100%);
+    radial-gradient(circle at 50% 42%, rgba(238, 190, 86, 0.22), transparent 58%),
+    repeating-linear-gradient(45deg, rgba(255, 224, 178, 0.02) 0px, rgba(255, 224, 178, 0.02) 2px, transparent 2px, transparent 7px),
+    linear-gradient(148deg, #6b3f22 0%, #442512 54%, #241208 100%);
   color: #f8e8c0;
   display: flex;
   flex-direction: column;
@@ -3371,32 +3399,48 @@ body.dark-mode .hp-book-stage {
   justify-content: space-between;
   text-align: center;
   box-shadow:
-    inset 14px 0 20px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 9px rgba(212, 166, 78, 0.2),
-    inset 0 0 0 11px rgba(212, 166, 78, 0.08),
-    0 22px 46px rgba(8, 4, 8, 0.52);
+    inset 14px 0 22px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 9px rgba(212, 164, 76, 0.22),
+    inset 0 0 0 11px rgba(212, 164, 76, 0.09),
+    0 18px 38px rgba(10, 5, 2, 0.48);
   transform-origin: left center;
+  transform: translateZ(2px);
   transition: transform 0.55s cubic-bezier(0.32, 0.08, 0.22, 1);
   cursor: pointer;
 }
 .hp-book-closed-wrap.is-opening .hp-front-cover {
-  transform: rotateY(-162deg);
+  transform: translateZ(2px) rotateY(-162deg);
+}
+.hp-book-strap {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 58px;
+  height: 28px;
+  border-radius: 14px 0 0 14px;
+  border: 1.5px solid #c99944;
+  border-right: none;
+  background: linear-gradient(180deg, #5b331a, #371c0c 58%, #4d2a15);
+  box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
 .hp-book-clasp {
   position: absolute;
-  right: -11px;
+  right: 36px;
   top: 50%;
   transform: translateY(-50%);
-  width: 18px;
-  height: 48px;
-  border-radius: 4px 8px 8px 4px;
-  border: 1.5px solid #f0cd78;
-  background: linear-gradient(180deg, #dfba6b, #8b6020 55%, #d2a44c);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+  width: 20px;
+  height: 36px;
+  border-radius: 6px;
+  border: 2px solid #f0cb75;
+  background: linear-gradient(180deg, #dfb866, #8f6222 55%, #cfa048);
+  box-shadow: inset 0 0 0 3px #422411, 0 4px 12px rgba(0, 0, 0, 0.5);
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
+.hp-book-closed-wrap.is-opening .hp-book-strap,
 .hp-book-closed-wrap.is-opening .hp-book-clasp {
-  transform: translateY(-50%) translateX(8px) rotateY(45deg);
+  transform: translateY(-50%) translateX(12px);
   opacity: 0;
 }
 .hp-corner,
@@ -3404,7 +3448,7 @@ body.dark-mode .hp-book-stage {
   position: absolute;
   width: 26px;
   height: 26px;
-  border-color: #e4bf70;
+  border-color: #e2ba68;
   border-style: solid;
   pointer-events: none;
   z-index: 6;
@@ -3421,13 +3465,13 @@ body.dark-mode .hp-book-stage {
   font-family: var(--f-title);
   font-size: 10px;
   letter-spacing: 0.22em;
-  color: #e6c274;
+  color: #e8c476;
 }
 .hp-cover-motto {
   font-family: var(--f-story);
   font-style: italic;
   font-size: 11px;
-  color: rgba(246, 224, 172, 0.66);
+  color: rgba(246, 224, 172, 0.7);
 }
 .hp-cover-crest-ring {
   position: relative;
@@ -3436,9 +3480,9 @@ body.dark-mode .hp-book-stage {
   width: 98px;
   height: 98px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(231, 194, 108, 0.55);
-  background: radial-gradient(circle, rgba(231, 194, 108, 0.14), transparent 72%);
-  box-shadow: inset 0 0 22px rgba(231, 194, 108, 0.15);
+  border: 1.5px dashed rgba(231, 194, 108, 0.58);
+  background: radial-gradient(circle, rgba(231, 194, 108, 0.16), transparent 72%);
+  box-shadow: inset 0 0 22px rgba(231, 194, 108, 0.18);
 }
 .hp-wax-emblem {
   position: absolute;
@@ -3450,7 +3494,7 @@ body.dark-mode .hp-book-stage {
   height: 34px;
   border-radius: 50%;
   border: 1.5px solid #e7c26c;
-  background: radial-gradient(circle at 35% 30%, #a9283c, #59101c 78%);
+  background: radial-gradient(circle at 35% 30%, #9b4523, #54200c 78%);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 2px 5px rgba(255, 220, 150, 0.35);
   font-family: var(--f-display);
   font-size: 16px;
@@ -3463,7 +3507,7 @@ body.dark-mode .hp-book-stage {
 }
 .hp-cover-title {
   font-family: var(--f-display);
-  font-size: 26px;
+  font-size: 25px;
   line-height: 1.1;
   letter-spacing: 0.03em;
   color: #fae6bb;
@@ -3471,12 +3515,12 @@ body.dark-mode .hp-book-stage {
 }
 .hp-cover-holder {
   font-size: 12.5px;
-  color: rgba(248, 232, 192, 0.82);
+  color: rgba(248, 232, 192, 0.84);
 }
 .hp-cover-prompt {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(231, 194, 108, 0.5);
+  border: 1px solid rgba(231, 194, 108, 0.52);
   background: rgba(231, 194, 108, 0.14);
   font-size: 11px;
   font-weight: 700;
@@ -3485,7 +3529,7 @@ body.dark-mode .hp-book-stage {
   color: #f7dc96;
 }
 
-/* Open Hardcover Book */
+/* Open 3D Brown Hardcover Book */
 .hp-open-wrap {
   display: grid;
   gap: 18px;
@@ -3502,31 +3546,37 @@ body.dark-mode .hp-book-stage {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--gold-deep);
+  color: #6b421f;
 }
 body.dark-mode .hp-book-indicator {
-  color: var(--gold-2);
+  color: #e6bf72;
 }
 .hp-seal-btn {
   padding: 8px 15px;
   border-radius: 999px;
-  border: 1px solid var(--v2-border-strong);
-  background: var(--v2-card);
-  color: var(--ink);
+  border: 1px solid rgba(154, 104, 48, 0.45);
+  background: rgba(255, 248, 234, 0.72);
+  color: #2f1b0d;
   font-size: 12px;
   font-weight: 600;
+}
+body.dark-mode .hp-seal-btn {
+  background: rgba(58, 34, 18, 0.85);
+  color: #f7e6c0;
 }
 .hp-seal-btn:hover {
   border-color: var(--gold);
 }
 .hp-open-board {
   position: relative;
-  padding: 12px 14px 18px;
+  padding: 13px 16px 20px;
   border-radius: 22px;
-  border: 2px solid #8a5b28;
-  background: linear-gradient(160deg, #4b1523 0%, #2a0a14 55%, #17040a 100%);
+  border: 2px solid #96662c;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 220, 175, 0.018) 0px, rgba(255, 220, 175, 0.018) 2px, transparent 2px, transparent 7px),
+    linear-gradient(160deg, #63391e 0%, #3d2110 55%, #231107 100%);
   box-shadow:
-    0 28px 60px rgba(8, 4, 10, 0.45),
+    0 28px 60px rgba(14, 7, 3, 0.48),
     inset 0 0 0 3px rgba(226, 187, 104, 0.28);
   transition: transform 0.28s var(--v2-ease);
   transform-style: preserve-3d;
@@ -3538,7 +3588,7 @@ body.dark-mode .hp-book-indicator {
   transform: translateX(-50%);
   width: 18px;
   height: 36px;
-  background: linear-gradient(90deg, #681120, #a72136 52%, #5c0d1b);
+  background: linear-gradient(90deg, #5c2812, #8c411f 52%, #4a1e0c);
   border-left: 1px solid rgba(236, 196, 108, 0.55);
   border-right: 1px solid rgba(236, 196, 108, 0.55);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
@@ -3549,32 +3599,33 @@ body.dark-mode .hp-book-indicator {
   position: absolute;
   top: 16px;
   bottom: 14px;
-  width: 10px;
+  width: 12px;
   pointer-events: none;
   z-index: 2;
 }
 .hp-page-stack-left {
   left: 6px;
   border-radius: 6px 0 0 6px;
-  background: repeating-linear-gradient(90deg, #d7be8c 0px, #f7ebd1 2px, #cab07b 3px);
-  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.35);
+  background: repeating-linear-gradient(90deg, #c9ad78 0px, #f4e5c3 2px, #bda068 3px);
+  box-shadow: -3px 0 8px rgba(0, 0, 0, 0.35);
 }
 .hp-page-stack-right {
   right: 6px;
   border-radius: 0 6px 6px 0;
-  background: repeating-linear-gradient(90deg, #cab07b 0px, #f7ebd1 2px, #d7be8c 3px);
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+  background: repeating-linear-gradient(90deg, #bda068 0px, #f4e5c3 2px, #c9ad78 3px);
+  box-shadow: 3px 0 8px rgba(0, 0, 0, 0.35);
 }
 .hp-spread {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-radius: 12px;
-  background: #3d181e;
+  background: #3d2110;
   box-shadow:
-    0 8px 0 #d5bc89,
-    0 11px 0 #baa06c,
-    0 14px 18px rgba(10, 5, 6, 0.45);
+    0 5px 0 #e6d1a4,
+    0 9px 0 #cfb37a,
+    0 13px 0 #b79659,
+    0 18px 22px rgba(12, 6, 2, 0.48);
   overflow: hidden;
   cursor: grab;
   perspective: 1600px;
@@ -3587,8 +3638,8 @@ body.dark-mode .hp-book-indicator {
   top: 0;
   bottom: 0;
   width: 50%;
-  background: linear-gradient(90deg, #ebd6aa, #faf1dc 28%, #eedab0);
-  box-shadow: 0 0 28px rgba(18, 10, 6, 0.35);
+  background: linear-gradient(90deg, #e7cfa0, #faf0d7 28%, #ecd4a4);
+  box-shadow: 0 0 28px rgba(24, 12, 4, 0.4);
   z-index: 8;
   pointer-events: none;
 }
@@ -3617,14 +3668,14 @@ body.dark-mode .hp-book-indicator {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 34px;
+  width: 38px;
   transform: translateX(-50%);
   background: linear-gradient(
     90deg,
     rgba(60, 32, 14, 0) 0%,
-    rgba(48, 22, 10, 0.16) 28%,
-    rgba(22, 9, 6, 0.44) 50%,
-    rgba(48, 22, 10, 0.16) 72%,
+    rgba(52, 26, 10, 0.18) 28%,
+    rgba(24, 11, 4, 0.48) 50%,
+    rgba(52, 26, 10, 0.18) 72%,
     rgba(60, 32, 14, 0) 100%
   );
   pointer-events: none;
@@ -3636,28 +3687,28 @@ body.dark-mode .hp-book-indicator {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: 14px;
-  height: 10px;
-  background: #330d17;
-  border: 1px solid rgba(226, 187, 104, 0.45);
+  width: 16px;
+  height: 11px;
+  background: #3b200f;
+  border: 1px solid rgba(226, 187, 104, 0.5);
 }
 .hp-spine-crease::before { top: 0; border-radius: 0 0 6px 6px; }
 .hp-spine-crease::after { bottom: 0; border-radius: 6px 6px 0 0; }
 .hp-page {
   position: relative;
   padding: 22px;
-  background: linear-gradient(160deg, var(--hp-bg1, #f6ecd4), var(--hp-bg2, #e5cfa2));
-  color: var(--hp-ink, #2c1712);
+  background: linear-gradient(160deg, var(--hp-bg1, #f4e5c4), var(--hp-bg2, #dfc492));
+  color: var(--hp-ink, #2d1a0e);
 }
 .hp-page-left {
   background:
-    linear-gradient(90deg, rgba(60, 32, 14, 0.08) 0%, transparent 10%, transparent 80%, rgba(45, 22, 10, 0.16) 95%, rgba(25, 10, 6, 0.28) 100%),
-    linear-gradient(160deg, var(--hp-bg1, #f6ecd4), var(--hp-bg2, #e5cfa2));
+    linear-gradient(90deg, rgba(60, 32, 14, 0.1) 0%, transparent 10%, transparent 80%, rgba(45, 22, 10, 0.18) 95%, rgba(25, 10, 4, 0.32) 100%),
+    linear-gradient(160deg, var(--hp-bg1, #f4e5c4), var(--hp-bg2, #dfc492));
 }
 .hp-page-right {
   background:
-    linear-gradient(270deg, rgba(60, 32, 14, 0.08) 0%, transparent 10%, transparent 80%, rgba(45, 22, 10, 0.16) 95%, rgba(25, 10, 6, 0.28) 100%),
-    linear-gradient(160deg, var(--hp-bg1, #f6ecd4), var(--hp-bg2, #e5cfa2));
+    linear-gradient(270deg, rgba(60, 32, 14, 0.1) 0%, transparent 10%, transparent 80%, rgba(45, 22, 10, 0.18) 95%, rgba(25, 10, 4, 0.32) 100%),
+    linear-gradient(160deg, var(--hp-bg1, #f4e5c4), var(--hp-bg2, #dfc492));
 }
 .hp-page-frame {
   height: 100%;
@@ -3901,9 +3952,9 @@ body.dark-mode .hp-book-indicator {
   font-size: 12px;
   font-weight: 700;
   color: #f8e3ab;
-  background: radial-gradient(circle at 35% 30%, #ab293e, #5a101d 78%);
+  background: radial-gradient(circle at 35% 30%, #9b4523, #54200c 78%);
   border: 1.5px solid #deb664;
-  box-shadow: 0 3px 8px rgba(40, 10, 12, 0.35);
+  box-shadow: 0 3px 8px rgba(40, 18, 8, 0.38);
 }
 .hp-wax-stamp span,
 .hp-seal-stamp {
@@ -3911,7 +3962,7 @@ body.dark-mode .hp-book-indicator {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--hp-accent, #741b29);
+  color: var(--hp-accent, #6f371b);
 }
 .hp-folio-num {
   font-family: var(--f-story);
@@ -3953,11 +4004,15 @@ body.dark-mode .hp-book-indicator {
 .hp-turn-btn {
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--v2-border-strong);
-  background: var(--v2-card);
-  color: var(--ink);
+  border: 1px solid rgba(154, 104, 48, 0.45);
+  background: rgba(255, 248, 234, 0.72);
+  color: #2f1b0d;
   font-size: 12px;
   font-weight: 600;
+}
+body.dark-mode .hp-turn-btn {
+  background: rgba(58, 34, 18, 0.85);
+  color: #f7e6c0;
 }
 .hp-turn-btn:hover {
   border-color: var(--gold);

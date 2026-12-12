@@ -15,17 +15,17 @@ function resolveOrganizerPassTheme(event, galleryItems) {
   if (!style && !posterItem && !hasUploadedCover) {
     return {
       isOrganizerCustom: false,
-      themeLabel: "Hogwarts Wizarding Parchment",
+      themeLabel: "Hogwarts Sepia Parchment",
       artSrc: "",
       badge: `${event.category} · Enchanted Pass`,
       tagline: event.description || "",
       vars: {
-        "--hp-bg1": "#f6ecd4",
-        "--hp-bg2": "#e5cfa2",
-        "--hp-ink": "#2c1712",
-        "--hp-sub": "#6c4f3d",
-        "--hp-accent": "#741b29",
-        "--hp-gold": "#b88428"
+        "--hp-bg1": "#f4e5c4",
+        "--hp-bg2": "#dfc492",
+        "--hp-ink": "#2d1a0e",
+        "--hp-sub": "#6b472c",
+        "--hp-accent": "#6f371b",
+        "--hp-gold": "#b6802a"
       }
     };
   }
@@ -71,6 +71,7 @@ export function WalletPage() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [pageTurn, setPageTurn] = useState(""); // "" | "next" | "prev"
   const [dragOffset, setDragOffset] = useState(0);
+  const [coverTilt, setCoverTilt] = useState({ rx: 6, ry: -15 });
 
   const stageRef = useRef(null);
   const openTimerRef = useRef(null);
@@ -290,17 +291,39 @@ export function WalletPage() {
         </div>
 
         {bookPhase !== "open" && (
-          <div className={`hp-book-closed-wrap${bookPhase === "flipping" ? " is-opening" : ""}`}>
-            <div className="hp-book-3d">
-              {/* Back leather board & thick stacked paper block */}
+          <div
+            className={`hp-book-closed-wrap${bookPhase === "flipping" ? " is-opening" : ""}`}
+            onPointerMove={(e) => {
+              if (bookPhase !== "closed") return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const nx = (e.clientX - rect.left) / rect.width - 0.5;
+              const ny = (e.clientY - rect.top) / rect.height - 0.5;
+              setCoverTilt({
+                rx: Number((6 - ny * 14).toFixed(2)),
+                ry: Number((-15 + nx * 18).toFixed(2))
+              });
+            }}
+            onPointerLeave={() => setCoverTilt({ rx: 6, ry: -15 })}
+          >
+            <div
+              className="hp-book-3d"
+              style={
+                bookPhase === "closed"
+                  ? { transform: `rotateX(${coverTilt.rx}deg) rotateY(${coverTilt.ry}deg)` }
+                  : undefined
+              }
+            >
+              {/* True 3D book volume: back cover, right & bottom paper walls, and ribbed brown leather spine */}
               <div className="hp-book-back-board" aria-hidden="true" />
+              <div className="hp-book-foreedge" aria-hidden="true" />
+              <div className="hp-book-bottom-edge" aria-hidden="true" />
               <div className="hp-book-pages-block" aria-hidden="true">
                 <span className="hp-leaf hp-leaf-1" />
                 <span className="hp-leaf hp-leaf-2" />
                 <span className="hp-leaf hp-leaf-3" />
               </div>
 
-              {/* Left 3D ribbed leather spine */}
+              {/* Left 3D ribbed brown leather spine */}
               <div className="hp-book-spine" aria-hidden="true">
                 <span className="hp-spine-rib" />
                 <span className="hp-spine-rib" />
@@ -309,10 +332,10 @@ export function WalletPage() {
                 <span className="hp-spine-rib" />
               </div>
 
-              {/* Dangling crimson silk bookmark */}
+              {/* Dangling antique bronze-brown bookmark */}
               <div className="hp-bookmark-ribbon" aria-hidden="true" />
 
-              {/* Front hardcover leather board */}
+              {/* Front hardcover brown leather board */}
               <button
                 type="button"
                 className="hp-front-cover"
@@ -326,10 +349,11 @@ export function WalletPage() {
                 <span className="hp-corner tr" aria-hidden="true" />
                 <span className="hp-corner bl" aria-hidden="true" />
                 <span className="hp-corner br" aria-hidden="true" />
+                <span className="hp-book-strap" aria-hidden="true" />
                 <span className="hp-book-clasp" aria-hidden="true" />
 
                 <div className="hp-cover-top">
-                  <span className="hp-cover-eyebrow">MINISTRY OF CAMPUS EVENTS</span>
+                  <span className="hp-cover-eyebrow">HOGWARTS ARCHIVE OF EVENTS</span>
                   <span className="hp-cover-motto">Draco Dormiens Nunquam Titillandus</span>
                 </div>
 
@@ -340,9 +364,9 @@ export function WalletPage() {
 
                 <div className="hp-cover-titles">
                   <strong className="hp-cover-title">
-                    Book of
+                    Standard Book
                     <br />
-                    Enchanted Passes
+                    of Event Passes
                   </strong>
                   <span className="hp-cover-holder">
                     {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
@@ -350,7 +374,7 @@ export function WalletPage() {
                 </div>
 
                 <span className="hp-cover-prompt">
-                  {bookPhase === "flipping" ? "Alohomora · Unsealing pages…" : "Tap to unseal & open folio ✦"}
+                  {bookPhase === "flipping" ? "Alohomora · Unsealing tome…" : "Click to unbuckle & open ✦"}
                 </span>
               </button>
             </div>
