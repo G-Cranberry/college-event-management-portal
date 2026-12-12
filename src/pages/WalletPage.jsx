@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CrestIcon } from "../components/CrestIcon";
 import { QrCode } from "../components/QrCode";
 import { POSTER_THEMES } from "../utils/certificates";
 import { useAuth } from "../context/AuthContext";
@@ -20,11 +21,11 @@ function resolveOrganizerPassTheme(event, galleryItems) {
       tagline: event.description || "",
       vars: {
         "--hp-bg1": "#f6ecd4",
-        "--hp-bg2": "#e6d2a8",
+        "--hp-bg2": "#e5cfa2",
         "--hp-ink": "#2c1712",
         "--hp-sub": "#6c4f3d",
-        "--hp-accent": "#6b1929",
-        "--hp-gold": "#b6832d"
+        "--hp-accent": "#741b29",
+        "--hp-gold": "#b88428"
       }
     };
   }
@@ -32,7 +33,7 @@ function resolveOrganizerPassTheme(event, galleryItems) {
   const preset = POSTER_THEMES[style?.themeId] || POSTER_THEMES["cream-maroon"];
   return {
     isOrganizerCustom: true,
-    themeLabel: `Organizer UI · ${preset.name}`,
+    themeLabel: `House Edition · ${preset.name}`,
     artSrc: posterItem?.src || event.image || "",
     badge: style?.badge || `${event.category} · Official Poster`,
     tagline: style?.tagline || event.description || "",
@@ -120,7 +121,7 @@ export function WalletPage() {
       turnTimerRef.current = setTimeout(() => {
         setActiveIdx(wrapped);
         setPageTurn("");
-      }, 210);
+      }, 360);
     },
     [bookPhase, count, safeIdx]
   );
@@ -160,16 +161,16 @@ export function WalletPage() {
     <section className="page wallet-page wl-page">
       <div className="page-header wallet-heading">
         <div>
-          <p className="eyebrow">WIZARDING PASS FOLIO</p>
+          <p className="eyebrow">HOGWARTS ARCHIVAL FOLIO</p>
           <h1>
             Your
             <br />
-            <span>passbook.</span>
+            <span>spellbook wallet.</span>
           </h1>
         </div>
         <p>
-          Open your enchanted Campusly passbook to flip its parchment pages, reveal organizer-styled or Hogwarts
-          passes, and swipe to turn leaves.
+          Unseal your leather-bound Hogwarts passbook to turn its enchanted parchment leaves, inspect Owlery-verified
+          QR passes, and keep every campus entry safe.
         </p>
       </div>
 
@@ -217,7 +218,7 @@ export function WalletPage() {
           </span>
           <div>
             <strong>{level.name}</strong>
-            <small>EVENT LEVEL</small>
+            <small>WIZARD RANK</small>
           </div>
         </article>
       </div>
@@ -227,8 +228,8 @@ export function WalletPage() {
         className={`hp-book-stage phase-${bookPhase}`}
         tabIndex={0}
         role="region"
-        aria-label="Enchanted Passbook Wallet"
-        onClick={(e) => {
+        aria-label="Enchanted Hogwarts Passbook"
+        onClick={() => {
           if (bookPhase === "closed") {
             openBooklet();
           }
@@ -280,15 +281,38 @@ export function WalletPage() {
           didDragRef.current = false;
         }}
       >
+        <div className="hp-stage-sparkles" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+
         {bookPhase !== "open" && (
           <div className={`hp-book-closed-wrap${bookPhase === "flipping" ? " is-opening" : ""}`}>
             <div className="hp-book-3d">
+              {/* Back leather board & thick stacked paper block */}
+              <div className="hp-book-back-board" aria-hidden="true" />
               <div className="hp-book-pages-block" aria-hidden="true">
                 <span className="hp-leaf hp-leaf-1" />
                 <span className="hp-leaf hp-leaf-2" />
                 <span className="hp-leaf hp-leaf-3" />
               </div>
 
+              {/* Left 3D ribbed leather spine */}
+              <div className="hp-book-spine" aria-hidden="true">
+                <span className="hp-spine-rib" />
+                <span className="hp-spine-rib" />
+                <span className="hp-spine-title">FOLIO IX¾</span>
+                <span className="hp-spine-rib" />
+                <span className="hp-spine-rib" />
+              </div>
+
+              {/* Dangling crimson silk bookmark */}
+              <div className="hp-bookmark-ribbon" aria-hidden="true" />
+
+              {/* Front hardcover leather board */}
               <button
                 type="button"
                 className="hp-front-cover"
@@ -296,24 +320,37 @@ export function WalletPage() {
                   e.stopPropagation();
                   openBooklet();
                 }}
-                aria-label="Open Harry Potter pass booklet"
+                aria-label="Open Harry Potter passbook"
               >
                 <span className="hp-corner tl" aria-hidden="true" />
                 <span className="hp-corner tr" aria-hidden="true" />
                 <span className="hp-corner bl" aria-hidden="true" />
                 <span className="hp-corner br" aria-hidden="true" />
-                <span className="hp-cover-eyebrow">MINISTRY OF CAMPUS EVENTS</span>
-                <span className="hp-wax-emblem" aria-hidden="true">C</span>
-                <strong className="hp-cover-title">
-                  Book of
-                  <br />
-                  Event Passes
-                </strong>
-                <span className="hp-cover-holder">
-                  {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
-                </span>
+                <span className="hp-book-clasp" aria-hidden="true" />
+
+                <div className="hp-cover-top">
+                  <span className="hp-cover-eyebrow">MINISTRY OF CAMPUS EVENTS</span>
+                  <span className="hp-cover-motto">Draco Dormiens Nunquam Titillandus</span>
+                </div>
+
+                <div className="hp-cover-crest-ring" aria-hidden="true">
+                  <CrestIcon size={58} />
+                  <span className="hp-wax-emblem">C</span>
+                </div>
+
+                <div className="hp-cover-titles">
+                  <strong className="hp-cover-title">
+                    Book of
+                    <br />
+                    Enchanted Passes
+                  </strong>
+                  <span className="hp-cover-holder">
+                    {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
+                  </span>
+                </div>
+
                 <span className="hp-cover-prompt">
-                  {bookPhase === "flipping" ? "Unsealing parchment pages…" : "Click to open & flip pages ✦"}
+                  {bookPhase === "flipping" ? "Alohomora · Unsealing pages…" : "Tap to unseal & open folio ✦"}
                 </span>
               </button>
             </div>
@@ -324,181 +361,269 @@ export function WalletPage() {
           <div className="hp-open-wrap">
             <div className="hp-book-topbar">
               <span className="hp-book-indicator">
-                {count > 0 ? `Folio Page ${pad(safeIdx + 1)} of ${pad(count)}` : "Empty Parchment Folio"}
+                {count > 0
+                  ? `✦ Spread ${pad(safeIdx + 1)} of ${pad(count)} · Chamber of Passes`
+                  : "✦ Empty Parchment Folio"}
               </span>
               <button type="button" className="hp-seal-btn" onClick={closeBooklet}>
-                Close &amp; seal folio
+                Mischief Managed · Seal book
               </button>
             </div>
 
             {count > 0 && selectedEvent && selectedDesign ? (
               <div
-                className={`hp-spread ${pageTurn ? `is-turning-${pageTurn}` : ""} ${
-                  selectedDesign.isOrganizerCustom ? "is-organizer-ui" : "is-hp-default"
-                }`}
+                className={`hp-open-board ${pageTurn ? `is-turning-${pageTurn}` : ""}`}
                 style={{
                   ...selectedDesign.vars,
                   transform: dragOffset
-                    ? `perspective(1400px) rotateY(${(dragOffset * 0.06).toFixed(2)}deg)`
+                    ? `perspective(1600px) rotateY(${(dragOffset * 0.05).toFixed(2)}deg)`
                     : undefined
                 }}
               >
-                <div className="hp-spine-crease" aria-hidden="true" />
+                <span className="hp-board-corner tl" aria-hidden="true" />
+                <span className="hp-board-corner tr" aria-hidden="true" />
+                <span className="hp-board-corner bl" aria-hidden="true" />
+                <span className="hp-board-corner br" aria-hidden="true" />
+                <div className="hp-open-ribbon" aria-hidden="true" />
 
-                <article
-                  className="hp-page hp-page-left"
-                  onClick={(e) => {
-                    if (didDragRef.current || e.target.closest("button, a")) return;
-                    if (count > 1) turnToPage(safeIdx - 1);
-                  }}
+                <div className="hp-page-stack hp-page-stack-left" aria-hidden="true" />
+                <div className="hp-page-stack hp-page-stack-right" aria-hidden="true" />
+
+                <div
+                  className={`hp-spread ${selectedDesign.isOrganizerCustom ? "is-organizer-ui" : "is-hp-default"}`}
                 >
-                  <div className="hp-page-frame">
-                    <div className="hp-page-toprow">
-                      <span className="hp-edition-pill">{selectedDesign.themeLabel}</span>
-                      <span className="hp-status-pill">ACTIVE PASS</span>
+                  <div className="hp-spine-crease" aria-hidden="true" />
+                  {pageTurn && <div className={`hp-turning-leaf is-${pageTurn}`} aria-hidden="true" />}
+
+                  <article
+                    className="hp-page hp-page-left"
+                    onClick={(e) => {
+                      if (didDragRef.current || e.target.closest("button, a")) return;
+                      if (count > 1) turnToPage(safeIdx - 1);
+                    }}
+                  >
+                    <div className="hp-page-frame">
+                      <div className="hp-page-toprow">
+                        <span className="hp-edition-pill">{selectedDesign.themeLabel}</span>
+                        <span className="hp-status-pill">ACTIVE PASS</span>
+                      </div>
+
+                      {selectedDesign.artSrc ? (
+                        <div className="hp-poster-art-frame">
+                          <img
+                            src={selectedDesign.artSrc}
+                            alt={selectedEvent.title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                          <span className="hp-art-badge">{selectedDesign.badge}</span>
+                        </div>
+                      ) : (
+                        <div className="hp-crest-medallion" aria-hidden="true">
+                          <CrestIcon size={30} />
+                          <div>
+                            <small>{selectedEvent.category}</small>
+                            <span>Hogwarts Official Scroll</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <h2 className="hp-event-title">{selectedEvent.title}</h2>
+                      <p className="hp-event-copy">{selectedDesign.tagline}</p>
+
+                      <div className="hp-chronicle-grid">
+                        <div>
+                          <span>DATE</span>
+                          <strong>{selectedEvent.date}</strong>
+                        </div>
+                        <div>
+                          <span>TIME</span>
+                          <strong>{selectedEvent.time}</strong>
+                        </div>
+                        <div className="full">
+                          <span>CHAMBER / VENUE</span>
+                          <strong>{selectedEvent.venue}</strong>
+                        </div>
+                      </div>
+
+                      <div className="hp-pass-actions">
+                        <button
+                          type="button"
+                          className="btn btn-dark"
+                          onClick={() => openModal("fullPass", { eventId: selectedEvent.id })}
+                        >
+                          Inspect full pass ↗
+                        </button>
+                        <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
+                          Find a ride
+                        </button>
+                      </div>
+
+                      <div className="hp-folio-footer">
+                        <span className="hp-folio-num">Folio · p. {pad(safeIdx * 2 + 1)}</span>
+                        <span className="hp-solemn-note">I solemnly swear I am attending</span>
+                      </div>
                     </div>
+                  </article>
 
-                    {selectedDesign.artSrc ? (
-                      <div className="hp-poster-art-frame">
-                        <img
-                          src={selectedDesign.artSrc}
-                          alt={selectedEvent.title}
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                        <span className="hp-art-badge">{selectedDesign.badge}</span>
+                  <article
+                    className="hp-page hp-page-right"
+                    onClick={(e) => {
+                      if (didDragRef.current || e.target.closest("button, a")) return;
+                      if (count > 1) turnToPage(safeIdx + 1);
+                    }}
+                  >
+                    <div className="hp-page-frame hp-ticket-folio">
+                      <div className="hp-ticket-banner">
+                        <span>PLATFORM 9¾ · ADMIT ONE</span>
+                        <b>{selectedEvent.organiser || "Campusly House"}</b>
                       </div>
-                    ) : (
-                      <div className="hp-crest-medallion" aria-hidden="true">
-                        <span>✦</span>
-                        <small>{selectedEvent.category}</small>
-                      </div>
-                    )}
 
-                    <h2 className="hp-event-title">{selectedEvent.title}</h2>
-                    <p className="hp-event-copy">{selectedDesign.tagline}</p>
+                      <div className="hp-qr-altar">
+                        <div className="hp-qr-card">
+                          <QrCode passNo={selectedPassNo} />
+                        </div>
+                        <small>Present to Gatekeeper · Lumos ready</small>
+                      </div>
 
-                    <div className="hp-chronicle-grid">
-                      <div>
-                        <span>DATE</span>
-                        <strong>{selectedEvent.date}</strong>
+                      <div className="hp-perforation" aria-hidden="true">
+                        <i />
+                        <span />
+                        <b>✦</b>
+                        <span />
+                        <i />
                       </div>
-                      <div>
-                        <span>TIME</span>
-                        <strong>{selectedEvent.time}</strong>
-                      </div>
-                      <div className="full">
-                        <span>VENUE</span>
-                        <strong>{selectedEvent.venue}</strong>
+
+                      <dl className="hp-holder-ledger">
+                        <div>
+                          <dt>PASS HOLDER</dt>
+                          <dd>{userName}</dd>
+                        </div>
+                        <div>
+                          <dt>WIZARD ID</dt>
+                          <dd>{userId}</dd>
+                        </div>
+                        <div>
+                          <dt>SCROLL NUMBER</dt>
+                          <dd>
+                            <code>{selectedPassNo}</code>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>ENTRY TYPE</dt>
+                          <dd>
+                            {selectedDetails.mode === "team"
+                              ? `Order · ${selectedDetails.teamName || "Team"}`
+                              : "Solo Wizard"}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="hp-folio-footer">
+                        <span className="hp-wax-stamp" aria-label="Owlery verified wax seal">
+                          <i>C</i>
+                          <span>OWLERY VERIFIED</span>
+                        </span>
+                        <span className="hp-folio-num">Leaf {pad(safeIdx * 2 + 2)}</span>
                       </div>
                     </div>
-
-                    <div className="hp-pass-actions">
-                      <button
-                        type="button"
-                        className="btn btn-dark"
-                        onClick={() => openModal("fullPass", { eventId: selectedEvent.id })}
-                      >
-                        Inspect full pass ↗
-                      </button>
-                      <button type="button" className="btn btn-outline" onClick={() => navigate("/transport")}>
-                        Find a ride
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <article
-                  className="hp-page hp-page-right"
-                  onClick={(e) => {
-                    if (didDragRef.current || e.target.closest("button, a")) return;
-                    if (count > 1) turnToPage(safeIdx + 1);
-                  }}
-                >
-                  <div className="hp-page-frame hp-ticket-folio">
-                    <div className="hp-ticket-banner">
-                      <span>ADMIT ONE · OFFICIAL ENTRY</span>
-                      <b>{selectedEvent.organiser || "Campusly House"}</b>
-                    </div>
-
-                    <div className="hp-qr-altar">
-                      <div className="hp-qr-card">
-                        <QrCode passNo={selectedPassNo} />
-                      </div>
-                      <small>Present at gate · Tap swipe or press dot to flip</small>
-                    </div>
-
-                    <div className="hp-perforation" aria-hidden="true">
-                      <i />
-                      <span />
-                      <i />
-                    </div>
-
-                    <dl className="hp-holder-ledger">
-                      <div>
-                        <dt>PASS HOLDER</dt>
-                        <dd>{userName}</dd>
-                      </div>
-                      <div>
-                        <dt>STUDENT ID</dt>
-                        <dd>{userId}</dd>
-                      </div>
-                      <div>
-                        <dt>PASS NUMBER</dt>
-                        <dd>
-                          <code>{selectedPassNo}</code>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>ENTRY TYPE</dt>
-                        <dd>
-                          {selectedDetails.mode === "team"
-                            ? `Team · ${selectedDetails.teamName || "Registered"}`
-                            : "Individual"}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="hp-folio-footer">
-                      <span className="hp-seal-stamp">VERIFIED BY OWLERY</span>
-                      <span className="hp-folio-num">Leaf {pad(safeIdx + 1)}</span>
-                    </div>
-                  </div>
-                </article>
+                  </article>
+                </div>
               </div>
             ) : (
-              <div className="hp-spread hp-spread-empty">
-                <div className="hp-spine-crease" aria-hidden="true" />
-                <div className="hp-empty-folio">
-                  <p className="eyebrow">EMPTY PARCHMENT FOLIO</p>
-                  <h2>No event passes yet.</h2>
-                  <p>Register for any event on campus and its parchment pass will materialize inside this book.</p>
-                  <button type="button" className="btn btn-dark" onClick={() => navigate("/events")}>
-                    Explore events ↗
-                  </button>
+              <div className="hp-open-board">
+                <span className="hp-board-corner tl" aria-hidden="true" />
+                <span className="hp-board-corner tr" aria-hidden="true" />
+                <span className="hp-board-corner bl" aria-hidden="true" />
+                <span className="hp-board-corner br" aria-hidden="true" />
+                <div className="hp-open-ribbon" aria-hidden="true" />
+                <div className="hp-page-stack hp-page-stack-left" aria-hidden="true" />
+                <div className="hp-page-stack hp-page-stack-right" aria-hidden="true" />
+
+                <div className="hp-spread hp-spread-empty">
+                  <div className="hp-spine-crease" aria-hidden="true" />
+                  <article className="hp-page hp-page-left hp-empty-folio">
+                    <div className="hp-page-frame hp-empty-frame">
+                      <CrestIcon size={54} />
+                      <p className="eyebrow">MARAUDER&apos;S ARCHIVE</p>
+                      <h2 className="hp-event-title">Blank parchment awaits.</h2>
+                      <p className="hp-event-copy">
+                        “I solemnly swear that I am up to no good.” Register for any campus event and your enchanted
+                        entry pass will appear upon these leaves.
+                      </p>
+                      <div className="hp-folio-footer">
+                        <span className="hp-folio-num">Folio · p. 01</span>
+                        <span className="hp-solemn-note">Hogwarts Registry</span>
+                      </div>
+                    </div>
+                  </article>
+                  <article className="hp-page hp-page-right hp-empty-folio">
+                    <div className="hp-page-frame hp-empty-frame">
+                      <span className="hp-wax-emblem hp-empty-wax" aria-hidden="true">
+                        9¾
+                      </span>
+                      <p className="eyebrow">NO ACTIVE PASSES YET</p>
+                      <h3>Summon your first pass.</h3>
+                      <p className="hp-event-copy">
+                        Explore upcoming technical, cultural, sports, and music gatherings to claim your Hogwarts-sealed
+                        QR ticket.
+                      </p>
+                      <button type="button" className="btn btn-dark" onClick={() => navigate("/events")}>
+                        Explore events ↗
+                      </button>
+                      <div className="hp-folio-footer">
+                        <span className="hp-seal-stamp">OWLERY POST READY</span>
+                        <span className="hp-folio-num">Leaf 02</span>
+                      </div>
+                    </div>
+                  </article>
                 </div>
               </div>
             )}
 
             {count > 0 && (
               <div className="hp-page-dots-bar">
-                <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
-                  {activePasses.map((ev, idx) => (
+                <div className="hp-page-nav-row">
+                  {count > 1 && (
                     <button
-                      key={ev.id}
                       type="button"
-                      role="tab"
-                      aria-selected={idx === safeIdx}
-                      aria-label={`Turn to ${ev.title}`}
-                      className={`hp-page-dot${idx === safeIdx ? " active" : ""}`}
-                      onClick={() => turnToPage(idx)}
-                    />
-                  ))}
+                      className="hp-turn-btn"
+                      onClick={() => turnToPage(safeIdx - 1)}
+                      aria-label="Previous pass page"
+                    >
+                      ← Prev leaf
+                    </button>
+                  )}
+
+                  <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
+                    {activePasses.map((ev, idx) => (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === safeIdx}
+                        aria-label={`Turn to ${ev.title}`}
+                        className={`hp-page-dot${idx === safeIdx ? " active" : ""}`}
+                        onClick={() => turnToPage(idx)}
+                      />
+                    ))}
+                  </div>
+
+                  {count > 1 && (
+                    <button
+                      type="button"
+                      className="hp-turn-btn"
+                      onClick={() => turnToPage(safeIdx + 1)}
+                      aria-label="Next pass page"
+                    >
+                      Next leaf →
+                    </button>
+                  )}
                 </div>
                 <p className="hp-swipe-note">
                   {count > 1
-                    ? "Swipe left or right across the book (trackpad, touch, or drag) to turn pages."
+                    ? "Swipe, click a page, or use the leaf buttons to turn parchment pages."
                     : "Click Inspect full pass to enlarge your QR seal."}
                 </p>
               </div>
