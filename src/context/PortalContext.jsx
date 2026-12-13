@@ -175,7 +175,27 @@ export function PortalProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    return subscribeToCloudEvents((cloudEvents) => {
+    const onStorage = (e) => {
+      if (e.key === "campuslyEvents" && e.newValue) {
+        try {
+          const parsed = normalizeEvents(JSON.parse(e.newValue));
+          setEvents(parsed);
+        } catch {
+          // Ignore malformed storage payload.
+        }
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    let channel = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("campusly-events");
+      channel.onmessage = (msg) => {
+        if (Array.isArray(msg.data)) {
+          setEvents(normalizeEvents(msg.data));
+        }
+      };
+    }
+    const stopCloud = subscribeToCloudEvents((cloudEvents) => {
       setEvents((prev) => {
         const byId = new Map(prev.map((ev) => [String(ev.id), ev]));
         let changed = false;
@@ -192,6 +212,11 @@ export function PortalProvider({ children }) {
         return merged;
       });
     });
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      if (channel) channel.close();
+      stopCloud();
+    };
   }, []);
 
   useEffect(() => {
@@ -537,6 +562,11 @@ export function PortalProvider({ children }) {
       setEvents((prev) => {
         const nextEvents = [newEvent, ...prev];
         saveJson("campuslyEvents", nextEvents);
+        if (typeof BroadcastChannel !== "undefined") {
+          const ch = new BroadcastChannel("campusly-events");
+          ch.postMessage(nextEvents);
+          ch.close();
+        }
         return nextEvents;
       });
       syncEventToCloud(newEvent);
