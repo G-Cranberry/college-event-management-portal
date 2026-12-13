@@ -154,11 +154,13 @@ export function WalletPage() {
   const openBooklet = useCallback(() => {
     if (bookPhase !== "closed") return;
     clearTimeout(openTimerRef.current);
-    clearTimeout(flipTimerRef.current);
     setSpreadIdx(0);
     setMobileLeafIdx(0);
     setFlipState(null);
-    setBookPhase("open");
+    setBookPhase("opening");
+    openTimerRef.current = setTimeout(() => {
+      setBookPhase("open");
+    }, 660);
   }, [bookPhase]);
 
   const closeBooklet = useCallback(() => {
@@ -363,15 +365,22 @@ export function WalletPage() {
           didDragRef.current = false;
         }}
       >
-        {bookPhase === "closed" && (
-          <div className="hp-book-closed-wrap">
+        {(bookPhase === "closed" || bookPhase === "opening") && (
+          <div className={`hp-book-closed-wrap${bookPhase === "opening" ? " is-opening" : ""}`}>
             <div className="hp-book-cast-shadow" aria-hidden="true" />
-            <div className="hp-book-3d">
+            <div className={`hp-book-3d${bookPhase === "opening" ? " is-opening" : ""}`}>
               <div
                 className="hp-book-back-board"
                 style={{ backgroundImage: `url("${passbookClosedImg}")` }}
                 aria-hidden="true"
               />
+              <div
+                className="hp-first-parchment-peek"
+                style={{ backgroundImage: `url("${passbookOpenImg}")` }}
+                aria-hidden="true"
+              >
+                <span className="hp-peek-oath">“I solemnly swear that I am up to no good.”</span>
+              </div>
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
               <span className="hp-book-ribbon" aria-hidden="true" />
@@ -387,7 +396,7 @@ export function WalletPage() {
                 <i className="hp-spine-band" />
               </div>
 
-              <div className="hp-cover-leaf">
+              <div className={`hp-cover-leaf${bookPhase === "opening" ? " is-opening" : ""}`}>
                 <button
                   type="button"
                   className="hp-front-cover"
