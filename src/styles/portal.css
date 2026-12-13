@@ -3433,11 +3433,11 @@ body.dark-mode .hp-book-back-board {
 }
 .hp-cover-eyebrow {
   font-family: var(--f-title);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 9.5px;
+  font-weight: 800;
   letter-spacing: 0.2em;
-  color: rgba(124, 92, 44, 0.96);
-  text-shadow: 0 1px 2px rgba(10, 5, 2, 0.9);
+  color: rgba(172, 134, 76, 0.98);
+  text-shadow: 0 1px 2px rgba(6, 3, 1, 0.98), 0 0 8px rgba(10, 5, 2, 0.85);
 }
 .hp-cover-emblem-block {
   display: grid;
@@ -7581,4 +7581,44 @@ body.dark-mode .radial-toggle .winged-emblem {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* =====================================================================
+   ENCHANTED MAGIC WAND CURSOR
+   ===================================================================== */
+html,
+body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5.2 4.2L6 6.2L8 7L6 7.8L5.2 9.8L4.4 7.8L2.4 7L4.4 6.2Z' fill='%23f5cc66' stroke='%235a3914' stroke-width='0.6'/%3E%3Cpath d='M7.2 7.2L26.8 26.8' stroke='%232c1608' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M7.2 7.2L26.8 26.8' stroke='%236b3e1b' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M20.5 20.5L26.8 26.8' stroke='%233d1f0d' stroke-width='3.6' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='19.5' r='1.5' fill='%23d4a44a'/%3E%3C/svg%3E") 4 4, auto;
+}
+a,
+button,
+[role="button"],
+select,
+summary,
+label[for],
+.pill,
+.btn,
+.nav-link,
+.theme-toggle.theme-orb-btn,
+.radial-toggle,
+.notification-btn,
+.profile-pill,
+.event-card,
+.modal-close,
+.hp-book-stage.phase-closed,
+.hp-front-cover,
+.hp-index-row,
+.hp-turn-btn,
+.hp-page-dot,
+.hp-seal-btn {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='5.5' cy='5.5' r='4.2' fill='%23f8d56b' fill-opacity='0.38'/%3E%3Cpath d='M5.5 1.8L6.5 4.5L9.2 5.5L6.5 6.5L5.5 9.2L4.5 6.5L1.8 5.5L4.5 4.5Z' fill='%23ffe68c' stroke='%236e4214' stroke-width='0.6'/%3E%3Cpath d='M7.6 7.6L27 27' stroke='%232c1608' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M7.6 7.6L27 27' stroke='%2378461e' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M20.5 20.5L27 27' stroke='%2343220d' stroke-width='3.8' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='19.5' r='1.6' fill='%23f0c24b'/%3E%3C/svg%3E") 5 5, pointer;
+}
+button:disabled,
+.btn:disabled,
+.radial-toggle[disabled] {
+  cursor: not-allowed;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+textarea {
+  cursor: text;
 }

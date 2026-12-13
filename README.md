@@ -24,10 +24,15 @@ Campusly is a React single-page college event management and campus engagement a
     │   └── defaults.js               # Default events, gallery items, bus routes, form sanitizer
     ├── utils/
     │   ├── dates.js                  # Event date helpers
+    │   ├── profile.js                # Profile completion validation helpers
     │   ├── qr.js                     # Pure-JS QR generator + BarcodeDetector/jsQR decoder
     │   ├── avatars.js                # 16 preset SVG avatar array (house students & artifacts)
     │   ├── achievements.js           # Levels, medals, and achievement badge definitions
     │   └── certificates.js           # Category-themed SVG certificates & PNG/SVG/poster export
+    ├── assets/
+    │   ├── castle-bg.jpg             # Atmospheric twilight castle backdrop
+    │   ├── passbook-closed.jpg       # Weathered dark walnut calfskin book cover texture
+    │   └── passbook-open.jpg         # Open antique parchment folio spread
     ├── components/
     │   ├── AmbientBackground.jsx     # Continuous layered background & subtle floating dust canvas
     │   ├── CampusPulse.jsx           # Home Promise telemetry panel (Promise.all + Promise.race)
@@ -38,10 +43,11 @@ Campusly is a React single-page college event management and campus engagement a
     │   ├── FormBuilder.jsx           # Dynamic organiser registration form builder
     │   ├── LoadingSplash.jsx         # Atmospheric loading overlay
     │   ├── ModalHost.jsx             # Centralized modal & toast host
-    │   ├── Navbar.jsx                # Sticky glass navbar, notifications popover, profile menu
+    │   ├── Navbar.jsx                # Sticky glass navbar, notifications popover, fortune-globe toggle
+    │   ├── ThemeOrbButton.jsx        # Crystal fortune-globe on ornate stand for Light/Dark toggle
     │   ├── Footer.jsx                # Role-aware editorial footer
     │   ├── QrCode.jsx                # Scannable SVG QR component
-    │   ├── RadialNav.jsx             # Concentric radial wheel navigation (wheel/swipe/keyboard)
+    │   ├── RadialNav.jsx             # Golden Snitch trigger & concentric radial wheel navigation
     │   └── modals/                   # Event, registration, Owl Post, avatar cropper, wizards, manage
     ├── pages/
     │   ├── SignUpPage.jsx
@@ -64,14 +70,14 @@ Campusly is a React single-page college event management and campus engagement a
 ## Preserved Features
 
 - **Authentication & Dual-Mode Accounts**: Sign up (with College, Roll No, Degree, Year, Role) & Sign in (Firebase or PBKDF2 local fallback), plus instant Participant / Organizer mode switching.
-- **Home & Campus Pulse**: 3D featured event carousel, 4 house-accented feature cards, and **Campus Pulse** powered by `Promise.all`, `Promise.race` (5 s timeout), and `async/await`.
-- **Events & Registration Flow**: Spotlight carousel, live search & category filters, organiser scope toggle, Individual & Team registration forms with organiser-defined custom fields, and **Owl Post** confirmation delivery (`new Promise` + `.then().catch().finally()` auto-retry).
-- **Digital Wallet**: Frosted burgundy-and-gold glass pocket with fanned category-coded pass cards, pointer-tracking arrow, keyboard/swipe controls, scannable QR ticket panel, and full pass modal.
-- **Transport**: 4-step college bus reservation wizard, carpool ride offer & request wizards, accept/decline rider management, and organiser transport demand dashboard.
+- **Homepage Entry & Profile Completion Guard**: Opens directly onto the editorial homepage (`/`), persists profile updates across refreshes, and prompts incomplete profiles before event registration or creation.
+- **Events & Registration Flow**: Spotlight carousel, live search & category filters, organiser scope toggle, Solo & dynamic Team registration (add/remove teammates up to the organiser's limit with required `*` fields and strict 10-digit phone validation), and **Owl Post** confirmation delivery (`new Promise` + `.then().catch().finally()` auto-retry).
+- **Passbook (`WalletPage`)**: Antique weathered walnut-leather Passbook that opens to a *"I solemnly swear that I am up to no good."* Marauder's Oath & Pass Index spread, followed by passes sorted nearest-upcoming first with concluded events archived at the end, scannable QR leaves, and full pass inspection modal.
+- **Transport**: 4-step college bus reservation wizard with animated bus header accent, carpool ride offer & request wizards, accept/decline rider management, and organiser transport demand dashboard.
 - **Gallery**: Event-scoped photo albums, poster SVG download, local team photo uploads (`FileReader`), deletion for uploaders/organisers, and demo social share actions.
 - **Profile, Medals & Avatar Studio**: Synced Explorer levels/medals (Bronze → Silver → Gold → Legend), role-specific achievement badges, edit profile modal, and 16 preset avatars rendered from an array plus drag-and-drop image cropper.
-- **Organizer Studio**: Create Event with dynamic Form Builder, Manage Dashboard (Participants, Form Editor, date-gated Attendance, and themed SVG/PNG Certificates), and QR Pass Scanner (`BarcodeDetector` + `jsQR`).
-- **Radial Wheel Navigation**: Concentric quarter-circle wheel with mouse-wheel, touch-swipe, and keyboard arrow rotation plus Escape/backdrop scroll lock.
+- **Organizer Studio**: Deep maroon organizer theme, Create Event with dynamic Form Builder, Manage Dashboard (Participants, Form Editor, date-gated Attendance, and themed SVG/PNG Certificates), and QR Pass Scanner (`BarcodeDetector` + `jsQR`).
+- **Golden Snitch Radial Wheel, Fortune-Globe Theme Toggle & Magic Wand Cursor**: Concentric navigation wheel triggered by an animated Golden Snitch (`Navigate ✦`), a glowing crystal fortune-globe on an ornate stand for Light/Dark mode switching, and an enchanted magic wand pointer.
 
 ## Setup & Run
 
