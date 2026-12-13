@@ -8125,6 +8125,47 @@ body.dark-mode .radial-toggle .winged-emblem {
 }
 
 /* =====================================================================
+   ANTIQUE DECKLED PARCHMENT OPEN SPREAD
+   ===================================================================== */
+.hp-open-book {
+  background:
+    linear-gradient(180deg, rgba(46, 26, 14, 0.94), rgba(32, 17, 9, 0.98)) !important;
+  border: 2px solid rgba(114, 72, 34, 0.72) !important;
+  box-shadow:
+    0 24px 52px rgba(8, 4, 2, 0.62),
+    inset 0 0 24px rgba(18, 9, 4, 0.75) !important;
+}
+
+.hp-spread-page {
+  background:
+    radial-gradient(ellipse at 24% 18%, rgba(255, 248, 226, 0.55), transparent 55%),
+    radial-gradient(ellipse at 82% 84%, rgba(168, 120, 62, 0.24), transparent 52%),
+    linear-gradient(135deg, #f3e4c3 0%, #e6cf9f 52%, #d8ba82 100%) !important;
+  color: #36200f !important;
+  border-color: rgba(124, 84, 40, 0.42) !important;
+}
+
+.hp-spread-page--left {
+  box-shadow:
+    inset -18px 0 26px rgba(86, 52, 20, 0.22),
+    inset 6px 0 12px rgba(120, 78, 36, 0.14) !important;
+}
+
+.hp-spread-page--right {
+  box-shadow:
+    inset 18px 0 26px rgba(86, 52, 20, 0.22),
+    inset -6px 0 12px rgba(120, 78, 36, 0.14) !important;
+}
+
+.hp-spread-page .hp-pass-card,
+.hp-spread-page .hp-pass-meta,
+.hp-spread-page .hp-pass-qr-box {
+  background: transparent !important;
+  border-color: rgba(110, 70, 32, 0.34) !important;
+  box-shadow: none !important;
+}
+
+/* =====================================================================
    SCULPTED ELDER WAND CURSOR (64x64)
    Disabled on touchscreen devices (requires fine pointer + hover)
    ===================================================================== */
