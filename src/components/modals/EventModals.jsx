@@ -205,8 +205,11 @@ export function RegisterEventModal({ eventId }) {
     };
   };
 
-  const handleSubmit = (e) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (event.registered >= event.seats) {
       showToast("This event is currently full.");
       return;
@@ -271,8 +274,13 @@ export function RegisterEventModal({ eventId }) {
       };
     }
 
-    if (registerForEvent(eventId, data)) {
-      openModal("registrationSuccess", { eventId });
+    setSubmitting(true);
+    try {
+      if (await registerForEvent(eventId, data)) {
+        openModal("registrationSuccess", { eventId });
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -425,8 +433,8 @@ export function RegisterEventModal({ eventId }) {
         )}
 
         <div className="registration-actions">
-          <button type="submit" className="btn btn-dark">
-            Submit registration ↗
+          <button type="submit" className="btn btn-dark" disabled={submitting}>
+            {submitting ? "Submitting..." : "Submit registration ↗"}
           </button>
           <button type="button" className="btn btn-light" onClick={() => openModal("eventDetail", { eventId })}>
             Back

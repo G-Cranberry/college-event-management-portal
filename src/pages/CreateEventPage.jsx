@@ -21,6 +21,7 @@ export function CreateEventPage() {
   const [description, setDescription] = useState("");
   const [formFields, setFormFields] = useState(() => defaultFormFields("individual"));
   const [builderDirty, setBuilderDirty] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleModeChange = (nextMode) => {
     setRegistrationMode(nextMode);
@@ -34,8 +35,9 @@ export function CreateEventPage() {
     setFormFields(next);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const names = new Set();
     for (const f of formFields) {
       if (!String(f.label || "").trim()) {
@@ -54,19 +56,24 @@ export function CreateEventPage() {
       }
     }
 
-    const ok = publishEvent({
-      title,
-      category,
-      date,
-      time,
-      venue,
-      seats,
-      registrationMode,
-      teamRange,
-      description,
-      formFields
-    });
-    if (ok) navigate("/manage");
+    setSubmitting(true);
+    try {
+      const ok = await publishEvent({
+        title,
+        category,
+        date,
+        time,
+        venue,
+        seats,
+        registrationMode,
+        teamRange,
+        description,
+        formFields
+      });
+      if (ok) navigate("/manage");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -191,8 +198,8 @@ export function CreateEventPage() {
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn btn-dark">
-              Publish event ↗
+            <button type="submit" className="btn btn-dark" disabled={submitting}>
+              {submitting ? "Publishing..." : "Publish event ↗"}
             </button>
             <button type="button" className="btn btn-light" onClick={() => navigate("/manage")}>
               Cancel

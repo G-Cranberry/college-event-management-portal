@@ -1,26 +1,196 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Profile: only the owner; role can't be changed after sign-up.
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isDefaultEventId(evId) {
+      return evId in [1, 2, 3, 4, 5, 6] || evId in ['1', '2', '3', '4', '5', '6'];
+    }
+
+    function eventDocExists(eventId) {
+      return exists(/databases/$(database)/documents/events/$(string(eventId)));
+    }
+
+    function eventCreator(eventId) {
+      return eventDocExists(eventId)
+        ? get(/databases/$(database)/documents/events/$(string(eventId))).data.get('createdBy', '')
+        : '';
+    }
+
+    function isEventOwner(eventId) {
+      return isSignedIn() && eventCreator(eventId) == request.auth.uid;
+    }
+
+    function canManageEventRecords(eventId) {
+      return isEventOwner(eventId)
+        || (isSignedIn() && isDefaultEventId(eventId) && eventCreator(eventId) == '');
+    }
+
+    function isCarpoolDriver(rideId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/carpools/$(rideId))
+        && get(/databases/$(database)/documents/carpools/$(rideId)).data.uid == request.auth.uid;
+    }
+
+    // 1. Users: private to the account owner; signup role validated and locked after creation.
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
                     && request.resource.data.role in ['attendee', 'organiser'];
-      allow update: if request.auth != null && request.auth.uid == uid
+      allow update: if isOwner(uid)
                     && request.resource.data.role == resource.data.role;
     }
-    // Each user's registrations, certificates and attendance.
-    match /userData/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    // 2. Events: publicly readable (homepage & /events); creator owns edits/deletes;
+    // signed-in attendees may only update registration count (`registered` + `updatedAt`).
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        request.resource.data.createdBy == request.auth.uid ||
+        (isDefaultEventId(eventId) && (!('createdBy' in request.resource.data) || request.resource.data.createdBy == ''))
+      );
+      allow update: if isSignedIn() && (
+        resource.data.createdBy == request.auth.uid ||
+        (isDefaultEventId(eventId) && (!('createdBy' in resource.data) || resource.data.createdBy == '')) ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registered', 'updatedAt'])
+      );
+      allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
     }
-    // Events, pass registry, gallery, rides, bus bookings: shared by all signed-in users.
-    match /shared/{key} {
-      allow read, write: if request.auth != null;
+
+    // 3. Registrations: attendee creates/reads/cancels own registration; event organiser reads their event's registrations.
+    match /registrations/{regId} {
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.eventCreatedBy == request.auth.uid
+      );
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.eventCreatedBy == eventCreator(request.resource.data.eventId);
+      allow update: if canManageEventRecords(resource.data.eventId);
+      allow delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        canManageEventRecords(resource.data.eventId)
+      );
     }
-    // Notifications: organisers write to attendees, so any signed-in user may write.
-    match /notifs/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null;
+
+    // 4. Passes: attendee creates/reads/deletes own pass; event organiser updates attendance & certificate fields.
+    match /passes/{passNo} {
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.eventCreatedBy == request.auth.uid ||
+        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+      );
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.eventCreatedBy == eventCreator(request.resource.data.eventId)
+                    && request.resource.data.attended == false
+                    && request.resource.data.certificate == null;
+      allow update: if canManageEventRecords(resource.data.eventId);
+      allow delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        canManageEventRecords(resource.data.eventId)
+      );
+    }
+
+    // 5. Attendance: attendee and event organiser can read; ONLY the event organiser can mark/update attendance.
+    match /attendance/{passNo} {
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.eventCreatedBy == request.auth.uid ||
+        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+      );
+      allow create, update: if canManageEventRecords(request.resource.data.eventId);
+      allow delete: if canManageEventRecords(resource.data.eventId);
+    }
+
+    // 6. Certificates: attendee and event organiser can read; ONLY the event organiser can issue/revoke certificates.
+    match /certificates/{passNo} {
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.eventCreatedBy == request.auth.uid ||
+        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+      );
+      allow create, update: if canManageEventRecords(request.resource.data.eventId);
+      allow delete: if canManageEventRecords(resource.data.eventId);
+    }
+
+    // 7. Custom certificate templates: strictly private to the template owner.
+    match /certTemplates/{templateId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 8. Bus bookings: signed-in users can read for live seat counts & transport demand; owner manages own booking.
+    match /busBookings/{bookingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 9. Carpools: signed-in users can browse rides; only driver (creator) can edit or cancel.
+    match /carpools/{rideId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 10. Ride requests: requester creates pending request & can cancel own request;
+    // ONLY the carpool driver can accept/decline status.
+    match /rideRequests/{reqId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'pending';
+      allow update: if isSignedIn()
+                    && (resource.data.driverUid == request.auth.uid || isCarpoolDriver(resource.data.rideId))
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                    && request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.driverUid == request.auth.uid ||
+        isCarpoolDriver(resource.data.rideId)
+      );
+    }
+
+    // 11. Gallery: signed-in users can view & upload; uploader or event organiser can delete.
+    match /gallery/{photoId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        canManageEventRecords(resource.data.eventId)
+      );
+      allow delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        canManageEventRecords(resource.data.eventId)
+      );
+    }
+
+    // 12. Favourites: strictly private to the owner.
+    match /favourites/{favId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 13. Notifications: recipient reads/updates/deletes own notifications; any signed-in participant/organiser/driver can send.
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && resource.data.targetUid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.senderUid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.targetUid == request.auth.uid;
+    }
+
+    // 14. Achievements: strictly private to the owner.
+    match /achievements/{uid} {
+      allow read, create, update: if isOwner(uid);
     }
   }
 }

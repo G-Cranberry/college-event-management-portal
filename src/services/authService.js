@@ -1,9 +1,7 @@
-import { CAMPUSLY_FIREBASE } from "./firebaseConfig";
+import { initFirebase, isFirebaseEnabled } from "./firebaseClient";
 
-const cfg = CAMPUSLY_FIREBASE;
-const useFirebase = !!(cfg && cfg.apiKey && cfg.projectId && !/YOUR_/i.test(cfg.apiKey));
+const useFirebase = isFirebaseEnabled;
 const mode = useFirebase ? "firebase" : "local";
-const FIREBASE_VERSION = "10.12.5";
 
 const PROFILE_CACHE_PREFIX = "campuslyProfileCache:";
 
@@ -167,265 +165,15 @@ const remoteProvider = (() => {
   let db;
   let loading;
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[src="${src}"]`)) {
-        resolve();
-        return;
-      }
-      const el = document.createElement("script");
-      el.src = src;
-      el.async = false;
-      el.onload = resolve;
-      el.onerror = () => reject(fail("Couldn't load Firebase. Check your internet connection."));
-      document.head.appendChild(el);
-    });
-  }
-
   function init() {
     if (!loading) {
-      const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
-      loading = Promise.all([
-        loadScript(base + "firebase-app-compat.js"),
-        loadScript(base + "firebase-auth-compat.js"),
-        loadScript(base + "firebase-firestore-compat.js")
-      ]).then(() => {
-        if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
-        auth = window.firebase.auth();
-        db = window.firebase.firestore();
+      loading = initFirebase().then((services) => {
+        auth = services.auth;
+        db = services.db;
       });
     }
     return loading;
   }
-
-  const USER_BASES = [
-    "campuslyRegistrations",
-    "campuslyRegistrationDetails",
-    "campuslyCertificates",
-    "campuslyAttendanceStats",
-    "campuslyAttendanceRecords"
-  ];
-  const SHARED_KEYS = [
-    "campuslyEvents",
-    "campuslyPassRegistry",
-    "campuslyGalleryItems",
-    "campuslyRides",
-    "campuslyBusBookings"
-  ];
-  const DIRTY = (key) => `campuslyCloudDirty:${key}`;
-  let cloudUid = null;
-  let cloudLive = false;
-  let cloudChanged = false;
-  const earlyWrites = new Set();
-  const rawSet = Storage.prototype.setItem;
-  const rawRemove = Storage.prototype.removeItem;
-
-  function mergeEvents(remoteList, localList) {
-    const out = new Map();
-    (Array.isArray(remoteList) ? remoteList : []).forEach((e) => e && out.set(String(e.id), e));
-    (Array.isArray(localList) ? localList : []).forEach((e) => e && out.set(String(e.id), e));
-    const all = [...out.values()];
-    const mine = all.filter((e) => Number(e.id) >= 1e12).sort((x, y) => Number(y.id) - Number(x.id));
-    return [...mine, ...all.filter((e) => !(Number(e.id) >= 1e12))];
-  }
-
-  const parseList = (s) => {
-    try {
-      const v = JSON.parse(s);
-      return Array.isArray(v) ? v : [];
-    } catch {
-      return [];
-    }
-  };
-
-  function target(key) {
-    if (SHARED_KEYS.includes(key)) return { ref: db.collection("shared").doc(key), field: "value" };
-    let m = key.match(/^(campuslyRegistrations|campuslyRegistrationDetails|campuslyCertificates|campuslyAttendanceStats|campuslyAttendanceRecords):(.+)$/);
-    if (m && m[2] === cloudUid) return { ref: db.collection("userData").doc(cloudUid), field: m[1] };
-    m = key.match(/^campuslyNotifications:(.+)$/);
-    if (m) return { ref: db.collection("notifs").doc(m[1]), field: "value" };
-    return null;
-  }
-
-  function push(key) {
-    const t = target(key);
-    if (!t) return Promise.resolve();
-    const value = localStorage.getItem(key);
-    if (value === null) return Promise.resolve();
-    if (key === "campuslyEvents") {
-      return db
-        .runTransaction(async (tx) => {
-          const snap = await tx.get(t.ref);
-          const remote = snap.exists && typeof snap.data().value === "string" ? snap.data().value : "[]";
-          const merged = JSON.stringify(mergeEvents(parseList(remote), parseList(value)));
-          tx.set(t.ref, { value: merged, updatedAt: Date.now() }, { merge: true });
-          return merged;
-        })
-        .then((merged) => {
-          if (localStorage.getItem(key) === value) {
-            rawRemove.call(localStorage, DIRTY(key));
-            if (merged !== value) {
-              rawSet.call(localStorage, key, merged);
-              cloudChanged = true;
-              window.dispatchEvent(new Event("campusly:cloud"));
-            }
-          }
-        })
-        .catch(() => {});
-    }
-    return t.ref
-      .set({ [t.field]: value, updatedAt: Date.now() }, { merge: true })
-      .then(() => {
-        if (localStorage.getItem(key) === value) rawRemove.call(localStorage, DIRTY(key));
-      })
-      .catch(() => {});
-  }
-
-  function patchStorage() {
-    if (Storage.prototype.setItem !== rawSet) return;
-    Storage.prototype.setItem = function (key, value) {
-      rawSet.call(this, key, value);
-      if (this !== window.localStorage || typeof key !== "string") return;
-      if (!cloudLive) {
-        earlyWrites.add(key);
-        return;
-      }
-      if (target(key)) {
-        rawSet.call(this, DIRTY(key), "1");
-        push(key);
-      }
-    };
-  }
-
-  function mergeById(remoteList, localList, keyField = "id") {
-    const out = new Map();
-    (Array.isArray(remoteList) ? remoteList : []).forEach((item) => {
-      if (item && item[keyField] !== undefined) out.set(String(item[keyField]), item);
-    });
-    (Array.isArray(localList) ? localList : []).forEach((item) => {
-      if (item && item[keyField] !== undefined) out.set(String(item[keyField]), item);
-    });
-    return [...out.values()];
-  }
-
-  let watching = false;
-  let watchUnsubs = [];
-  function stopWatching() {
-    watchUnsubs.forEach((unsub) => {
-      try {
-        unsub();
-      } catch {
-        // ignore unsubscribe errors
-      }
-    });
-    watchUnsubs = [];
-    watching = false;
-    cloudLive = false;
-    cloudUid = null;
-  }
-
-  function watchEvents() {
-    if (watching) return;
-    watching = true;
-    SHARED_KEYS.forEach((docKey) => {
-      const unsub = db
-        .collection("shared")
-        .doc(docKey)
-        .onSnapshot(
-          (snap) => {
-            if (snap.metadata.hasPendingWrites || !snap.exists) return;
-            const remote = snap.data().value;
-            const local = localStorage.getItem(docKey);
-            if (typeof remote !== "string" || remote === local) return;
-            const isDirty = !!localStorage.getItem(DIRTY(docKey));
-            let nextVal = remote;
-            if (docKey === "campuslyEvents") {
-              const localList = parseList(local);
-              const remoteList = parseList(remote);
-              if (isDirty) {
-                nextVal = JSON.stringify(mergeEvents(remoteList, localList));
-              } else {
-                const remoteIds = new Set(remoteList.map((e) => e && String(e.id)));
-                const unsynced = localList.filter((e) => e && Number(e.id) >= 1e12 && !remoteIds.has(String(e.id)));
-                nextVal = JSON.stringify(mergeEvents(remoteList, unsynced));
-              }
-            } else if (docKey === "campuslyGalleryItems" && isDirty) {
-              nextVal = JSON.stringify(mergeById(parseList(remote), parseList(local), "id"));
-            } else if (docKey === "campuslyPassRegistry" && isDirty) {
-              nextVal = JSON.stringify(mergeById(parseList(remote), parseList(local), "passNo"));
-            }
-            if (nextVal === local) return;
-            rawSet.call(localStorage, docKey, nextVal);
-            cloudChanged = true;
-            window.dispatchEvent(new Event("campusly:cloud"));
-          },
-          () => {}
-        );
-      watchUnsubs.push(unsub);
-    });
-  }
-
-  function flushDirty() {
-    if (!cloudLive) return;
-    SHARED_KEYS.forEach((key) => {
-      if (localStorage.getItem(DIRTY(key))) push(key);
-    });
-  }
-
-  window.addEventListener("online", flushDirty);
-  window.addEventListener("focus", flushDirty);
-
-  async function hydrate(uid) {
-    stopWatching();
-    cloudUid = uid;
-    const get = (ref) => ref.get().then((s) => (s.exists ? s.data() : null)).catch(() => null);
-    const [userDoc, notifDoc, ...sharedDocs] = await Promise.all([
-      get(db.collection("userData").doc(uid)),
-      get(db.collection("notifs").doc(uid)),
-      ...SHARED_KEYS.map((k) => get(db.collection("shared").doc(k)))
-    ]);
-    const jobs = [];
-    const apply = (key, doc, field) => {
-      const remote = doc && typeof doc[field] === "string" ? doc[field] : null;
-      const local = localStorage.getItem(key);
-      if (key === "campuslyEvents" && remote !== null && local !== null && remote !== local) {
-        const remoteList = parseList(remote);
-        const localList = parseList(local);
-        const keepLocalEdits = localStorage.getItem(DIRTY(key)) || earlyWrites.has(key);
-        const remoteIds = new Set(remoteList.map((e) => e && String(e.id)));
-        const fallbackCustom = keepLocalEdits
-          ? localList
-          : localList.filter((e) => e && Number(e.id) >= 1e12 && !remoteIds.has(String(e.id)));
-        const merged = JSON.stringify(mergeEvents(remoteList, fallbackCustom));
-        if (merged !== local) cloudChanged = true;
-        rawSet.call(localStorage, key, merged);
-        if (merged !== remote) jobs.push(["push", key]);
-      } else if (key === "campuslyGalleryItems" && remote !== null && local !== null && remote !== local) {
-        const merged = JSON.stringify(
-          mergeById(parseList(remote), localStorage.getItem(DIRTY(key)) || earlyWrites.has(key) ? parseList(local) : [], "id")
-        );
-        if (merged !== local) cloudChanged = true;
-        rawSet.call(localStorage, key, merged);
-        if (merged !== remote) jobs.push(["push", key]);
-      } else if ((localStorage.getItem(DIRTY(key)) || earlyWrites.has(key)) && local !== null) {
-        jobs.push(["push", key]);
-      } else if (remote !== null) {
-        if (remote !== local) cloudChanged = true;
-        rawSet.call(localStorage, key, remote);
-      } else if (local !== null) {
-        jobs.push(["push", key]);
-      }
-    };
-    USER_BASES.forEach((base) => apply(`${base}:${uid}`, userDoc, base));
-    apply(`campuslyNotifications:${uid}`, notifDoc, "value");
-    SHARED_KEYS.forEach((k, i) => apply(k, sharedDocs[i], "value"));
-    earlyWrites.clear();
-    cloudLive = true;
-    await Promise.all(jobs.map(([, key]) => push(key)));
-    watchEvents();
-  }
-
-  if (useFirebase) patchStorage();
 
   const toSession = (user, profile) => ({ ...profile, uid: user.uid, email: user.email || profile.email });
 
@@ -530,11 +278,7 @@ const remoteProvider = (() => {
   };
 
   return {
-    cloudChanged: () => {
-      const c = cloudChanged;
-      cloudChanged = false;
-      return c;
-    },
+    cloudChanged: () => false,
     ready: () =>
       init()
         .then(async () => {
@@ -565,11 +309,6 @@ const remoteProvider = (() => {
               role: preferredRole
             });
             store.setUser(session);
-            try {
-              await hydrate(redirectCred.user.uid);
-            } catch {
-              // Stay signed in with cached local data
-            }
             return session;
           }
           return new Promise((resolve) => {
@@ -601,11 +340,6 @@ const remoteProvider = (() => {
                           });
                   }
                   store.setUser(profile);
-                  try {
-                    await hydrate(user.uid);
-                  } catch {
-                    // Stay signed in with cached local data
-                  }
                   resolve(profile);
                 } catch {
                   store.clear();
@@ -641,11 +375,6 @@ const remoteProvider = (() => {
       cred.user.sendEmailVerification().catch(() => {});
       const session = toSession(cred.user, profile);
       store.setUser(session);
-      try {
-        await hydrate(cred.user.uid);
-      } catch {
-        // Continue cleanly
-      }
       return session;
     }),
     signIn: wrap(async (emailRaw, password) => {
@@ -654,11 +383,6 @@ const remoteProvider = (() => {
         const cred = await auth.signInWithEmailAndPassword(email, password);
         const session = await loadProfile(cred.user);
         store.setUser(session);
-        try {
-          await hydrate(cred.user.uid);
-        } catch {
-          // Continue with local cache if Firestore sync fails
-        }
         return session;
       } catch (err) {
         const localAttempt = await localProvider.signIn(email, password).catch(() => null);
@@ -695,11 +419,6 @@ const remoteProvider = (() => {
         role: requestedRole
       });
       store.setUser(session);
-      try {
-        await hydrate(cred.user.uid);
-      } catch {
-        // Continue with local session if Firestore is unreachable
-      }
       return session;
     }),
     reset: wrap(async (email) => {
@@ -707,7 +426,6 @@ const remoteProvider = (() => {
       await auth.sendPasswordResetEmail(normEmail(email));
     }),
     signOut: wrap(async () => {
-      stopWatching();
       await auth.signOut();
       store.clear();
     }),

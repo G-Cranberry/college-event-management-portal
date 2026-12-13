@@ -100,10 +100,13 @@ export function FormEditorModal({ eventId }) {
     }))
   );
 
+  const [saving, setSaving] = useState(false);
+
   if (!event || !isOwnEvent(event)) return null;
   const count = eventRegistry(eventId).length;
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
     const names = new Set();
     for (const f of fields) {
       if (!String(f.label || "").trim()) {
@@ -121,8 +124,13 @@ export function FormEditorModal({ eventId }) {
         return;
       }
     }
-    updateEventForm(eventId, fields);
-    closeModal();
+    setSaving(true);
+    try {
+      const ok = await updateEventForm(eventId, fields);
+      if (ok !== false) closeModal();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -136,8 +144,8 @@ export function FormEditorModal({ eventId }) {
       )}
       <FormBuilder fields={fields} mode={mode} onChange={setFields} />
       <div className="modal-actions-row">
-        <button type="button" className="btn btn-dark" onClick={handleSave}>
-          Save form
+        <button type="button" className="btn btn-dark" onClick={handleSave} disabled={saving}>
+          {saving ? "Saving..." : "Save form"}
         </button>
         <button type="button" className="btn btn-light" onClick={closeModal}>
           Cancel
@@ -689,7 +697,7 @@ export function PosterStudioModal({ eventId }) {
     setBusy(true);
     try {
       const dataUrl = await renderPosterPngDataUrl(selectedEvent, posterOptions);
-      postEventPoster({
+      await postEventPoster({
         eventId: selectedEvent.id,
         dataUrl,
         title: `${title || selectedEvent.title} — Official Poster`,
