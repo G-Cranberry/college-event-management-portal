@@ -98,13 +98,15 @@ export const DEFAULT_EVENTS = [
 ];
 
 export const DEFAULT_GALLERY_ITEMS = [
-  { id: "demo-1", eventId: 1, src: DEFAULT_EVENTS[0].image, title: "Hack the Campus — Opening", caption: "Innovation Lab · Tech Society", teamMember: "Tech Society Team", demo: true },
-  { id: "demo-1b", eventId: 1, src: "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=80", title: "Hack the Campus — Team Huddle", caption: "Innovation Lab", teamMember: "Aarav · Team Lead", demo: true },
-  { id: "demo-2", eventId: 2, src: DEFAULT_EVENTS[1].image, title: "Rang — Stage Lights", caption: "Open Air Theatre · Cultural Committee", teamMember: "Cultural Committee", demo: true },
-  { id: "demo-2b", eventId: 2, src: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80", title: "Rang — Backstage", caption: "Open Air Theatre", teamMember: "Nandita · Media Team", demo: true },
-  { id: "demo-3", eventId: 3, src: DEFAULT_EVENTS[2].image, title: "Campus Cup — Finals", caption: "Main Sports Ground · Sports Council", teamMember: "Sports Council", demo: true },
-  { id: "demo-3b", eventId: 3, src: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1000&q=80", title: "Campus Cup — Team Moments", caption: "Main Sports Ground", teamMember: "UV · Sports Media", demo: true },
-  { id: "demo-4", eventId: 6, src: DEFAULT_EVENTS[5].image, title: "Unplugged Sessions — Live", caption: "Student Plaza · Music Society", teamMember: "Music Society", demo: true }
+  { id: "demo-1", eventId: 1, src: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1000&q=80", title: "Hack the Campus — Coding Sprint", caption: "24-hour build floor at Innovation Lab", teamMember: "Tech Society Team", demo: true },
+  { id: "demo-1b", eventId: 1, src: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1000&q=80", title: "Hack the Campus — Demo Pitch", caption: "Teams presenting prototypes to judges", teamMember: "Aarav · Team Lead", demo: true },
+  { id: "demo-2", eventId: 2, src: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=80", title: "Rang — Main Stage Crowd", caption: "Open Air Theatre · Cultural Committee", teamMember: "Cultural Committee", demo: true },
+  { id: "demo-2b", eventId: 2, src: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80", title: "Rang — Stage Lights & Finale", caption: "Evening spotlight performance", teamMember: "Nandita · Media Team", demo: true },
+  { id: "demo-3", eventId: 3, src: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=80", title: "Campus Cup — Track & Finals", caption: "Main Sports Ground · Sports Council", teamMember: "Sports Council", demo: true },
+  { id: "demo-3b", eventId: 3, src: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1000&q=80", title: "Campus Cup — Team Huddle", caption: "Inter-department championship", teamMember: "UV · Sports Media", demo: true },
+  { id: "demo-4", eventId: 4, src: "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=80", title: "Design Sprint — Wireframe Critique", caption: "Studio 2B · Design Guild", teamMember: "Design Guild", demo: true },
+  { id: "demo-5", eventId: 5, src: "https://images.unsplash.com/photo-1561214115-f2f134cc4912?auto=format&fit=crop&w=1000&q=80", title: "Canvas & Clay — Gallery Walk", caption: "Fine Arts Pavilion", teamMember: "Fine Arts Club", demo: true },
+  { id: "demo-6", eventId: 6, src: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1000&q=80", title: "Unplugged Sessions — Live", caption: "Student Plaza · Music Society", teamMember: "Music Society", demo: true }
 ];
 
 export const BUS_ROUTES = [

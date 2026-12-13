@@ -1474,7 +1474,9 @@ body.dark-mode .main-nav a.active {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .nav-auth-actions {
@@ -1484,8 +1486,8 @@ body.dark-mode .main-nav a.active {
 }
 
 .nav-auth-btn {
-  height: 40px;
-  padding: 0 16px;
+  height: 38px;
+  padding: 0 15px;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -1508,9 +1510,10 @@ body.dark-mode .main-nav a.active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 44px;
-  padding: 2px 0 0;
+  width: 32px;
+  height: 34px;
+  flex: none;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -1520,21 +1523,21 @@ body.dark-mode .main-nav a.active {
   transition: transform 0.25s var(--v2-ease);
 }
 .theme-toggle.theme-orb-btn:hover {
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 .theme-toggle.theme-orb-btn:active {
   transform: scale(0.95);
 }
 .theme-orb-aura {
   position: absolute;
-  top: 0;
+  top: 1px;
   left: 50%;
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
   border-radius: 50%;
   pointer-events: none;
-  filter: blur(7px);
+  filter: blur(5px);
   animation: themeOrbPulse 3.6s ease-in-out infinite;
 }
 .theme-orb-btn.is-dark .theme-orb-aura {
@@ -1547,9 +1550,9 @@ body.dark-mode .main-nav a.active {
   position: absolute;
   top: 2px;
   left: 50%;
-  width: 30px;
-  height: 30px;
-  margin-left: -15px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
   border-radius: 50%;
   pointer-events: none;
   animation: themeOrbSpin 7s linear infinite;
@@ -1566,8 +1569,8 @@ body.dark-mode .main-nav a.active {
 }
 .theme-orb-core {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   display: block;
   overflow: hidden;
@@ -1577,20 +1580,20 @@ body.dark-mode .main-nav a.active {
 .theme-orb-btn.is-dark .theme-orb-core {
   background: radial-gradient(circle at 34% 28%, #ffffff 0%, #c8e6ff 18%, #8b68ff 52%, #371c82 84%, #160a38 100%);
   box-shadow:
-    0 0 14px rgba(139, 92, 246, 0.82),
-    0 0 24px rgba(90, 178, 255, 0.45),
-    inset -3px -4px 8px rgba(10, 4, 28, 0.62);
+    0 0 10px rgba(139, 92, 246, 0.8),
+    0 0 18px rgba(90, 178, 255, 0.42),
+    inset -2px -3px 6px rgba(10, 4, 28, 0.62);
 }
 .theme-orb-btn.is-light .theme-orb-core {
   background: radial-gradient(circle at 34% 28%, #fffef6 0%, #ffe694 26%, #e79e36 62%, #9a381e 90%, #581917 100%);
   box-shadow:
-    0 0 14px rgba(240, 174, 58, 0.82),
-    0 0 24px rgba(255, 212, 114, 0.5),
-    inset -3px -4px 8px rgba(88, 25, 23, 0.45);
+    0 0 10px rgba(240, 174, 58, 0.8),
+    0 0 18px rgba(255, 212, 114, 0.48),
+    inset -2px -3px 6px rgba(88, 25, 23, 0.45);
 }
 .theme-orb-mist {
   position: absolute;
-  inset: -4px;
+  inset: -3px;
   border-radius: 50%;
   background:
     radial-gradient(circle at 65% 65%, rgba(255, 255, 255, 0.35), transparent 52%),
@@ -1600,23 +1603,23 @@ body.dark-mode .main-nav a.active {
 }
 .theme-orb-spec {
   position: absolute;
-  top: 4px;
-  left: 5px;
-  width: 7px;
-  height: 4px;
+  top: 3px;
+  left: 4px;
+  width: 5px;
+  height: 3px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.82);
   transform: rotate(-28deg);
-  filter: blur(0.4px);
+  filter: blur(0.3px);
 }
 .theme-orb-stand {
   position: relative;
-  width: 34px;
-  height: 18px;
-  margin-top: -8px;
+  width: 26px;
+  height: 13px;
+  margin-top: -6px;
   z-index: 3;
   color: #c8bfd6;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
   transition: color 0.3s ease;
 }
 .theme-orb-btn.is-light .theme-orb-stand {
@@ -1631,51 +1634,75 @@ body.dark-mode .main-nav a.active {
   to { transform: rotate(360deg); }
 }
 
-/* Notification bell */
+/* Woven Bird's Nest & White Hedwig Owl Notification Button */
 .notification-btn {
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 38px;
   border: 1px solid var(--v2-border-strong);
   border-radius: 14px;
   background: var(--v2-card);
   color: var(--ink);
   box-shadow: var(--v2-shadow-sm);
   transition: transform 0.2s, border-color 0.2s;
+  overflow: visible;
 }
 .notification-btn:hover {
   transform: translateY(-1px);
   border-color: var(--gold);
 }
-.notification-btn .bell-svg {
-  width: 19px;
-  height: 19px;
-  transform-origin: 50% 3px;
+.notification-btn .owlery-svg {
+  width: 32px;
+  height: 28px;
+  overflow: visible;
+}
+.owl-messenger {
+  transform-origin: 18px 15px;
+  animation: owlSwoopLand 0.68s var(--v2-ease) both, owlPerchFloat 3.4s 0.72s ease-in-out infinite;
+}
+@keyframes owlSwoopLand {
+  0% {
+    opacity: 0;
+    transform: translate(12px, -12px) scale(0.65) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-1px, 1px) scale(1.05) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+@keyframes owlPerchFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.2px); }
 }
 .notification-btn .notif-badge {
   position: absolute;
   display: none;
-  top: -6px;
-  right: -6px;
-  min-width: 19px;
-  height: 19px;
+  top: -7px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #e8566f, #9c1f3a);
-  color: #fff;
+  background: linear-gradient(135deg, #b8243b, #6f1222);
+  color: #fff8e4;
   font-size: 10.5px;
   font-weight: 700;
-  line-height: 19px;
+  line-height: 17px;
   text-align: center;
   border: 2px solid var(--paper);
+  box-shadow: 0 4px 10px rgba(80, 12, 24, 0.35);
 }
 .notification-btn.has-unread .notif-badge {
   display: block;
 }
 body.role-organiser .notification-btn .notif-badge {
-  background: linear-gradient(135deg, #3fd1a5, #11765a);
+  background: linear-gradient(135deg, #279470, #0f5c43);
 }
 
 /* Notification panel */
@@ -7178,24 +7205,28 @@ body.nav-locked {
 
 .radial-nav {
   position: fixed;
-  right: max(22px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  right: max(28px, env(safe-area-inset-right));
+  bottom: max(26px, env(safe-area-inset-bottom));
   z-index: 120;
-  width: 56px;
-  height: 56px;
+  width: 96px;
+  height: 64px;
+  display: grid;
+  place-items: center;
 }
 
 .radial-orbit {
   position: relative;
-  width: 56px;
-  height: 56px;
+  width: 96px;
+  height: 64px;
+  display: grid;
+  place-items: center;
 }
 
 .radial-toggle {
   position: relative;
   z-index: 8;
-  width: 72px;
-  height: 54px;
+  width: 96px;
+  height: 64px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -7214,10 +7245,10 @@ body.dark-mode .radial-toggle {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 52px;
-  height: 52px;
-  margin-left: -26px;
-  margin-top: -26px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  margin-top: -32px;
   border-radius: 50%;
   border: 1.5px dashed rgba(212, 162, 62, 0.52);
   box-shadow: 0 0 14px rgba(240, 194, 75, 0.22);
@@ -7301,8 +7332,8 @@ body.dark-mode .rt-nav-tag {
   animation: none;
 }
 .radial-toggle .winged-emblem {
-  width: 72px;
-  height: 42px;
+  width: 92px;
+  height: 54px;
   overflow: visible;
   filter: drop-shadow(0 6px 14px rgba(140, 92, 18, 0.42));
   transition: filter 0.3s ease;
@@ -7509,9 +7540,9 @@ body.dark-mode .radial-toggle .winged-emblem {
   position: fixed;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at 100% 100%, rgba(11, 9, 18, 0.62), rgba(11, 9, 18, 0.28) 60%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: radial-gradient(circle at 100% 100%, rgba(11, 9, 18, 0.32), rgba(11, 9, 18, 0.1) 60%);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -7901,7 +7932,7 @@ body.dark-mode .radial-toggle .winged-emblem {
     flex-shrink: 0;
   }
   .nav-actions {
-    gap: 6px;
+    gap: 8px;
   }
   .nav-auth-actions {
     gap: 6px;
@@ -7912,20 +7943,20 @@ body.dark-mode .radial-toggle .winged-emblem {
     font-size: 12px;
   }
   .theme-toggle.theme-orb-btn {
-    width: 38px;
-    height: 40px;
+    width: 30px;
+    height: 32px;
   }
   .theme-orb-core {
-    width: 21px;
-    height: 21px;
+    width: 17px;
+    height: 17px;
   }
   .theme-orb-stand {
-    width: 30px;
-    height: 16px;
-    margin-top: -7px;
+    width: 24px;
+    height: 12px;
+    margin-top: -5px;
   }
   .notification-btn {
-    width: 38px;
+    width: 40px;
     height: 38px;
   }
   .hp-book-stage {
@@ -8044,28 +8075,28 @@ body.dark-mode .radial-toggle .winged-emblem {
 
 @media (max-width: 760px) {
   .radial-nav {
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
-    width: 50px;
-    height: 50px;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: 78px;
+    height: 52px;
   }
   .radial-orbit {
-    width: 50px;
-    height: 50px;
+    width: 78px;
+    height: 52px;
   }
   .radial-toggle {
-    width: 62px;
-    height: 46px;
+    width: 78px;
+    height: 52px;
   }
   .radial-toggle .winged-emblem {
-    width: 60px;
-    height: 36px;
+    width: 76px;
+    height: 46px;
   }
   .snitch-compass-ring {
-    width: 44px;
-    height: 44px;
-    margin-left: -22px;
-    margin-top: -22px;
+    width: 52px;
+    height: 52px;
+    margin-left: -26px;
+    margin-top: -26px;
   }
   .radial-link {
     width: 44px;
@@ -8114,13 +8145,175 @@ body.dark-mode .radial-toggle .winged-emblem {
 }
 
 /* =====================================================================
-   ORIGINAL WAND CURSOR (PRE-DEC 3 GIT HISTORY 1b41421 / cfb42d6)
+   VINTAGE CRIMSON FOLIO COVER & AUTO PAGE-FLIP OPENING
+   ===================================================================== */
+.hp-front-cover--crimson {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(226, 185, 102, 0.14), transparent 52%),
+    linear-gradient(155deg, #6e1620 0%, #530e17 48%, #38070d 100%) !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(226, 185, 102, 0.55),
+    inset 0 0 28px rgba(18, 2, 5, 0.68),
+    0 24px 48px rgba(10, 4, 8, 0.58) !important;
+  overflow: hidden;
+}
+
+.hp-cover-botanical-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.92;
+}
+
+.hp-front-cover--crimson > *:not(.hp-cover-botanical-svg) {
+  position: relative;
+  z-index: 1;
+}
+
+.hp-auto-flip-stack {
+  position: absolute;
+  inset: 8px 10px 10px 20px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.hp-auto-flip-leaf {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 8px 8px 3px;
+  background:
+    linear-gradient(90deg, rgba(139, 98, 46, 0.22) 0%, rgba(244, 230, 198, 0.94) 14%, #ead7af 88%, #cdb17f 100%);
+  border: 1px solid rgba(118, 82, 40, 0.45);
+  box-shadow: inset 6px 0 14px rgba(84, 52, 20, 0.2);
+  transform-origin: left center;
+  animation: hpAutoFlipLeaf 0.55s cubic-bezier(0.32, 0.88, 0.42, 1) forwards;
+}
+
+.hp-auto-flip-leaf.leaf-1 { animation-delay: 0.10s; }
+.hp-auto-flip-leaf.leaf-2 { animation-delay: 0.22s; }
+.hp-auto-flip-leaf.leaf-3 { animation-delay: 0.34s; }
+.hp-auto-flip-leaf.leaf-4 { animation-delay: 0.46s; }
+
+@keyframes hpAutoFlipLeaf {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 0.92;
+  }
+  65% {
+    transform: rotateY(-120deg);
+    opacity: 0.75;
+  }
+  100% {
+    transform: rotateY(-160deg);
+    opacity: 0;
+  }
+}
+
+.hp-open-wrap.is-entered {
+  animation: hpBookFadeIn 0.36s ease-out both;
+}
+
+@keyframes hpBookFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =====================================================================
+   ANTIQUE DECKLED PARCHMENT OPEN SPREAD
+   ===================================================================== */
+.hp-open-book {
+  background:
+    linear-gradient(180deg, rgba(46, 26, 14, 0.94), rgba(32, 17, 9, 0.98)) !important;
+  border: 2px solid rgba(114, 72, 34, 0.72) !important;
+  box-shadow:
+    0 24px 52px rgba(8, 4, 2, 0.62),
+    inset 0 0 24px rgba(18, 9, 4, 0.75) !important;
+}
+
+.hp-spread-page {
+  background:
+    radial-gradient(ellipse at 24% 18%, rgba(255, 248, 226, 0.55), transparent 55%),
+    radial-gradient(ellipse at 82% 84%, rgba(168, 120, 62, 0.24), transparent 52%),
+    linear-gradient(135deg, #f3e4c3 0%, #e6cf9f 52%, #d8ba82 100%) !important;
+  color: #36200f !important;
+  border-color: rgba(124, 84, 40, 0.42) !important;
+}
+
+.hp-spread-page--left {
+  box-shadow:
+    inset -18px 0 26px rgba(86, 52, 20, 0.22),
+    inset 6px 0 12px rgba(120, 78, 36, 0.14) !important;
+}
+
+.hp-spread-page--right {
+  box-shadow:
+    inset 18px 0 26px rgba(86, 52, 20, 0.22),
+    inset -6px 0 12px rgba(120, 78, 36, 0.14) !important;
+}
+
+.hp-spread-page .hp-pass-card,
+.hp-spread-page .hp-pass-meta,
+.hp-spread-page .hp-pass-qr-box {
+  background: transparent !important;
+  border-color: rgba(110, 70, 32, 0.34) !important;
+  box-shadow: none !important;
+}
+
+/* =====================================================================
+   BIRDHOUSE & FLY-IN SNOWY OWL NOTIFICATION
+   ===================================================================== */
+.notification-btn {
+  width: 50px !important;
+  height: 44px !important;
+  padding: 2px !important;
+}
+
+.notification-btn .owlery-svg {
+  width: 44px !important;
+  height: 40px !important;
+  overflow: visible;
+}
+
+.owl-messenger {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: owlFlyIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes owlFlyIn {
+  0% {
+    opacity: 0;
+    transform: translate(28px, -16px) scale(0.75) rotate(14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-2px, -3px) scale(1.04) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+/* =====================================================================
+   SCULPTED ELDER WAND CURSOR (64x64)
    Disabled on touchscreen devices (requires fine pointer + hover)
    ===================================================================== */
 @media (hover: hover) and (pointer: fine) {
   *,
   html {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f3d9a4'/%3E%3Cstop offset='.35' stop-color='%23a8743a'/%3E%3Cstop offset='1' stop-color='%233a2212'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='1'/%3E%3Cstop offset='.35' stop-color='%23ffe08a' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffc84a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='5' cy='5' r='7.5' fill='url%28%23g%29'/%3E%3Cpath d='M5.5 4 L8 6.5 L43.5 40 Q46 42.5 43 45.5 Q40.5 47 38 44.5 Z' fill='%231a0f08' stroke='%231a0f08' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M5.5 4 L8 6.5 L43.5 40 Q46 42.5 43 45.5 Q40.5 47 38 44.5 Z' fill='url%28%23w%29'/%3E%3Cpath d='M9 8 L40 38' stroke='%23fff3d0' stroke-opacity='.55' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M31 29.5 L35 33.5 L33.5 35 L29.5 31Z' fill='%23e2a92b' stroke='%237a520c' stroke-width='.8'/%3E%3Cpath d='M5 1.5 L6.3 4 L9 5 L6.3 6 L5 8.5 L3.7 6 L1 5 L3.7 4Z' fill='%23fff' stroke='%23ffd36b' stroke-width='.6'/%3E%3C/svg%3E") 5 5, auto !important;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ew' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e8c488'/%3E%3Cstop offset='.32' stop-color='%2399622e'/%3E%3Cstop offset='.72' stop-color='%234a2612'/%3E%3Cstop offset='1' stop-color='%23211007'/%3E%3C/linearGradient%3E%3CradialGradient id='eg'%3E%3Cstop offset='0' stop-color='%23fffbe6'/%3E%3Cstop offset='.4' stop-color='%23f5c84c' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23f5c84c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='6' cy='6' r='8.5' fill='url(%23eg)'/%3E%3Cpath d='M6.5 5 L9.5 8 L58 53 Q61 56 57.5 59.5 Q54.5 61 51.5 58 Z' fill='%23160b05' stroke='%23160b05' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M6.5 5 L9.5 8 L58 53 Q61 56 57.5 59.5 Q54.5 61 51.5 58 Z' fill='url(%23ew)'/%3E%3Cpath d='M10 8.8 L51 49.5' stroke='%23ffefd0' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle cx='34' cy='33' r='2.9' fill='%2333170b' stroke='%23c48e3b' stroke-width='.9'/%3E%3Ccircle cx='40.2' cy='39.2' r='3.2' fill='%2333170b' stroke='%23c48e3b' stroke-width='.9'/%3E%3Ccircle cx='46.6' cy='45.6' r='3.5' fill='%2333170b' stroke='%23c48e3b' stroke-width='.9'/%3E%3Ccircle cx='53' cy='52' r='3.7' fill='%2333170b' stroke='%23c48e3b' stroke-width='.9'/%3E%3Ccircle cx='57.8' cy='56.8' r='2.9' fill='%23c48e3b'/%3E%3Cpath d='M6 1.5 L7.4 4.8 L10.7 6 L7.4 7.2 L6 10.5 L4.6 7.2 L1.3 6 L4.6 4.8Z' fill='%23fffdf2' stroke='%23ffd46b' stroke-width='.6'/%3E%3C/svg%3E") 5 5, auto !important;
   }
   a,
   button,
@@ -8144,7 +8337,7 @@ body.dark-mode .radial-toggle .winged-emblem {
   .hp-turn-btn,
   .hp-page-dot,
   .hp-seal-btn {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f3d9a4'/%3E%3Cstop offset='.35' stop-color='%23a8743a'/%3E%3Cstop offset='1' stop-color='%233a2212'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='1'/%3E%3Cstop offset='.35' stop-color='%23ffe08a' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffc84a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='5' cy='5' r='10' fill='url%28%23g%29'/%3E%3Cpath d='M5.5 4 L8 6.5 L43.5 40 Q46 42.5 43 45.5 Q40.5 47 38 44.5 Z' fill='%231a0f08' stroke='%231a0f08' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M5.5 4 L8 6.5 L43.5 40 Q46 42.5 43 45.5 Q40.5 47 38 44.5 Z' fill='url%28%23w%29'/%3E%3Cpath d='M9 8 L40 38' stroke='%23fff3d0' stroke-opacity='.55' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M31 29.5 L35 33.5 L33.5 35 L29.5 31Z' fill='%23e2a92b' stroke='%237a520c' stroke-width='.8'/%3E%3Cpath d='M5 1.5 L6.3 4 L9 5 L6.3 6 L5 8.5 L3.7 6 L1 5 L3.7 4Z' fill='%23fff' stroke='%23ffd36b' stroke-width='.6'/%3E%3C/svg%3E") 5 5, pointer !important;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='ew2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f7e2b2'/%3E%3Cstop offset='.32' stop-color='%23b5793a'/%3E%3Cstop offset='.72' stop-color='%234d2812'/%3E%3Cstop offset='1' stop-color='%23211007'/%3E%3C/linearGradient%3E%3CradialGradient id='eg2'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.42' stop-color='%23ffe078' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23f5c84c' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='6' cy='6' r='10.5' fill='url(%23eg2)'/%3E%3Cpath d='M6.5 5 L9.5 8 L58 53 Q61 56 57.5 59.5 Q54.5 61 51.5 58 Z' fill='%23160b05' stroke='%23160b05' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M6.5 5 L9.5 8 L58 53 Q61 56 57.5 59.5 Q54.5 61 51.5 58 Z' fill='url(%23ew2)'/%3E%3Cpath d='M10 8.8 L51 49.5' stroke='%23fff6da' stroke-opacity='.62' stroke-width='1.1' stroke-linecap='round'/%3E%3Ccircle cx='34' cy='33' r='2.9' fill='%2333170b' stroke='%23f0c24b' stroke-width='.95'/%3E%3Ccircle cx='40.2' cy='39.2' r='3.2' fill='%2333170b' stroke='%23f0c24b' stroke-width='.95'/%3E%3Ccircle cx='46.6' cy='45.6' r='3.5' fill='%2333170b' stroke='%23f0c24b' stroke-width='.95'/%3E%3Ccircle cx='53' cy='52' r='3.7' fill='%2333170b' stroke='%23f0c24b' stroke-width='.95'/%3E%3Ccircle cx='57.8' cy='56.8' r='2.9' fill='%23f0c24b'/%3E%3Cpath d='M6 1 L7.6 4.6 L11.2 6 L7.6 7.4 L6 11 L4.4 7.4 L.8 6 L4.4 4.6Z' fill='%23ffffff' stroke='%23ffd86b' stroke-width='.6'/%3E%3C/svg%3E") 5 5, pointer !important;
   }
   button:disabled,
   .btn:disabled,

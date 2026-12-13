@@ -128,11 +128,9 @@ export function Navbar() {
   const handleToggleNotifs = (e) => {
     e.stopPropagation();
     setProfileOpen(false);
-    setNotifOpen((prev) => {
-      const next = !prev;
-      if (next) markNotificationsRead();
-      return next;
-    });
+    const next = !notifOpen;
+    setNotifOpen(next);
+    if (next) markNotificationsRead();
   };
 
   const handleOpenNotif = (n) => {
@@ -253,19 +251,94 @@ export function Navbar() {
         <div className="nav-actions" ref={actionsRef}>
           <ThemeOrbButton theme={theme} onToggle={toggleTheme} />
 
-          {user ? (
-            <>
-              <button
+          <button
             type="button"
             className={`notification-btn ${unreadCount > 0 ? "has-unread" : ""}`}
             onClick={handleToggleNotifs}
-            aria-label="Notifications"
+            aria-label={unreadCount ? `Notifications (${unreadCount} unread owl messages)` : "Notifications"}
             aria-haspopup="true"
             aria-expanded={notifOpen}
             data-count={unreadCount > 9 ? "9+" : String(unreadCount)}
           >
-            <svg className="ico bell-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {NOTIF_ICONS.bell}
+            <svg className="owlery-svg" viewBox="0 0 40 36" fill="none" aria-hidden="true">
+              {/* Cozy wooden birdhouse roost */}
+              <g className="owlery-birdhouse">
+                {/* Base / perch */}
+                <rect x="6" y="30.5" width="24" height="3" rx="1.2" fill="#5e3a1a" stroke="#3a210d" strokeWidth="1" />
+                {/* Wooden house body */}
+                <path
+                  d="M9 17.5h18v13H9z"
+                  fill="#9b6a35"
+                  stroke="#4e2e12"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+                {/* Wood plank grain lines */}
+                <path
+                  d="M10 22.5h16M10 26.8h16"
+                  stroke="#6b4423"
+                  strokeWidth="0.9"
+                  strokeOpacity="0.65"
+                />
+                {/* Round entrance hole */}
+                <circle cx="18" cy="24" r="3.4" fill="#2c1709" stroke="#d4a056" strokeWidth="1" />
+                {/* Perch peg */}
+                <rect x="16.5" y="28.2" width="3" height="1.5" rx="0.7" fill="#d4a056" />
+                {/* Pitched shingled roof */}
+                <path
+                  d="M5.5 18.5 18 7.5l12.5 11"
+                  fill="#784622"
+                  stroke="#3a210d"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M7 18 18 8.6 29 18"
+                  stroke="#d4a056"
+                  strokeWidth="0.9"
+                  strokeOpacity="0.75"
+                  strokeLinecap="round"
+                />
+              </g>
+
+              {/* Snowy white speckled owl perched on the birdhouse until all notifications are cleared */}
+              {myNotifications.length > 0 && (
+                <g className="owl-messenger">
+                  {/* Plump snowy body */}
+                  <ellipse cx="22.5" cy="15.5" rx="6.8" ry="7.2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.15" />
+                  {/* Folded wings */}
+                  <path
+                    d="M16.2 14.2c-.8 3.1.4 6.2 3.1 7.2M28.8 14.2c.8 3.1-.4 6.2-3.1 7.2"
+                    fill="#f8fafc"
+                    stroke="#94a3b8"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                  />
+                  {/* Hedwig dark feather speckles */}
+                  <path
+                    d="M18.8 15.8h1.5M23.2 15.8h1.5M20.8 18.2h1.6M18.2 18.8h1.2M24.6 18.8h1.2M21.2 13.6h1.3"
+                    stroke="#64748b"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                  />
+                  {/* Owl head */}
+                  <circle cx="22.5" cy="8.6" r="4.9" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.15" />
+                  {/* Dark expressive eyes */}
+                  <circle cx="20.7" cy="8.2" r="1.05" fill="#1e1b24" />
+                  <circle cx="24.3" cy="8.2" r="1.05" fill="#1e1b24" />
+                  <circle cx="20.4" cy="7.9" r="0.3" fill="#ffffff" />
+                  <circle cx="24.0" cy="7.9" r="0.3" fill="#ffffff" />
+                  {/* Beak */}
+                  <path d="m21.7 9.6.8 1.5.8-1.5Z" fill="#e0942e" stroke="#8a5216" strokeWidth="0.7" />
+                  {/* Sealed parchment envelope with red wax seal at beak */}
+                  <g transform="translate(23 9.6) rotate(7)">
+                    <rect x="0" y="0" width="11" height="7.4" rx="1.2" fill="#fff7e2" stroke="#784622" strokeWidth="1.15" />
+                    <path d="m.4.5 5.1 3.6L10.6.5" stroke="#784622" strokeWidth="1.05" fill="none" />
+                    <circle cx="5.5" cy="4.3" r="1.3" fill="#b32034" />
+                  </g>
+                </g>
+              )}
             </svg>
             <span className="notif-badge">{unreadCount > 9 ? "9+" : unreadCount || ""}</span>
           </button>
@@ -292,21 +365,29 @@ export function Navbar() {
                 ) : (
                   <div className="notif-empty">
                     <span className="notif-empty-ico">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        {NOTIF_ICONS.bell}
+                      <svg viewBox="0 0 38 34" fill="none" aria-hidden="true">
+                        <ellipse cx="19" cy="21" rx="12" ry="3.4" fill="#6b4423" fillOpacity="0.26" stroke="#8a5a2b" strokeWidth="1.4" />
+                        <path d="M7 21c1.2 6.8 6.2 9.5 12 9.5s10.8-2.7 12-9.5" fill="#9b6a35" fillOpacity="0.78" stroke="#5e3a1a" strokeWidth="1.5" />
+                        <path d="M8.5 23.5c4.2 1.8 16.8 1.8 21 0M10.5 26.5c3.5 1.3 13.5 1.3 17 0" stroke="#d4a056" strokeWidth="1.2" strokeLinecap="round" />
                       </svg>
                     </span>
                     <strong>You're all caught up</strong>
-                    <p>Registrations, check-ins and certificates will show up here.</p>
+                    <p>
+                      {user
+                        ? "Registrations, check-ins and certificates will show up here."
+                        : "Sign in or register for an event to receive owl messages in this nest."}
+                    </p>
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          <button
-            type="button"
-            className="profile-chip"
+          {user ? (
+            <>
+              <button
+                type="button"
+                className="profile-chip"
             data-role={role}
             onClick={(e) => {
               e.stopPropagation();
