@@ -1,0 +1,16 @@
+{
+  "name": "campusly-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REST API for Campusly (Express + Firestore REST)",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "engines": { "node": ">=18" }
+}

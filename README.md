@@ -99,3 +99,34 @@ Campusly is a React single-page college event management and campus engagement a
    ```
 
 > **Auth note**: `src/services/firebaseConfig.js` preserves the repository's Firebase configuration. To run completely offline with local browser-only accounts, set `CAMPUSLY_FIREBASE = null` in `src/services/firebaseConfig.js` (see `SETUP-AUTH.md`).
+
+## REST API (`server/`)
+
+A small Express REST API sits beside the React app. It reads and writes the same Firestore `events`
+collection through the Firestore REST API, so `firestore.rules` still enforce ownership and privacy
+(write requests forward the caller's Firebase ID token; no secret keys are needed).
+
+```
+cd server
+npm install
+npm start        # http://localhost:4000
+npm test         # offline tests (Firestore is mocked)
+```
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/health` | – | Service status |
+| GET | `/api/events?q=&limit=` | – | List / search events |
+| GET | `/api/events/stats` | – | Event, seat and registration totals |
+| GET | `/api/events/:id` | – | One event |
+| POST | `/api/events` | Bearer token | Create event (`title`, `seats` required; `createdBy` comes from the token) |
+| DELETE | `/api/events/:id` | Bearer token | Delete your own event |
+
+Example:
+```
+curl http://localhost:4000/api/events?q=hack
+curl -X POST http://localhost:4000/api/events \
+  -H "Authorization: Bearer <FIREBASE_ID_TOKEN>" -H "Content-Type: application/json" \
+  -d '{"title":"Coding Contest","seats":30,"venue":"Main Hall"}'
+```
+Optional env vars: `PORT`, `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`.
