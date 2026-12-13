@@ -101,13 +101,23 @@ export function WalletPage() {
   }, [events, registrations, todayMs]);
 
   // Spread 0 = "I solemnly swear..." Marauder's Oath & Index first page; Spread 1..count = individual sorted passes
-  const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "open"
+  const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "opening" | "open"
   const [spreadIdx, setSpreadIdx] = useState(0);
+  const [flipState, setFlipState] = useState(null); // { key, dir: "next" | "prev" } | null
 
   const stageRef = useRef(null);
   const wheelLockRef = useRef(0);
   const dragStartRef = useRef(null);
   const didDragRef = useRef(false);
+  const openTimerRef = useRef(null);
+  const flipTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(openTimerRef.current);
+      clearTimeout(flipTimerRef.current);
+    };
+  }, []);
 
   const count = sortedPasses.length;
   const totalSpreads = count + 1;
@@ -123,11 +133,20 @@ export function WalletPage() {
   const level = getEventLevel(attendanceStats.attended);
 
   const openBooklet = useCallback(() => {
+    if (bookPhase !== "closed") return;
+    clearTimeout(openTimerRef.current);
     setSpreadIdx(0);
-    setBookPhase("open");
-  }, []);
+    setFlipState(null);
+    setBookPhase("opening");
+    openTimerRef.current = setTimeout(() => {
+      setBookPhase("open");
+    }, 660);
+  }, [bookPhase]);
 
   const closeBooklet = () => {
+    clearTimeout(openTimerRef.current);
+    clearTimeout(flipTimerRef.current);
+    setFlipState(null);
     setBookPhase("closed");
   };
 
@@ -136,7 +155,13 @@ export function WalletPage() {
       if (bookPhase !== "open") return;
       const wrapped = ((nextSpread % totalSpreads) + totalSpreads) % totalSpreads;
       if (wrapped === safeSpread) return;
+      const dir = nextSpread >= safeSpread ? "next" : "prev";
+      clearTimeout(flipTimerRef.current);
+      setFlipState({ key: Date.now(), dir });
       setSpreadIdx(wrapped);
+      flipTimerRef.current = setTimeout(() => {
+        setFlipState(null);
+      }, 540);
     },
     [bookPhase, totalSpreads, safeSpread]
   );
@@ -301,54 +326,84 @@ export function WalletPage() {
           didDragRef.current = false;
         }}
       >
-        {bookPhase === "closed" && (
-          <div className="hp-book-closed-wrap">
-            <div className="hp-book-3d">
-              <div className="hp-book-back-board" aria-hidden="true" />
+        {(bookPhase === "closed" || bookPhase === "opening") && (
+          <div className={`hp-book-closed-wrap${bookPhase === "opening" ? " is-opening" : ""}`}>
+            <div className="hp-book-cast-shadow" aria-hidden="true" />
+            <div className={`hp-book-3d${bookPhase === "opening" ? " is-opening" : ""}`}>
+              <div
+                className="hp-book-back-board"
+                style={{ backgroundImage: `url("${passbookClosedImg}")` }}
+                aria-hidden="true"
+              />
+              <div
+                className="hp-first-parchment-peek"
+                style={{ backgroundImage: `url("${passbookOpenImg}")` }}
+                aria-hidden="true"
+              >
+                <span className="hp-peek-oath">“I solemnly swear that I am up to no good.”</span>
+              </div>
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
-              <div className="hp-book-spine" aria-hidden="true" />
-
-              <button
-                type="button"
-                className="hp-front-cover"
+              <span className="hp-book-ribbon" aria-hidden="true" />
+              <div
+                className="hp-book-spine"
                 style={{ backgroundImage: `url("${passbookClosedImg}")` }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (didDragRef.current) return;
-                  openBooklet();
-                }}
-                aria-label="Open Passbook"
+                aria-hidden="true"
               >
-                <span className="hp-cover-eyebrow">HOGWARTS ARCHIVAL FOLIO</span>
+                <i className="hp-spine-band" />
+                <i className="hp-spine-band" />
+                <i className="hp-spine-band" />
+                <i className="hp-spine-band" />
+                <i className="hp-spine-band" />
+              </div>
 
-                <div className="hp-cover-emblem-block">
-                  <div className="hp-cover-crest-ring" aria-hidden="true">
-                    <CrestIcon size={54} />
-                  </div>
-                  <strong className="hp-cover-title">
-                    Standard Book
-                    <br />
-                    of Event Passes
-                  </strong>
-                  <span className="hp-cover-holder">
-                    {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
-                  </span>
-                  {nextUpcomingEntry && (
-                    <span className="hp-cover-next-line">
-                      Next: {nextUpcomingEntry.event.title} · {nextUpcomingEntry.event.date}
+              <div className={`hp-cover-leaf${bookPhase === "opening" ? " is-opening" : ""}`}>
+                <button
+                  type="button"
+                  className="hp-front-cover"
+                  style={{ backgroundImage: `url("${passbookClosedImg}")` }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (didDragRef.current) return;
+                    openBooklet();
+                  }}
+                  aria-label="Open the Folio"
+                >
+                  <span className="hp-cover-eyebrow">— CAMPUSLY FOLIO —</span>
+
+                  <div className="hp-cover-emblem-block">
+                    <div className="hp-cover-crest-ring" aria-hidden="true">
+                      <CrestIcon size={54} />
+                    </div>
+                    <strong className="hp-cover-title">
+                      STANDARD BOOK
+                      <br />
+                      OF EVENT PASSES
+                    </strong>
+                    <div className="hp-cover-ornament" aria-hidden="true">
+                      <span />
+                      <i>✦</i>
+                      <span />
+                    </div>
+                    <span className="hp-cover-holder">
+                      {userName} · {pad(count)} {count === 1 ? "Pass" : "Passes"}
                     </span>
-                  )}
-                </div>
+                    {nextUpcomingEntry && (
+                      <span className="hp-cover-next-line">
+                        Next: {nextUpcomingEntry.event.title} · {nextUpcomingEntry.event.date}
+                      </span>
+                    )}
+                  </div>
 
-                <span className="hp-cover-prompt">Tap cover to open ✦</span>
-              </button>
+                  <span className="hp-cover-open-engraving">Open the Folio ✦</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {bookPhase === "open" && (
-          <div className="hp-open-wrap">
+          <div className="hp-open-wrap is-entered">
             <div className="hp-book-topbar">
               <span className="hp-book-indicator">
                 {safeSpread === 0
@@ -365,7 +420,11 @@ export function WalletPage() {
             {safeSpread === 0 ? (
               <div className="hp-real-open-book">
                 <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
-                <div className="hp-real-pages-grid">
+                <div className="hp-spine-gutter" aria-hidden="true" />
+                {flipState && (
+                  <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
+                )}
+                <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
                   <article className="hp-page hp-page-left hp-oath-page">
                     <div className="hp-page-frame hp-oath-frame">
                       <div className="hp-oath-crest">
@@ -401,7 +460,7 @@ export function WalletPage() {
 
                       <div className="hp-folio-footer">
                         <span className="hp-folio-num">Folio · p. 01</span>
-                        <span className="hp-solemn-note">Messers Moony, Wormtail, Padfoot &amp; Prongs</span>
+                        <span className="hp-solemn-note">Messrs Moony, Wormtail, Padfoot &amp; Prongs</span>
                       </div>
                     </div>
                   </article>
@@ -482,8 +541,12 @@ export function WalletPage() {
               selectedDesign && (
                 <div className={`hp-real-open-book ${selectedIsOver ? "is-over-pass" : ""}`} style={selectedDesign.vars}>
                   <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
+                  <div className="hp-spine-gutter" aria-hidden="true" />
+                  {flipState && (
+                    <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
+                  )}
 
-                  <div className="hp-real-pages-grid">
+                  <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
                     <article
                       className="hp-page hp-page-left"
                       onClick={(e) => {

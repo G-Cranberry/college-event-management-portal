@@ -31,11 +31,8 @@ export function AmbientBackground() {
     let rafId = 0;
     let running = !document.hidden;
     let particles = [];
-    const sparks = [];
-    const ripples = [];
-    let lastX = -999;
-    let lastY = -999;
-    let tipGlow = 0;
+    const trail = [];
+    let lastTrailTime = 0;
 
     const spawn = () => ({
       x: Math.random() * width,
@@ -47,47 +44,7 @@ export function AmbientBackground() {
       tw: 0.008 + Math.random() * 0.018
     });
 
-    const SPARK_COLORS_DARK = [
-      [255, 244, 200],
-      [255, 212, 92],
-      [255, 174, 66],
-      [192, 218, 255]
-    ];
-    const SPARK_COLORS_LIGHT = [
-      [184, 118, 16],
-      [216, 150, 32],
-      [148, 72, 18],
-      [126, 94, 42]
-    ];
-
-    const spawnSparks = (x, y, count = 3, burst = false) => {
-      if (!sCtx || coarse) return;
-      for (let i = 0; i < count; i++) {
-        const angle = burst ? (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45 : Math.random() * Math.PI * 2;
-        const speed = burst ? 0.9 + Math.random() * 1.9 : 0.18 + Math.random() * 0.72;
-        const colorIdx = Math.random() < 0.86 ? Math.floor(Math.random() * 3) : 3;
-        sparks.push({
-          x: x + (Math.random() - 0.5) * 4,
-          y: y + (Math.random() - 0.5) * 4,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed + (burst ? 0.04 : 0.18),
-          size: (burst ? 2.6 : 1.7) + Math.random() * 2.1,
-          life: 1,
-          decay: (burst ? 0.022 : 0.024) + Math.random() * 0.018,
-          phase: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 0.12,
-          rot: Math.random() * Math.PI,
-          colorIdx,
-          star: Math.random() > 0.3
-        });
-      }
-      if (burst) {
-        ripples.push({ x, y, r: 2, maxR: 26, life: 1 });
-      }
-      if (sparks.length > 140) {
-        sparks.splice(0, sparks.length - 140);
-      }
-    };
+    const TRAIL_COLORS = ["#f6e6b4", "#f0c24b", "#fff3d2", "#f4cf80", "#d4d6f5"];
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -135,88 +92,33 @@ export function AmbientBackground() {
 
       if (sCtx) {
         sCtx.clearRect(0, 0, width, height);
-        const palette = dark ? SPARK_COLORS_DARK : SPARK_COLORS_LIGHT;
-
-        if (tipGlow > 0.02 && lastX > -100) {
-          tipGlow *= 0.9;
-          const lumos = sCtx.createRadialGradient(lastX, lastY, 0, lastX, lastY, 18);
-          lumos.addColorStop(0, dark ? `rgba(255, 240, 178, ${tipGlow * 0.42})` : `rgba(218, 152, 34, ${tipGlow * 0.26})`);
-          lumos.addColorStop(1, "rgba(255, 232, 148, 0)");
-          sCtx.fillStyle = lumos;
-          sCtx.beginPath();
-          sCtx.arc(lastX, lastY, 18, 0, Math.PI * 2);
-          sCtx.fill();
-        }
-
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          rp.r += (rp.maxR - rp.r) * 0.16;
-          rp.life -= 0.05;
-          if (rp.life <= 0) {
-            ripples.splice(i, 1);
+        for (let j = trail.length - 1; j >= 0; j--) {
+          const s = trail[j];
+          s.life -= 0.03;
+          if (s.life <= 0) {
+            trail.splice(j, 1);
             continue;
           }
-          sCtx.strokeStyle = dark
-            ? `rgba(255, 224, 130, ${rp.life * 0.55})`
-            : `rgba(176, 114, 20, ${rp.life * 0.45})`;
-          sCtx.lineWidth = 1.2;
-          sCtx.beginPath();
-          sCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          sCtx.stroke();
-        }
-
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const s = sparks[i];
           s.x += s.vx;
           s.y += s.vy;
-          s.vx *= 0.985;
-          s.vy += 0.015;
-          s.rot += s.spin;
-          s.phase += 0.22;
-          s.life -= s.decay;
-          if (s.life <= 0) {
-            sparks.splice(i, 1);
-            continue;
-          }
-          const twinkle = 0.72 + Math.sin(s.phase) * 0.28;
-          const a = s.life * twinkle * (dark ? 0.96 : 0.88);
-          const r = s.size * (0.35 + s.life * 0.7);
-          const [cr, cg, cb] = palette[s.colorIdx];
-
+          s.vy += 0.03;
           sCtx.save();
+          sCtx.globalAlpha = s.life;
           sCtx.translate(s.x, s.y);
-          const halo = sCtx.createRadialGradient(0, 0, 0, 0, 0, r * 2.5);
-          halo.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${a * 0.45})`);
-          halo.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
-          sCtx.fillStyle = halo;
+          sCtx.rotate(s.life * 4);
+          sCtx.fillStyle = s.c;
           sCtx.beginPath();
-          sCtx.arc(0, 0, r * 2.5, 0, Math.PI * 2);
+          const r = s.r * s.life;
+          sCtx.moveTo(0, -r * 2);
+          sCtx.lineTo(r * 0.5, -r * 0.5);
+          sCtx.lineTo(r * 2, 0);
+          sCtx.lineTo(r * 0.5, r * 0.5);
+          sCtx.lineTo(0, r * 2);
+          sCtx.lineTo(-r * 0.5, r * 0.5);
+          sCtx.lineTo(-r * 2, 0);
+          sCtx.lineTo(-r * 0.5, -r * 0.5);
+          sCtx.closePath();
           sCtx.fill();
-
-          sCtx.rotate(s.rot);
-          if (s.star) {
-            sCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${a})`;
-            sCtx.beginPath();
-            sCtx.moveTo(0, -r * 1.6);
-            sCtx.lineTo(r * 0.3, -r * 0.3);
-            sCtx.lineTo(r * 1.6, 0);
-            sCtx.lineTo(r * 0.3, r * 0.3);
-            sCtx.lineTo(0, r * 1.6);
-            sCtx.lineTo(-r * 0.3, r * 0.3);
-            sCtx.lineTo(-r * 1.6, 0);
-            sCtx.lineTo(-r * 0.3, -r * 0.3);
-            sCtx.closePath();
-            sCtx.fill();
-            sCtx.fillStyle = dark ? `rgba(255, 255, 245, ${a * 0.9})` : `rgba(255, 246, 206, ${a * 0.85})`;
-            sCtx.beginPath();
-            sCtx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-            sCtx.fill();
-          } else {
-            sCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${a})`;
-            sCtx.beginPath();
-            sCtx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
-            sCtx.fill();
-          }
           sCtx.restore();
         }
       }
@@ -239,35 +141,42 @@ export function AmbientBackground() {
         glowRef.current.style.top = `${e.clientY}px`;
         glowRef.current.style.opacity = "1";
       }
-      tipGlow = 1;
-      if (lastX < -100) {
-        lastX = e.clientX;
-        lastY = e.clientY;
-        spawnSparks(e.clientX, e.clientY, 2, false);
-        return;
+      const now = performance.now();
+      if (now - lastTrailTime < 28) return;
+      lastTrailTime = now;
+      for (let k = 0; k < 2; k++) {
+        trail.push({
+          x: e.clientX + (Math.random() - 0.5) * 6,
+          y: e.clientY + (Math.random() - 0.5) * 6,
+          vx: (Math.random() - 0.5) * 0.8,
+          vy: Math.random() * 0.6 - 0.2,
+          r: 2.6 + Math.random() * 3,
+          life: 1,
+          c: TRAIL_COLORS[(Math.random() * TRAIL_COLORS.length) | 0]
+        });
       }
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      const dist = Math.hypot(dx, dy);
-      if (dist >= 5) {
-        const steps = Math.min(4, Math.max(1, Math.floor(dist / 12)));
-        for (let step = 1; step <= steps; step++) {
-          const t = step / steps;
-          spawnSparks(lastX + dx * t, lastY + dy * t, 2, false);
-        }
-        lastX = e.clientX;
-        lastY = e.clientY;
+      if (trail.length > 80) {
+        trail.splice(0, trail.length - 80);
       }
     };
     const onPointerDown = (e) => {
       if (coarse) return;
-      tipGlow = 1;
-      spawnSparks(e.clientX, e.clientY, 10, true);
+      for (let k = 0; k < 16; k++) {
+        const an = Math.random() * Math.PI * 2;
+        const sp = 1 + Math.random() * 2.6;
+        trail.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(an) * sp,
+          vy: Math.sin(an) * sp,
+          r: 2.5 + Math.random() * 3,
+          life: 1,
+          c: k % 3 ? "#f4d27e" : "#fff3d2"
+        });
+      }
     };
     const onPointerLeave = () => {
       if (glowRef.current) glowRef.current.style.opacity = "0";
-      lastX = -999;
-      lastY = -999;
     };
 
     window.addEventListener("resize", resize);
