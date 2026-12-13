@@ -13,11 +13,19 @@ function readCachedSession() {
   }
 }
 
+// Every signed-in Campusly account is dual-role: it may use attendee and organiser mode.
+// This mirrors firestore.rules isOrganiser(), which authorises any signed-in user with a
+// profile. Event ownership (createdBy) is still enforced per document by the rules.
+function canUseOrganiserMode(session) {
+  return !!session && !!session.uid;
+}
+
 function getInitialRole(session) {
   if (!session) return "attendee";
   const uid = session.uid || session.email || "guest";
   const saved = localStorage.getItem(`campuslyMode:${uid}`);
   if (saved === "organiser" || saved === "attendee") return saved;
+  // First sign-in on this device: start in the mode chosen at signup.
   return session.role === "organiser" ? "organiser" : "attendee";
 }
 
@@ -87,6 +95,13 @@ export function AuthProvider({ children }) {
     };
   }, [hideSplash]);
 
+  const canOrganise = canUseOrganiserMode(user);
+
+  // Never stay in organiser mode without organiser authorisation (e.g. stale or tampered cache).
+  useEffect(() => {
+    if (user && role === "organiser" && !canOrganise) setRole("attendee");
+  }, [user, role, canOrganise]);
+
   useEffect(() => {
     document.body.classList.toggle("role-organiser", role === "organiser");
     document.body.classList.toggle("role-attendee", role !== "organiser");
@@ -155,13 +170,15 @@ export function AuthProvider({ children }) {
   const switchMode = useCallback(
     (target) => {
       const next = typeof target === "string" ? target : role === "organiser" ? "attendee" : "organiser";
+      if (next !== "organiser" && next !== "attendee") return false;
       if (next === role) return false;
+      if (next === "organiser" && !canOrganise) return false;
       localStorage.setItem(`campuslyMode:${uid}`, next);
       setRole(next);
       triggerSplash(550);
       return true;
     },
-    [role, uid, triggerSplash]
+    [role, uid, canOrganise, triggerSplash]
   );
 
   const updateProfile = useCallback(
@@ -195,7 +212,8 @@ export function AuthProvider({ children }) {
       firebaseReady,
       authMode: CampuslyAuth.mode,
       role,
-      isOrganiser: role === "organiser",
+      isOrganiser: role === "organiser" && canOrganise,
+      canOrganise,
       profileComplete,
       missingProfileFields,
       splashVisible,
@@ -216,6 +234,7 @@ export function AuthProvider({ children }) {
       authReady,
       firebaseReady,
       role,
+      canOrganise,
       profileComplete,
       missingProfileFields,
       splashVisible,

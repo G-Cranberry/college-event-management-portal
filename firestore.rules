@@ -10,10 +10,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Dual-role model: every signed-in account with a valid profile (users/{uid}) may act as an
+    // attendee AND as an organiser, matching the frontend attendee/organiser mode switch.
+    // The mode itself is a UI view only. Authority comes from ownership: organiser writes still
+    // require createdBy == auth.uid / isEventOwner(), and private data stays owner-only.
+    // users/{uid}.role is the immutable signup role (default starting mode), not a permission gate.
     function isOrganiser() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'organiser';
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['attendee', 'organiser'];
     }
 
     function isDefaultEventId(evId) {
@@ -64,7 +69,7 @@ service cloud.firestore {
                     && request.resource.data.email == resource.data.email;
     }
 
-    // 2. Events: publicly readable; only organiser accounts may create/edit/delete their own events.
+    // 2. Events: publicly readable; only signed-in profiled accounts (dual-role) may create/edit/delete their own events.
     // Registration count changes are restricted to atomic +1/-1 paired with the caller's own registration doc.
     match /events/{eventId} {
       allow read: if true;

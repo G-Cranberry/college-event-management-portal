@@ -1151,14 +1151,14 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
 
   try {
     const userSnap = await db.collection("users").doc(uid).get().catch(() => null);
-    const isRealOrganiser = (userSnap?.data()?.role || user?.role) === "organiser";
+    const isRealOrganiser = !!userSnap?.exists || !!user?.uid; // dual-role: any signed-in account may own events
     const legacyEvents = readLegacyJson("campuslyEvents", []);
     const eventOwnerMap = new Map();
     legacyEvents.forEach((ev) => {
       if (ev?.id !== undefined) eventOwnerMap.set(String(ev.id), ev.createdBy || "");
     });
 
-    // 1. Custom events created by this user (only if account role is organiser)
+    // 1. Custom events created by this user (any signed-in account; ownership via createdBy)
     if (isRealOrganiser) {
       for (const ev of legacyEvents) {
         if (ev && Number(ev.id) >= 1e12 && ev.createdBy === uid) {
