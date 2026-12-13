@@ -13,13 +13,33 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f3ead6;
+        color: #2c191a;
+      }
+      html.dark-mode,
+      html.dark-mode body,
+      body.dark-mode {
+        background: #0b0b16;
+        color: #f4ecdb;
+      }
+    </style>
+    <script>
+      try {
+        var isDark = localStorage.getItem("campuslyTheme") !== "light";
+        document.documentElement.classList.toggle("dark-mode", isDark);
+      } catch (e) {
+        document.documentElement.classList.add("dark-mode");
+      }
+    </script>
   </head>
   <body>
     <script>
       try {
-        if (localStorage.getItem("campuslyTheme") === "dark") {
-          document.body.classList.add("dark-mode");
-        }
+        document.body.classList.toggle("dark-mode", document.documentElement.classList.contains("dark-mode"));
       } catch (e) {}
     </script>
     <div id="root"></div>

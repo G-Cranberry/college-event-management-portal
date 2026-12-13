@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readCachedSession());
   const [authReady, setAuthReady] = useState(() => !!readCachedSession());
   const [role, setRole] = useState(() => getInitialRole(readCachedSession()));
-  const [splashVisible, setSplashVisible] = useState(() => !readCachedSession());
+  const [splashVisible, setSplashVisible] = useState(false);
   const mountTimeRef = useRef(performance.now());
   const splashTimerRef = useRef(null);
 
@@ -59,7 +59,7 @@ export function AuthProvider({ children }) {
         setRole(getInitialRole(session));
         setAuthReady(true);
         if (!cached) {
-          hideSplash(!session);
+          hideSplash(false);
         }
         if (session && CampuslyAuth.cloudChanged()) {
           window.dispatchEvent(new Event("campusly:cloud"));

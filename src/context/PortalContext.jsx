@@ -175,6 +175,7 @@ export function PortalProvider({ children }) {
 
   useEffect(() => {
     const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark-mode", isDark);
     document.body.classList.toggle("dark-mode", isDark);
     localStorage.setItem("campuslyTheme", theme);
   }, [theme]);

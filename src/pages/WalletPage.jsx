@@ -100,9 +100,13 @@ export function WalletPage() {
       });
   }, [events, registrations, todayMs]);
 
-  // Spread 0 = "I solemnly swear..." Marauder's Oath & Index first page; Spread 1..count = individual sorted passes
+  // Spread 0 = Oath & Index; Spread 1..count = individual sorted passes; Spread count+1 = Closing leaf
   const [bookPhase, setBookPhase] = useState("closed"); // "closed" | "opening" | "open"
   const [spreadIdx, setSpreadIdx] = useState(0);
+  const [mobileLeafIdx, setMobileLeafIdx] = useState(0);
+  const [isMobileBook, setIsMobileBook] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches
+  );
   const [flipState, setFlipState] = useState(null); // { key, dir: "next" | "prev" } | null
 
   const stageRef = useRef(null);
@@ -113,7 +117,12 @@ export function WalletPage() {
   const flipTimerRef = useRef(null);
 
   useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const sync = () => setIsMobileBook(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
     return () => {
+      mq.removeEventListener("change", sync);
       clearTimeout(openTimerRef.current);
       clearTimeout(flipTimerRef.current);
     };
@@ -122,7 +131,15 @@ export function WalletPage() {
   const count = sortedPasses.length;
   // Spread 0 = Oath & Index; 1..count = Passes; count+1 = Empty Closing Flyleaf (when count > 0)
   const totalSpreads = count > 0 ? count + 2 : 1;
-  const safeSpread = Math.min(spreadIdx, totalSpreads - 1);
+  // Mobile single-leaf mode: 0=Oath, 1=Index, 2..2*count+1=Pass pages, 2*count+2=Closing leaf
+  const totalMobileLeaves = count > 0 ? count * 2 + 3 : 2;
+  const safeMobileLeaf = Math.min(mobileLeafIdx, totalMobileLeaves - 1);
+  const mobileSide = safeMobileLeaf % 2 === 0 ? "left" : "right";
+
+  const safeSpread = isMobileBook ? Math.floor(safeMobileLeaf / 2) : Math.min(spreadIdx, totalSpreads - 1);
+  const activeStep = isMobileBook ? safeMobileLeaf : safeSpread;
+  const totalSteps = isMobileBook ? totalMobileLeaves : totalSpreads;
+
   const isClosingLeaf = count > 0 && safeSpread === count + 1;
   const passIdx = safeSpread >= 1 && safeSpread <= count ? safeSpread - 1 : -1;
   const currentEntry = passIdx >= 0 ? sortedPasses[passIdx] || null : null;
@@ -137,12 +154,11 @@ export function WalletPage() {
   const openBooklet = useCallback(() => {
     if (bookPhase !== "closed") return;
     clearTimeout(openTimerRef.current);
+    clearTimeout(flipTimerRef.current);
     setSpreadIdx(0);
+    setMobileLeafIdx(0);
     setFlipState(null);
-    setBookPhase("opening");
-    openTimerRef.current = setTimeout(() => {
-      setBookPhase("open");
-    }, 660);
+    setBookPhase("open");
   }, [bookPhase]);
 
   const closeBooklet = useCallback(() => {
@@ -152,24 +168,39 @@ export function WalletPage() {
     setBookPhase("closed");
   }, []);
 
-  const turnToSpread = useCallback(
-    (nextSpread) => {
+  const turnToStep = useCallback(
+    (nextStep) => {
       if (bookPhase !== "open") return;
-      if (nextSpread < 0) return;
-      if (nextSpread >= totalSpreads) {
+      if (nextStep < 0) return;
+      if (nextStep >= totalSteps) {
         closeBooklet();
         return;
       }
-      if (nextSpread === safeSpread) return;
-      const dir = nextSpread > safeSpread ? "next" : "prev";
+      if (nextStep === activeStep) return;
+      const dir = nextStep > activeStep ? "next" : "prev";
       clearTimeout(flipTimerRef.current);
       setFlipState({ key: Date.now(), dir });
-      setSpreadIdx(nextSpread);
+      if (isMobileBook) {
+        setMobileLeafIdx(nextStep);
+      } else {
+        setSpreadIdx(nextStep);
+      }
       flipTimerRef.current = setTimeout(() => {
         setFlipState(null);
-      }, 540);
+      }, 480);
     },
-    [bookPhase, totalSpreads, safeSpread, closeBooklet]
+    [bookPhase, totalSteps, activeStep, isMobileBook, closeBooklet]
+  );
+
+  const turnToSpread = useCallback(
+    (nextSpread) => {
+      if (isMobileBook) {
+        turnToStep(Math.max(0, nextSpread) * 2);
+      } else {
+        turnToStep(nextSpread);
+      }
+    },
+    [isMobileBook, turnToStep]
   );
 
   useEffect(() => {
@@ -187,13 +218,13 @@ export function WalletPage() {
         openBooklet();
         return;
       }
-      if (bookPhase === "open" && totalSpreads > 1) {
-        turnToSpread(safeSpread + (e.deltaX > 0 ? 1 : -1));
+      if (bookPhase === "open" && totalSteps > 1) {
+        turnToStep(activeStep + (e.deltaX > 0 ? 1 : -1));
       }
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [bookPhase, totalSpreads, safeSpread, openBooklet, turnToSpread]);
+  }, [bookPhase, totalSteps, activeStep, openBooklet, turnToStep]);
 
   const pad = (n) => String(n).padStart(2, "0");
   const selectedDesign = useMemo(
@@ -297,10 +328,10 @@ export function WalletPage() {
           if (bookPhase === "open") {
             if (e.key === "ArrowRight") {
               e.preventDefault();
-              turnToSpread(safeSpread + 1);
+              turnToStep(activeStep + 1);
             } else if (e.key === "ArrowLeft") {
               e.preventDefault();
-              turnToSpread(safeSpread - 1);
+              turnToStep(activeStep - 1);
             }
           }
         }}
@@ -320,8 +351,8 @@ export function WalletPage() {
           dragStartRef.current = null;
           if (bookPhase === "closed" && delta <= -24) {
             openBooklet();
-          } else if (bookPhase === "open" && Math.abs(delta) >= 32 && totalSpreads > 1) {
-            turnToSpread(safeSpread + (delta < 0 ? 1 : -1));
+          } else if (bookPhase === "open" && Math.abs(delta) >= 28) {
+            turnToStep(activeStep + (delta < 0 ? 1 : -1));
           }
           setTimeout(() => {
             didDragRef.current = false;
@@ -332,22 +363,15 @@ export function WalletPage() {
           didDragRef.current = false;
         }}
       >
-        {(bookPhase === "closed" || bookPhase === "opening") && (
-          <div className={`hp-book-closed-wrap${bookPhase === "opening" ? " is-opening" : ""}`}>
+        {bookPhase === "closed" && (
+          <div className="hp-book-closed-wrap">
             <div className="hp-book-cast-shadow" aria-hidden="true" />
-            <div className={`hp-book-3d${bookPhase === "opening" ? " is-opening" : ""}`}>
+            <div className="hp-book-3d">
               <div
                 className="hp-book-back-board"
                 style={{ backgroundImage: `url("${passbookClosedImg}")` }}
                 aria-hidden="true"
               />
-              <div
-                className="hp-first-parchment-peek"
-                style={{ backgroundImage: `url("${passbookOpenImg}")` }}
-                aria-hidden="true"
-              >
-                <span className="hp-peek-oath">“I solemnly swear that I am up to no good.”</span>
-              </div>
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
               <span className="hp-book-ribbon" aria-hidden="true" />
@@ -363,7 +387,7 @@ export function WalletPage() {
                 <i className="hp-spine-band" />
               </div>
 
-              <div className={`hp-cover-leaf${bookPhase === "opening" ? " is-opening" : ""}`}>
+              <div className="hp-cover-leaf">
                 <button
                   type="button"
                   className="hp-front-cover"
@@ -426,14 +450,24 @@ export function WalletPage() {
             </div>
 
             {safeSpread === 0 ? (
-              <div className="hp-real-open-book">
+              <div
+                className={`hp-real-open-book${isMobileBook ? ` is-mobile-single side-${mobileSide}` : ""}`}
+                style={isMobileBook ? { backgroundImage: `url("${passbookClosedImg}")` } : undefined}
+              >
                 <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
                 <div className="hp-spine-gutter" aria-hidden="true" />
                 {flipState && (
                   <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
                 )}
-                <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
-                  <article className="hp-page hp-page-left hp-oath-page">
+                <div className="hp-real-pages-grid" key={`step-${activeStep}`}>
+                  <article
+                    className="hp-page hp-page-left hp-oath-page"
+                    style={isMobileBook ? { backgroundImage: `url("${passbookOpenImg}")` } : undefined}
+                    onClick={(e) => {
+                      if (!isMobileBook || didDragRef.current || e.target.closest("button, a")) return;
+                      turnToStep(activeStep + 1);
+                    }}
+                  >
                     <div className="hp-page-frame hp-oath-frame">
                       <div className="hp-oath-crest">
                         <CrestIcon size={36} />
@@ -475,9 +509,10 @@ export function WalletPage() {
 
                   <article
                     className="hp-page hp-page-right hp-index-page"
+                    style={isMobileBook ? { backgroundImage: `url("${passbookOpenImg}")` } : undefined}
                     onClick={(e) => {
                       if (didDragRef.current || e.target.closest("button, a")) return;
-                      if (count > 0) turnToSpread(1);
+                      turnToStep(activeStep + 1);
                     }}
                   >
                     <div className="hp-page-frame">
@@ -545,18 +580,23 @@ export function WalletPage() {
                 </div>
               </div>
             ) : isClosingLeaf ? (
-              <div className="hp-real-open-book">
+              <div
+                className={`hp-real-open-book${isMobileBook ? ` is-mobile-single side-${mobileSide}` : ""}`}
+                style={isMobileBook ? { backgroundImage: `url("${passbookClosedImg}")` } : undefined}
+              >
                 <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
                 <div className="hp-spine-gutter" aria-hidden="true" />
                 {flipState && (
                   <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
                 )}
-                <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
+                <div className="hp-real-pages-grid" key={`step-${activeStep}`}>
                   <article
                     className="hp-page hp-page-left hp-closing-page"
+                    style={isMobileBook ? { backgroundImage: `url("${passbookOpenImg}")` } : undefined}
                     onClick={(e) => {
                       if (didDragRef.current || e.target.closest("button, a")) return;
-                      turnToSpread(safeSpread - 1);
+                      if (isMobileBook) closeBooklet();
+                      else turnToStep(activeStep - 1);
                     }}
                   >
                     <div className="hp-page-frame hp-oath-frame hp-closing-frame">
@@ -605,19 +645,28 @@ export function WalletPage() {
             ) : (
               selectedEvent &&
               selectedDesign && (
-                <div className={`hp-real-open-book ${selectedIsOver ? "is-over-pass" : ""}`} style={selectedDesign.vars}>
+                <div
+                  className={`hp-real-open-book ${selectedIsOver ? "is-over-pass" : ""}${
+                    isMobileBook ? ` is-mobile-single side-${mobileSide}` : ""
+                  }`}
+                  style={{
+                    ...selectedDesign.vars,
+                    ...(isMobileBook ? { backgroundImage: `url("${passbookClosedImg}")` } : {})
+                  }}
+                >
                   <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
                   <div className="hp-spine-gutter" aria-hidden="true" />
                   {flipState && (
                     <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
                   )}
 
-                  <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
+                  <div className="hp-real-pages-grid" key={`step-${activeStep}`}>
                     <article
                       className="hp-page hp-page-left"
+                      style={isMobileBook ? { backgroundImage: `url("${passbookOpenImg}")` } : undefined}
                       onClick={(e) => {
                         if (didDragRef.current || e.target.closest("button, a")) return;
-                        turnToSpread(safeSpread - 1);
+                        turnToStep(isMobileBook ? activeStep + 1 : activeStep - 1);
                       }}
                     >
                       <div className="hp-page-frame">
@@ -691,9 +740,10 @@ export function WalletPage() {
 
                     <article
                       className="hp-page hp-page-right"
+                      style={isMobileBook ? { backgroundImage: `url("${passbookOpenImg}")` } : undefined}
                       onClick={(e) => {
                         if (didDragRef.current || e.target.closest("button, a")) return;
-                        if (totalSpreads > 1) turnToSpread(safeSpread + 1);
+                        turnToStep(activeStep + 1);
                       }}
                     >
                       <div className="hp-page-frame hp-ticket-folio">
@@ -766,24 +816,25 @@ export function WalletPage() {
                   <button
                     type="button"
                     className="hp-turn-btn"
-                    disabled={safeSpread === 0}
-                    onClick={() => turnToSpread(safeSpread - 1)}
+                    disabled={activeStep === 0}
+                    onClick={() => turnToStep(activeStep - 1)}
                     aria-label="Previous folio page"
                   >
                     ← Prev leaf
                   </button>
 
-                  {totalSpreads > 1 && (
+                  {totalSteps > 1 && (
                     <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
-                      {Array.from({ length: totalSpreads }, (_, idx) => {
-                        const isEndDot = count > 0 && idx === count + 1;
-                        const entry = idx >= 1 && idx <= count ? sortedPasses[idx - 1] : null;
+                      {Array.from({ length: totalSteps }, (_, idx) => {
+                        const spreadForDot = isMobileBook ? Math.floor(idx / 2) : idx;
+                        const isEndDot = count > 0 && spreadForDot === count + 1;
+                        const entry = spreadForDot >= 1 && spreadForDot <= count ? sortedPasses[spreadForDot - 1] : null;
                         return (
                           <button
-                            key={entry ? entry.event.id : isEndDot ? "finis" : "oath"}
+                            key={`${idx}-${entry ? entry.event.id : isEndDot ? "finis" : "oath"}`}
                             type="button"
                             role="tab"
-                            aria-selected={idx === safeSpread}
+                            aria-selected={idx === activeStep}
                             aria-label={
                               entry
                                 ? `Turn to ${entry.event.title}`
@@ -791,10 +842,10 @@ export function WalletPage() {
                                   ? "Turn to Closing leaf"
                                   : "Turn to Oath first page"
                             }
-                            className={`hp-page-dot${idx === safeSpread ? " active" : ""}${
+                            className={`hp-page-dot${idx === activeStep ? " active" : ""}${
                               entry?.isOver || isEndDot ? " is-over" : ""
                             }`}
-                            onClick={() => turnToSpread(idx)}
+                            onClick={() => turnToStep(idx)}
                           />
                         );
                       })}
@@ -804,18 +855,16 @@ export function WalletPage() {
                   <button
                     type="button"
                     className="hp-turn-btn"
-                    onClick={() => {
-                      if (safeSpread >= totalSpreads - 1) closeBooklet();
-                      else turnToSpread(safeSpread + 1);
-                    }}
-                    aria-label={safeSpread >= totalSpreads - 1 ? "Close passbook" : "Next folio page"}
+                    onClick={() => turnToStep(activeStep + 1)}
+                    aria-label={activeStep >= totalSteps - 1 ? "Close passbook" : "Next folio page"}
                   >
-                    {safeSpread >= totalSpreads - 1 ? "Close book ✦" : "Next leaf →"}
+                    {activeStep >= totalSteps - 1 ? "Close book ✦" : "Next leaf →"}
                   </button>
                 </div>
                 <p className="hp-swipe-note">
-                  First page starts with your Oath &amp; Index; turning past the last pass reaches the end leaf and
-                  closes the book.
+                  {isMobileBook
+                    ? "Swipe left or right to flip pages; past the last pass closes the folio."
+                    : "First page starts with your Oath & Index; turning past the last pass reaches the end leaf and closes the book."}
                 </p>
               </div>
             )}
