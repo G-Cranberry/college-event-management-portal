@@ -18,9 +18,9 @@
   --ruby: #5b1a28;
   --emerald: #1d573a;
 
-  --ink: #221112;
-  --ink-soft: #2a1615;
-  --muted: #442b26;
+  --ink: #1e0f10;
+  --ink-soft: #261414;
+  --muted: #3d2420;
   --paper: #f3ead6;
   --cream: #eadec5;
   --white: #faf4e6;
@@ -70,9 +70,9 @@
 }
 
 body.dark-mode {
-  --ink: #f4ecdb;
-  --ink-soft: #dcd4c6;
-  --muted: #a4a1b8;
+  --ink: #f6efe0;
+  --ink-soft: #e3dbca;
+  --muted: #c2bfd6;
   --paper: #0b0b16;
   --cream: #101020;
   --white: #151526;
@@ -859,9 +859,9 @@ body.dark-mode .loading-screen {
 /* =====================================================================
    AUTH PAGES (Sign Up / Sign In)
    ===================================================================== */
-.auth-theme-toggle {
+.theme-toggle.theme-orb-btn.auth-theme-toggle {
   position: fixed;
-  top: 18px;
+  top: 16px;
   right: 18px;
   z-index: 50;
 }
@@ -999,7 +999,7 @@ body:not(.dark-mode) .login-visual .auth-seal-row {
   position: relative;
   z-index: 2;
   max-width: 470px;
-  margin-top: 17vh;
+  margin-top: clamp(44px, 10vh, 104px);
 }
 .visual-copy h1 {
   font-family: var(--f-display);
@@ -1098,7 +1098,7 @@ body:not(.dark-mode) .login-visual .auth-seal-row {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 56px clamp(32px, 7vw, 96px);
+  padding: 36px clamp(28px, 6vw, 84px);
   color: #2c191a;
   background: linear-gradient(180deg, rgba(250, 244, 230, 0.88), rgba(242, 231, 208, 0.92));
   backdrop-filter: blur(18px);
@@ -1109,6 +1109,34 @@ body.dark-mode .login-panel {
   color: #f4ecdb;
   background: linear-gradient(180deg, rgba(17, 16, 32, 0.82), rgba(11, 11, 22, 0.90));
   border-left-color: rgba(216, 179, 106, 0.22);
+}
+.auth-panel-nav {
+  margin-bottom: 12px;
+}
+.auth-back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-title);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.auth-back-home:hover {
+  color: var(--ink);
+}
+body.dark-mode .auth-back-home {
+  color: var(--muted);
+}
+body.dark-mode .auth-back-home:hover {
+  color: var(--gold-2);
+}
+.auth-switch.signup-switch {
+  margin-top: 0;
+  margin-bottom: 12px;
 }
 .login-panel .eyebrow {
   color: #8a5e18;
@@ -2196,6 +2224,27 @@ body.dark-mode .pm-logout {
   position: relative;
   z-index: 2;
 }
+.hero-content::before {
+  content: "";
+  position: absolute;
+  inset: -44px -56px -44px -48px;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side at 48% 50%,
+    rgba(243, 234, 214, 0.76) 0%,
+    rgba(243, 234, 214, 0.42) 56%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+body.dark-mode .hero-content::before {
+  background: radial-gradient(
+    closest-side at 48% 50%,
+    rgba(11, 11, 22, 0.72) 0%,
+    rgba(11, 11, 22, 0.36) 58%,
+    transparent 100%
+  );
+}
 
 .hero-content h1 {
   margin: 14px 0 20px;
@@ -2207,10 +2256,7 @@ body.dark-mode .pm-logout {
 }
 
 body.dark-mode .hero-content h1 {
-  background: linear-gradient(180deg, #f7ebc8 10%, #ecd28a 60%, #c28a22 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #f7ebd0;
 }
 
 .hero-content h1 em {
@@ -2221,10 +2267,7 @@ body.dark-mode .hero-content h1 {
 }
 
 body.dark-mode .hero-content h1 em {
-  background: linear-gradient(180deg, #fbf0d2, #f2cf7a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #edc872;
 }
 
 body.role-organiser .hero-content h1 em {
@@ -2240,7 +2283,7 @@ body.role-organiser .hero-content h1 em {
   color: var(--ink-soft);
 }
 body.dark-mode .hero-copy {
-  color: rgba(255, 244, 214, 0.85);
+  color: #ede4cf;
 }
 
 .hero-actions {
@@ -2248,6 +2291,16 @@ body.dark-mode .hero-copy {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 28px;
+}
+.hero-actions .btn-outline {
+  background: rgba(250, 244, 230, 0.56);
+  color: var(--ink);
+  border-color: rgba(44, 25, 26, 0.42);
+}
+body.dark-mode .hero-actions .btn-outline {
+  background: rgba(16, 16, 30, 0.58);
+  color: #f6ead4;
+  border-color: rgba(216, 179, 106, 0.4);
 }
 
 .hero-meta-strip {
@@ -2258,18 +2311,35 @@ body.dark-mode .hero-copy {
   margin-top: 32px;
   font-family: var(--f-title);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--muted);
 }
 
-body:not(.dark-mode) .hero-content .eyebrow,
-body:not(.dark-mode) .hero-copy,
-body:not(.dark-mode) .hero-meta-strip,
-body:not(.dark-mode) .carousel-hint,
-body:not(.dark-mode) .page-header .eyebrow,
-body:not(.dark-mode) .page-header > p {
-  text-shadow: 0 1px 0 rgba(248, 238, 216, 0.55);
+.home-overview-page .page-header {
+  position: relative;
+  z-index: 1;
+}
+.home-overview-page .page-header::before {
+  content: "";
+  position: absolute;
+  inset: -32px -44px;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    rgba(243, 234, 214, 0.72) 0%,
+    rgba(243, 234, 214, 0.36) 58%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+body.dark-mode .home-overview-page .page-header::before {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    rgba(11, 11, 22, 0.64) 0%,
+    rgba(11, 11, 22, 0.3) 60%,
+    transparent 100%
+  );
 }
 
 .hero-meta-sep {
@@ -2319,16 +2389,16 @@ body:not(.dark-mode) .page-header > p {
 }
 .featured-card.is-left {
   transform: translateX(calc(-50% - 145px)) scale(0.83) rotateY(7deg);
-  opacity: 0.48;
+  opacity: 0.64;
   z-index: 3;
-  filter: saturate(0.75) brightness(0.75);
+  filter: saturate(0.84) brightness(0.84);
   cursor: pointer;
 }
 .featured-card.is-right {
   transform: translateX(calc(-50% + 145px)) scale(0.83) rotateY(-7deg);
-  opacity: 0.48;
+  opacity: 0.64;
   z-index: 3;
-  filter: saturate(0.75) brightness(0.75);
+  filter: saturate(0.84) brightness(0.84);
   cursor: pointer;
 }
 .featured-carousel.is-dragging .featured-card {
@@ -2352,7 +2422,7 @@ body:not(.dark-mode) .page-header > p {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 20%, rgba(11, 9, 18, 0.18) 45%, rgba(11, 9, 18, 0.86) 100%);
+  background: linear-gradient(180deg, rgba(11, 9, 18, 0.14) 0%, rgba(11, 9, 18, 0.24) 42%, rgba(11, 9, 18, 0.92) 100%);
   pointer-events: none;
 }
 .featured-badge,
@@ -2393,7 +2463,7 @@ body:not(.dark-mode) .page-header > p {
 }
 .featured-card-content p {
   margin-top: 4px;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.92);
   font-size: 11.5px;
   transition: opacity 0.3s ease;
 }
@@ -2461,11 +2531,18 @@ body:not(.dark-mode) .page-header > p {
 .carousel-hint {
   position: absolute;
   left: 50%;
-  bottom: -24px;
+  bottom: -26px;
   width: max-content;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(243, 234, 214, 0.65);
   transform: translateX(-50%);
   color: var(--muted);
   font-size: 11.5px;
+  font-weight: 600;
+}
+body.dark-mode .carousel-hint {
+  background: rgba(11, 11, 22, 0.62);
 }
 
 /* ---------- Mini features (House cards) ---------- */
@@ -7661,8 +7738,11 @@ body.dark-mode .radial-toggle .winged-emblem {
     grid-template-columns: 1fr;
   }
   .login-visual {
-    min-height: 320px;
-    padding: 28px;
+    min-height: auto;
+    padding: 20px 20px 26px;
+  }
+  .login-visual::before {
+    inset: 10px;
   }
   .login-top {
     padding-right: 54px;
@@ -7672,9 +7752,10 @@ body.dark-mode .radial-toggle .winged-emblem {
   .login-panel {
     border-left: 0;
     border-top: 1px solid rgba(216, 179, 106, 0.22);
+    padding: 24px 20px 36px;
   }
   .visual-copy {
-    margin-top: 64px;
+    margin-top: 22px;
   }
   .visual-orbit,
   .floating-stat {
@@ -7682,7 +7763,11 @@ body.dark-mode .radial-toggle .winged-emblem {
   }
   .mobile-brand {
     display: block;
-    margin-bottom: 28px;
+    margin-bottom: 14px;
+    padding-right: 48px;
+  }
+  .login-heading {
+    margin-bottom: 18px;
   }
   .navbar {
     padding: 0 4vw;
@@ -7788,6 +7873,10 @@ body.dark-mode .radial-toggle .winged-emblem {
   .fb-row .fb-label,
   .fb-tools {
     grid-column: 1 / -1;
+  }
+  .hero-content::before,
+  .home-overview-page .page-header::before {
+    inset: -24px -18px;
   }
   .hero-featured {
     height: 360px;

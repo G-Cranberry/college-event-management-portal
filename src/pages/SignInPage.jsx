@@ -130,6 +130,12 @@ export function SignInPage() {
             </Link>
           </div>
 
+          <div className="auth-panel-nav">
+            <Link className="auth-back-home" to="/">
+              ← Back to Home
+            </Link>
+          </div>
+
           <div className="login-heading">
             <p className="eyebrow">WELCOME BACK</p>
             <h2>

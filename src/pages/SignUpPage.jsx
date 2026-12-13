@@ -132,6 +132,12 @@ export function SignUpPage() {
             </Link>
           </div>
 
+          <div className="auth-panel-nav">
+            <Link className="auth-back-home" to="/">
+              ← Back to Home
+            </Link>
+          </div>
+
           <div className="auth-switch signup-switch">
             <span>Already have an account?</span>
             <button type="button" onClick={() => navigate("/signin")}>
