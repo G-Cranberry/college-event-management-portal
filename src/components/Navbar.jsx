@@ -303,7 +303,7 @@ export function Navbar() {
               </g>
 
               {/* Snowy white speckled owl perched on the birdhouse until all notifications are cleared */}
-              {notifs.length > 0 && (
+              {myNotifications.length > 0 && (
                 <g className="owl-messenger">
                   {/* Plump snowy body */}
                   <ellipse cx="22.5" cy="15.5" rx="6.8" ry="7.2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.15" />
