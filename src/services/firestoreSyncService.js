@@ -9,7 +9,9 @@ const COLLECTIONS = {
   certificates: "certificates",
   certTemplates: "certTemplates",
   busBookings: "busBookings",
+  busStats: "busStats",
   carpools: "carpools",
+  carpoolContacts: "carpoolContacts",
   rideRequests: "rideRequests",
   gallery: "gallery",
   favourites: "favourites",
@@ -94,10 +96,10 @@ function subscribeCollectionQuery(buildQuery, onDocs, onError, label) {
    ===================================================================== */
 
 /**
- * Subscribe to the user's own registrations/passes/attendance/certificates and, when in
- * organiser role, to all records belonging to events the organiser created (plus demo defaults).
+ * Subscribe to the user's own registrations/passes/attendance/certificates and, for organiser accounts,
+ * to records belonging to events the organiser created.
  */
-export function subscribeUserPortalRecords(uid, isOrganiser, onData, onError) {
+export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
   if (!isFirebaseEnabled || !uid || uid === "guest") {
     return () => {};
   }
@@ -105,38 +107,34 @@ export function subscribeUserPortalRecords(uid, isOrganiser, onData, onError) {
   const state = {
     myRegs: [],
     orgRegs: [],
-    demoRegs: [],
     myPasses: [],
     orgPasses: [],
-    demoPasses: [],
     myAttendance: [],
     orgAttendance: [],
-    demoAttendance: [],
     myCerts: [],
-    orgCerts: [],
-    demoCerts: []
+    orgCerts: []
   };
 
   const emit = () => {
     const regMap = new Map();
-    [...state.myRegs, ...state.orgRegs, ...state.demoRegs].forEach((r) => {
+    [...state.myRegs, ...state.orgRegs].forEach((r) => {
       if (!r || r.eventId === undefined) return;
       const key = `${r.uid}_${String(r.eventId)}`;
       regMap.set(key, r);
     });
 
     const attMap = new Map();
-    [...state.myAttendance, ...state.orgAttendance, ...state.demoAttendance].forEach((a) => {
+    [...state.myAttendance, ...state.orgAttendance].forEach((a) => {
       if (a?.passNo) attMap.set(a.passNo, a);
     });
 
     const certMap = new Map();
-    [...state.myCerts, ...state.orgCerts, ...state.demoCerts].forEach((c) => {
+    [...state.myCerts, ...state.orgCerts].forEach((c) => {
       if (c?.passNo) certMap.set(c.passNo, c);
     });
 
     const passMap = new Map();
-    [...state.myPasses, ...state.orgPasses, ...state.demoPasses].forEach((p) => {
+    [...state.myPasses, ...state.orgPasses].forEach((p) => {
       if (!p?.passNo) return;
       const att = attMap.get(p.passNo);
       const cert = certMap.get(p.passNo);
@@ -224,73 +222,46 @@ export function subscribeUserPortalRecords(uid, isOrganiser, onData, onError) {
       },
       onError,
       "my certificates"
-    ),
-    subscribeCollectionQuery(
-      (db) => db.collection(COLLECTIONS.registrations).where("eventCreatedBy", "==", uid),
-      (docs) => {
-        state.orgRegs = docs;
-        emit();
-      },
-      onError,
-      "organiser registrations"
-    ),
-    subscribeCollectionQuery(
-      (db) => db.collection(COLLECTIONS.passes).where("eventCreatedBy", "==", uid),
-      (docs) => {
-        state.orgPasses = docs;
-        emit();
-      },
-      onError,
-      "organiser passes"
-    ),
-    subscribeCollectionQuery(
-      (db) => db.collection(COLLECTIONS.attendance).where("eventCreatedBy", "==", uid),
-      (docs) => {
-        state.orgAttendance = docs;
-        emit();
-      },
-      onError,
-      "organiser attendance"
-    ),
-    subscribeCollectionQuery(
-      (db) => db.collection(COLLECTIONS.certificates).where("eventCreatedBy", "==", uid),
-      (docs) => {
-        state.orgCerts = docs;
-        emit();
-      },
-      onError,
-      "organiser certificates"
     )
   ];
 
-  if (isOrganiser) {
+  if (canOrganise) {
     unsubs.push(
       subscribeCollectionQuery(
-        (db) => db.collection(COLLECTIONS.passes).where("eventCreatedBy", "==", ""),
+        (db) => db.collection(COLLECTIONS.registrations).where("eventCreatedBy", "==", uid),
         (docs) => {
-          state.demoPasses = docs;
+          state.orgRegs = docs;
           emit();
         },
         onError,
-        "default-event passes"
+        "organiser registrations"
       ),
       subscribeCollectionQuery(
-        (db) => db.collection(COLLECTIONS.attendance).where("eventCreatedBy", "==", ""),
+        (db) => db.collection(COLLECTIONS.passes).where("eventCreatedBy", "==", uid),
         (docs) => {
-          state.demoAttendance = docs;
+          state.orgPasses = docs;
           emit();
         },
         onError,
-        "default-event attendance"
+        "organiser passes"
       ),
       subscribeCollectionQuery(
-        (db) => db.collection(COLLECTIONS.certificates).where("eventCreatedBy", "==", ""),
+        (db) => db.collection(COLLECTIONS.attendance).where("eventCreatedBy", "==", uid),
         (docs) => {
-          state.demoCerts = docs;
+          state.orgAttendance = docs;
           emit();
         },
         onError,
-        "default-event certificates"
+        "organiser attendance"
+      ),
+      subscribeCollectionQuery(
+        (db) => db.collection(COLLECTIONS.certificates).where("eventCreatedBy", "==", uid),
+        (docs) => {
+          state.orgCerts = docs;
+          emit();
+        },
+        onError,
+        "organiser certificates"
       )
     );
   }
@@ -299,7 +270,7 @@ export function subscribeUserPortalRecords(uid, isOrganiser, onData, onError) {
 }
 
 export async function createRegistrationInFirestore({ uid, eventId, passRecord, registrationData, event }) {
-  const { db } = await initFirebase();
+  const { db, firebase } = await initFirebase();
   const eventCreatedBy = event?.createdBy || "";
   const regDocId = `${uid}_${String(eventId)}`;
   const regRef = db.collection(COLLECTIONS.registrations).doc(regDocId);
@@ -320,70 +291,52 @@ export async function createRegistrationInFirestore({ uid, eventId, passRecord, 
   const passPayload = cleanFirestoreData({
     ...passRecord,
     eventId: normalizeIdValue(eventId),
-    eventCreatedBy
+    eventCreatedBy,
+    attended: false,
+    certificate: null
   });
 
   try {
+    const eventSnap = await eventRef.get();
     const batch = db.batch();
     batch.set(regRef, regPayload);
     batch.set(passRef, passPayload);
+    if (eventSnap.exists) {
+      batch.update(eventRef, {
+        registered: firebase.firestore.FieldValue.increment(1),
+        updatedAt: Date.now()
+      });
+    }
     await batch.commit();
-
-    // Update registered count on events/{eventId} cleanly in a transaction so concurrent sign-ups don't overwrite
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(eventRef);
-      if (!snap.exists && event) {
-        const { registered: _r, ...rest } = event;
-        tx.set(
-          eventRef,
-          cleanFirestoreData({
-            ...rest,
-            registered: (Number(event.registered) || 0) + 1,
-            updatedAt: Date.now()
-          })
-        );
-      } else if (snap.exists) {
-        const cur = Number(snap.data()?.registered) || 0;
-        tx.update(eventRef, { registered: cur + 1, updatedAt: Date.now() });
-      }
-    });
   } catch (err) {
     logWriteError("register for event", err, { regDocId, passNo: passRecord.passNo });
     throw safeError(err, "complete your registration");
   }
 }
 
-export async function cancelRegistrationInFirestore({ uid, eventId, passNo, event }) {
-  const { db } = await initFirebase();
+export async function cancelRegistrationInFirestore({ uid, eventId, passNo, notif = null }) {
+  const { db, firebase } = await initFirebase();
   const regDocId = `${uid}_${String(eventId)}`;
   const regRef = db.collection(COLLECTIONS.registrations).doc(regDocId);
   const eventRef = db.collection(COLLECTIONS.events).doc(String(eventId));
 
   try {
+    const eventSnap = await eventRef.get();
     const batch = db.batch();
     batch.delete(regRef);
     if (passNo) {
       batch.delete(db.collection(COLLECTIONS.passes).doc(String(passNo)));
     }
+    if (eventSnap.exists) {
+      batch.update(eventRef, {
+        registered: firebase.firestore.FieldValue.increment(-1),
+        updatedAt: Date.now()
+      });
+    }
+    if (notif?.id) {
+      batch.set(db.collection(COLLECTIONS.notifications).doc(String(notif.id)), cleanFirestoreData(notif));
+    }
     await batch.commit();
-
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(eventRef);
-      if (snap.exists) {
-        const cur = Number(snap.data()?.registered) || 0;
-        tx.update(eventRef, { registered: Math.max(0, cur - 1), updatedAt: Date.now() });
-      } else if (event) {
-        tx.set(
-          eventRef,
-          cleanFirestoreData({
-            ...event,
-            registered: Math.max(0, (Number(event.registered) || 1) - 1),
-            updatedAt: Date.now()
-          }),
-          { merge: true }
-        );
-      }
-    });
   } catch (err) {
     logWriteError("cancel registration", err, { regDocId, passNo });
     throw safeError(err, "cancel your registration");
@@ -595,35 +548,109 @@ export async function deleteCertTemplateInFirestore(id) {
 
 export function subscribeBusBookings(uid, onData, onError) {
   if (!isFirebaseEnabled || !uid || uid === "guest") return () => {};
-  return subscribeCollectionQuery(
-    (db) => db.collection(COLLECTIONS.busBookings),
+  let myBookings = [];
+  let stats = [];
+
+  const emit = () => {
+    const mineByRoute = new Map();
+    myBookings.forEach((b) => {
+      const key = `${String(b.eventId)}_${b.routeId}`;
+      mineByRoute.set(key, (mineByRoute.get(key) || 0) + 1);
+    });
+    const slots = [...myBookings];
+    stats.forEach((st) => {
+      const total = Math.max(0, Number(st.count) || 0);
+      const key = `${String(st.eventId)}_${st.routeId}`;
+      const mineCount = mineByRoute.get(key) || 0;
+      const extra = Math.max(0, total - mineCount);
+      for (let i = 0; i < extra; i += 1) {
+        slots.push({
+          id: `stat-${key}-${i}`,
+          uid: "__masked__",
+          eventId: normalizeIdValue(st.eventId),
+          routeId: st.routeId
+        });
+      }
+    });
+    onData(slots);
+  };
+
+  const unsub1 = subscribeCollectionQuery(
+    (db) => db.collection(COLLECTIONS.busBookings).where("uid", "==", uid),
     (docs) => {
-      onData(docs.map((d) => ({ ...d, eventId: normalizeIdValue(d.eventId) })));
+      myBookings = docs.map((d) => ({ ...d, eventId: normalizeIdValue(d.eventId) }));
+      emit();
     },
     onError,
-    "bus bookings"
+    "my bus bookings"
   );
+  const unsub2 = subscribeCollectionQuery(
+    (db) => db.collection(COLLECTIONS.busStats),
+    (docs) => {
+      stats = docs;
+      emit();
+    },
+    onError,
+    "bus seat counts"
+  );
+
+  return () => {
+    unsub1();
+    unsub2();
+  };
 }
 
 export async function saveBusBookingInFirestore(booking) {
-  const { db } = await initFirebase();
+  const { db, firebase } = await initFirebase();
+  const statId = `${String(booking.eventId)}_${booking.routeId}`;
+  const bookingRef = db.collection(COLLECTIONS.busBookings).doc(String(booking.id));
+  const statRef = db.collection(COLLECTIONS.busStats).doc(statId);
   try {
-    await db
-      .collection(COLLECTIONS.busBookings)
-      .doc(String(booking.id))
-      .set(cleanFirestoreData({ ...booking, eventId: normalizeIdValue(booking.eventId) }));
+    const statSnap = await statRef.get();
+    const batch = db.batch();
+    batch.set(bookingRef, cleanFirestoreData({ ...booking, eventId: normalizeIdValue(booking.eventId) }));
+    if (statSnap.exists) {
+      batch.update(statRef, {
+        count: firebase.firestore.FieldValue.increment(1),
+        lastBookingId: String(booking.id),
+        updatedAt: Date.now()
+      });
+    } else {
+      batch.set(statRef, {
+        id: statId,
+        eventId: normalizeIdValue(booking.eventId),
+        routeId: booking.routeId,
+        count: 1,
+        lastBookingId: String(booking.id),
+        updatedAt: Date.now()
+      });
+    }
+    await batch.commit();
   } catch (err) {
     logWriteError("save bus booking", err, { id: booking.id });
     throw safeError(err, "reserve bus seat");
   }
 }
 
-export async function deleteBusBookingInFirestore(bookingId) {
-  const { db } = await initFirebase();
+export async function deleteBusBookingInFirestore(booking) {
+  const { db, firebase } = await initFirebase();
+  const bookingRef = db.collection(COLLECTIONS.busBookings).doc(String(booking.id));
+  const statId = `${String(booking.eventId)}_${booking.routeId}`;
+  const statRef = db.collection(COLLECTIONS.busStats).doc(statId);
   try {
-    await db.collection(COLLECTIONS.busBookings).doc(String(bookingId)).delete();
+    const statSnap = await statRef.get();
+    const batch = db.batch();
+    batch.delete(bookingRef);
+    if (statSnap.exists) {
+      batch.update(statRef, {
+        count: firebase.firestore.FieldValue.increment(-1),
+        lastBookingId: String(booking.id),
+        updatedAt: Date.now()
+      });
+    }
+    await batch.commit();
   } catch (err) {
-    logWriteError("delete bus booking", err, { bookingId });
+    logWriteError("delete bus booking", err, { bookingId: booking?.id });
     throw safeError(err, "cancel bus reservation");
   }
 }
@@ -631,21 +658,42 @@ export async function deleteBusBookingInFirestore(bookingId) {
 export function subscribeCarpoolsAndRequests(uid, onData, onError) {
   if (!isFirebaseEnabled || !uid || uid === "guest") return () => {};
   let carpools = [];
-  let requests = [];
+  let myContacts = [];
+  let myRequests = [];
+  let driverRequests = [];
 
   const emit = () => {
+    const contactByRide = new Map();
+    myContacts.forEach((c) => {
+      if (c?.rideId) contactByRide.set(String(c.rideId), c.phone || "");
+    });
+
+    const reqMap = new Map();
+    [...myRequests, ...driverRequests].forEach((q) => {
+      if (q?.id) reqMap.set(q.id, q);
+    });
+
     const reqByRide = new Map();
-    requests.forEach((q) => {
+    [...reqMap.values()].forEach((q) => {
       const arr = reqByRide.get(String(q.rideId)) || [];
       arr.push(q);
       reqByRide.set(String(q.rideId), arr);
     });
+
     const combined = carpools
-      .map((c) => ({
-        ...c,
-        eventId: normalizeIdValue(c.eventId),
-        requests: reqByRide.get(String(c.id)) || []
-      }))
+      .map((c) => {
+        const rideReqs = reqByRide.get(String(c.id)) || [];
+        const acceptedForMe = rideReqs.find((q) => q.uid === uid && q.status === "accepted" && q.driverPhone);
+        const resolvedPhone =
+          c.uid === uid ? contactByRide.get(String(c.id)) || c.phone || "" : acceptedForMe?.driverPhone || "";
+        return {
+          ...c,
+          phone: resolvedPhone,
+          eventId: normalizeIdValue(c.eventId),
+          acceptedCount: Number(c.acceptedCount) || 0,
+          requests: rideReqs
+        };
+      })
       .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
     onData(combined);
   };
@@ -660,40 +708,85 @@ export function subscribeCarpoolsAndRequests(uid, onData, onError) {
     "carpools"
   );
   const unsub2 = subscribeCollectionQuery(
-    (db) => db.collection(COLLECTIONS.rideRequests),
+    (db) => db.collection(COLLECTIONS.carpoolContacts).where("uid", "==", uid),
     (docs) => {
-      requests = docs;
+      myContacts = docs;
       emit();
     },
     onError,
-    "ride requests"
+    "my carpool contacts"
+  );
+  const unsub3 = subscribeCollectionQuery(
+    (db) => db.collection(COLLECTIONS.rideRequests).where("uid", "==", uid),
+    (docs) => {
+      myRequests = docs;
+      emit();
+    },
+    onError,
+    "my ride requests"
+  );
+  const unsub4 = subscribeCollectionQuery(
+    (db) => db.collection(COLLECTIONS.rideRequests).where("driverUid", "==", uid),
+    (docs) => {
+      driverRequests = docs;
+      emit();
+    },
+    onError,
+    "driver ride requests"
   );
 
   return () => {
     unsub1();
     unsub2();
+    unsub3();
+    unsub4();
   };
 }
 
 export async function saveCarpoolInFirestore(carpool) {
   const { db } = await initFirebase();
-  const { requests: _requests, ...rest } = carpool;
+  const { requests: _requests, phone, ...rest } = carpool;
+  const createdAt = carpool.createdAt || Date.now();
   try {
-    await db
-      .collection(COLLECTIONS.carpools)
-      .doc(String(carpool.id))
-      .set(cleanFirestoreData({ ...rest, eventId: normalizeIdValue(carpool.eventId), createdAt: carpool.createdAt || Date.now() }));
+    const batch = db.batch();
+    batch.set(
+      db.collection(COLLECTIONS.carpools).doc(String(carpool.id)),
+      cleanFirestoreData({
+        ...rest,
+        acceptedCount: Number(rest.acceptedCount) || 0,
+        eventId: normalizeIdValue(carpool.eventId),
+        createdAt
+      })
+    );
+    batch.set(
+      db.collection(COLLECTIONS.carpoolContacts).doc(String(carpool.id)),
+      cleanFirestoreData({
+        rideId: String(carpool.id),
+        uid: carpool.uid,
+        phone: phone || "",
+        createdAt
+      })
+    );
+    await batch.commit();
   } catch (err) {
     logWriteError("save carpool", err, { id: carpool.id });
     throw safeError(err, "publish ride offer");
   }
 }
 
-export async function deleteCarpoolInFirestore(rideId, requestUids = []) {
+export async function deleteCarpoolInFirestore(rideId, requestUids = [], notifs = []) {
   const { db } = await initFirebase();
-  const ops = [(batch) => batch.delete(db.collection(COLLECTIONS.carpools).doc(String(rideId)))];
+  const ops = [
+    (batch) => batch.delete(db.collection(COLLECTIONS.carpools).doc(String(rideId))),
+    (batch) => batch.delete(db.collection(COLLECTIONS.carpoolContacts).doc(String(rideId)))
+  ];
   requestUids.forEach((reqUid) => {
     ops.push((batch) => batch.delete(db.collection(COLLECTIONS.rideRequests).doc(`${rideId}_${reqUid}`)));
+  });
+  notifs.forEach((notif) => {
+    if (notif?.id) {
+      ops.push((batch) => batch.set(db.collection(COLLECTIONS.notifications).doc(String(notif.id)), cleanFirestoreData(notif)));
+    }
   });
   try {
     await commitBatchedOps(db, ops);
@@ -731,14 +824,28 @@ export async function saveRideRequestInFirestore({ rideId, driverUid, eventId, u
   }
 }
 
-export async function updateRideRequestStatusInFirestore(rideId, requesterUid, status) {
-  const { db } = await initFirebase();
+export async function updateRideRequestStatusInFirestore(rideId, requesterUid, status, driverPhone = "") {
+  const { db, firebase } = await initFirebase();
   const docId = `${rideId}_${requesterUid}`;
+  const reqRef = db.collection(COLLECTIONS.rideRequests).doc(docId);
+  const rideRef = db.collection(COLLECTIONS.carpools).doc(String(rideId));
   try {
-    await db.collection(COLLECTIONS.rideRequests).doc(docId).update({
-      status,
-      updatedAt: Date.now()
-    });
+    const batch = db.batch();
+    batch.update(
+      reqRef,
+      cleanFirestoreData({
+        status,
+        ...(status === "accepted" && driverPhone ? { driverPhone } : {}),
+        updatedAt: Date.now()
+      })
+    );
+    if (status === "accepted") {
+      batch.update(rideRef, {
+        acceptedCount: firebase.firestore.FieldValue.increment(1),
+        updatedAt: Date.now()
+      });
+    }
+    await batch.commit();
   } catch (err) {
     logWriteError("update ride request", err, { docId, status });
     throw safeError(err, "respond to ride request");
@@ -1029,14 +1136,17 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
       if (ev?.id !== undefined) eventOwnerMap.set(String(ev.id), ev.createdBy || "");
     });
 
-    // 1. Custom events created by this user
-    for (const ev of legacyEvents) {
-      if (ev && Number(ev.id) >= 1e12 && ev.createdBy === uid) {
-        await writeIfMissing(COLLECTIONS.events, ev.id, {
-          ...ev,
-          createdAt: ev.createdAt || Number(ev.id) || Date.now(),
-          updatedAt: Date.now()
-        });
+    // 1. Custom events created by this user (only if account role is organiser)
+    if (user?.role === "organiser") {
+      for (const ev of legacyEvents) {
+        if (ev && Number(ev.id) >= 1e12 && ev.createdBy === uid) {
+          await writeIfMissing(COLLECTIONS.events, ev.id, {
+            ...ev,
+            registered: 0,
+            createdAt: ev.createdAt || Number(ev.id) || Date.now(),
+            updatedAt: Date.now()
+          });
+        }
       }
     }
 
@@ -1070,55 +1180,70 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
     for (const pass of legacyPasses) {
       if (!pass?.passNo) continue;
       const evCreatedBy = eventOwnerMap.get(String(pass.eventId)) || "";
-      const isMine = pass.uid === uid || evCreatedBy === uid;
-      if (!isMine) continue;
-      await writeIfMissing(COLLECTIONS.passes, pass.passNo, {
-        ...pass,
-        eventId: normalizeIdValue(pass.eventId),
-        eventCreatedBy
-      });
-      if (pass.attended) {
-        await writeIfMissing(COLLECTIONS.attendance, pass.passNo, {
-          passNo: pass.passNo,
+      if (pass.uid === uid) {
+        await writeIfMissing(COLLECTIONS.passes, pass.passNo, {
+          ...pass,
           eventId: normalizeIdValue(pass.eventId),
-          uid: pass.uid,
-          attendeeName: pass.name || "",
-          attended: true,
-          attendedAt: pass.attendedAt || new Date().toISOString(),
-          markedBy: evCreatedBy || uid,
           eventCreatedBy,
-          updatedAt: Date.now()
+          attended: false,
+          certificate: null
         });
       }
-      if (pass.certificate) {
-        await writeIfMissing(COLLECTIONS.certificates, pass.passNo, {
-          passNo: pass.passNo,
-          eventId: normalizeIdValue(pass.eventId),
-          uid: pass.uid,
-          attendeeName: pass.name || "",
-          ...pass.certificate,
-          issuedBy: evCreatedBy || uid,
-          eventCreatedBy,
-          issuedAt: Date.now()
-        });
+      if (user?.role === "organiser" && evCreatedBy === uid) {
+        if (pass.attended) {
+          await writeIfMissing(COLLECTIONS.attendance, pass.passNo, {
+            passNo: pass.passNo,
+            eventId: normalizeIdValue(pass.eventId),
+            uid: pass.uid,
+            attendeeName: pass.name || "",
+            attended: true,
+            attendedAt: pass.attendedAt || new Date().toISOString(),
+            markedBy: uid,
+            eventCreatedBy: uid,
+            updatedAt: Date.now()
+          });
+        }
+        if (pass.certificate) {
+          await writeIfMissing(COLLECTIONS.certificates, pass.passNo, {
+            passNo: pass.passNo,
+            eventId: normalizeIdValue(pass.eventId),
+            uid: pass.uid,
+            attendeeName: pass.name || "",
+            ...pass.certificate,
+            issuedBy: uid,
+            eventCreatedBy: uid,
+            issuedAt: Date.now()
+          });
+        }
       }
     }
 
-    // 3. Bus bookings
+    // 3. Bus bookings & private-safe seat counts
     for (const b of readLegacyJson("campuslyBusBookings", [])) {
       if (b?.id && b.uid === uid) {
-        await writeIfMissing(COLLECTIONS.busBookings, b.id, { ...b, eventId: normalizeIdValue(b.eventId) });
+        const ref = db.collection(COLLECTIONS.busBookings).doc(String(b.id));
+        const snap = await ref.get().catch(() => null);
+        if (!snap || !snap.exists) {
+          await saveBusBookingInFirestore(b).catch((err) => logWriteError("migrate busBooking", err, { id: b.id }));
+        }
       }
     }
 
-    // 4. Carpools & ride requests
+    // 4. Carpools, private driver contacts & ride requests
     for (const ride of readLegacyJson("campuslyRides", [])) {
       if (!ride?.id) continue;
-      const { requests: rideReqs, ...rideRest } = ride;
+      const { requests: rideReqs, phone: ridePhone, ...rideRest } = ride;
       if (ride.uid === uid) {
         await writeIfMissing(COLLECTIONS.carpools, ride.id, {
           ...rideRest,
+          acceptedCount: 0,
           eventId: normalizeIdValue(ride.eventId),
+          createdAt: Date.now()
+        });
+        await writeIfMissing(COLLECTIONS.carpoolContacts, ride.id, {
+          rideId: String(ride.id),
+          uid,
+          phone: ridePhone || "",
           createdAt: Date.now()
         });
       }
@@ -1130,6 +1255,7 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
             driverUid: ride.uid,
             eventId: normalizeIdValue(ride.eventId),
             ...req,
+            status: "pending",
             createdAt: Date.now(),
             updatedAt: Date.now()
           });

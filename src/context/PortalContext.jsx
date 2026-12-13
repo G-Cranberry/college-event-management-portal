@@ -265,10 +265,11 @@ export function PortalProvider({ children }) {
 
     migrateLegacyLocalDataToFirestore(uid, user);
 
+    const canOrganise = user?.role === "organiser";
     const unsubs = [
       subscribeUserPortalRecords(
         uid,
-        role === "organiser",
+        canOrganise,
         ({ registrations: nextRegs, registrationDetails: nextDetails, passRegistry: nextPasses }) => {
           if (!active) return;
           setRegistrations(nextRegs);
@@ -369,6 +370,9 @@ export function PortalProvider({ children }) {
     const attendeeBadges = buildAchievements(false, achievementInput);
     const organiserBadges = buildAchievements(true, achievementInput);
     const lvl = levelInfo(attendedCount);
+    const myPasses = passRegistry.filter((r) => r.uid === uid);
+    const latestAttendancePassNo = myPasses.find((r) => r.attended)?.passNo || null;
+    const latestCertificatePassNo = myPasses.find((r) => r.certificate)?.passNo || null;
     const payload = {
       activeRole: role,
       medal: medal.name,
@@ -381,6 +385,8 @@ export function PortalProvider({ children }) {
       organiserRegsCount: regsIn.length,
       organiserCheckedInCount: achievementInput.checkedIn,
       organiserCertsIssuedCount: achievementInput.certsIssued,
+      latestAttendancePassNo,
+      latestCertificatePassNo,
       unlockedAttendeeBadges: attendeeBadges.filter((b) => b.unlocked).map((b) => b.title),
       unlockedOrganiserBadges: organiserBadges.filter((b) => b.unlocked).map((b) => b.title)
     };
@@ -404,20 +410,28 @@ export function PortalProvider({ children }) {
   ]);
 
   /* ---------- Notifications ---------- */
+  const buildNotifPayload = useCallback(
+    (targetUid, mode, title, text, meta = {}) => ({
+      id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      targetUid,
+      senderUid: uid || targetUid,
+      mode,
+      title,
+      text,
+      time: new Date().toISOString(),
+      read: false,
+      createdAt: Date.now(),
+      ...(meta.eventId !== undefined ? { eventId: meta.eventId } : {}),
+      ...(meta.passNo ? { passNo: meta.passNo } : {}),
+      ...(meta.rideId ? { rideId: meta.rideId } : {})
+    }),
+    [uid]
+  );
+
   const pushNotification = useCallback(
-    (targetUid, mode, title, text) => {
+    (targetUid, mode, title, text, meta = {}) => {
       if (!targetUid) return;
-      const notif = {
-        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        targetUid,
-        senderUid: uid || targetUid,
-        mode,
-        title,
-        text,
-        time: new Date().toISOString(),
-        read: false,
-        createdAt: Date.now()
-      };
+      const notif = buildNotifPayload(targetUid, mode, title, text, meta);
 
       if (targetUid === uid) {
         setNotifications((prev) => [notif, ...prev].slice(0, 40));
@@ -436,7 +450,7 @@ export function PortalProvider({ children }) {
         localStorage.setItem(`campuslyNotifications:${targetUid}`, JSON.stringify(next));
       }
     },
-    [uid]
+    [uid, buildNotifPayload]
   );
 
   const myNotifications = useMemo(
@@ -566,7 +580,13 @@ export function PortalProvider({ children }) {
 
       pushNotification(uid, "attendee", "Registration confirmed", `Your pass for ${event.title} is in your Passbook.`);
       if (event.createdBy) {
-        pushNotification(event.createdBy, "organiser", "New registration", `${data.name} registered for ${event.title}.`);
+        pushNotification(
+          event.createdBy,
+          "organiser",
+          "New registration",
+          `${data.name} registered for ${event.title}.`,
+          { eventId: event.id }
+        );
       }
       showToast("Registration submitted successfully.");
       return true;
@@ -593,13 +613,23 @@ export function PortalProvider({ children }) {
       setEvents(nextEvents);
       setPassRegistry(nextRegList);
 
+      const cancelNotif = event?.createdBy
+        ? buildNotifPayload(
+            event.createdBy,
+            "organiser",
+            "Registration cancelled",
+            `${displayName || "A participant"} cancelled their registration for ${event.title}.`,
+            { eventId: event.id }
+          )
+        : null;
+
       if (isFirebaseEnabled) {
         try {
           await cancelRegistrationInFirestore({
             uid,
             eventId,
             passNo: targetPass?.passNo,
-            event
+            notif: cancelNotif
           });
         } catch (err) {
           setRegistrations(prevRegs);
@@ -612,19 +642,20 @@ export function PortalProvider({ children }) {
         saveLocalJson("campuslyRegistrations", nextRegs, user);
         saveLocalJson("campuslyEvents", nextEvents);
         saveLocalJson(PASS_KEY, nextRegList);
+        if (cancelNotif) {
+          pushNotification(
+            event.createdBy,
+            "organiser",
+            cancelNotif.title,
+            cancelNotif.text,
+            { eventId: event.id }
+          );
+        }
       }
 
-      if (event?.createdBy) {
-        pushNotification(
-          event.createdBy,
-          "organiser",
-          "Registration cancelled",
-          `${displayName || "A participant"} cancelled their registration for ${event.title}.`
-        );
-      }
       showToast("Registration cancelled.");
     },
-    [registrations, events, passRegistry, uid, user, pushNotification, displayName, showToast]
+    [registrations, events, passRegistry, uid, user, buildNotifPayload, pushNotification, displayName, showToast]
   );
 
   const publishEvent = useCallback(
@@ -674,7 +705,7 @@ export function PortalProvider({ children }) {
         dateISO: toISODate(pickedDate),
         time: formInput.time.trim(),
         venue: formInput.venue.trim(),
-        seats: Number(formInput.seats),
+        seats: parseInt(formInput.seats, 10) || 1,
         registered: 0,
         registrationMode: mode,
         ...(mode === "team" ? { teamMin: range.min, teamMax: range.max } : {}),
@@ -755,7 +786,8 @@ export function PortalProvider({ children }) {
                 target.uid,
                 "attendee",
                 "Attendance marked",
-                `You were checked in to ${ev ? ev.title : "an event"}.`
+                `You were checked in to ${ev ? ev.title : "an event"}.`,
+                { eventId: target.eventId, passNo: target.passNo }
               );
             }
           })
@@ -770,7 +802,8 @@ export function PortalProvider({ children }) {
             target.uid,
             "attendee",
             "Attendance marked",
-            `You were checked in to ${ev ? ev.title : "an event"}.`
+            `You were checked in to ${ev ? ev.title : "an event"}.`,
+            { eventId: target.eventId, passNo: target.passNo }
           );
         }
       }
@@ -803,7 +836,10 @@ export function PortalProvider({ children }) {
         saveAttendanceBatchInFirestore(pendingTargets, true, uid, ev)
           .then(() => {
             pendingTargets.forEach((r) => {
-              pushNotification(r.uid, "attendee", "Attendance marked", `You were checked in to ${ev.title}.`);
+              pushNotification(r.uid, "attendee", "Attendance marked", `You were checked in to ${ev.title}.`, {
+                eventId: r.eventId,
+                passNo: r.passNo
+              });
             });
             showToast("Everyone is marked present.");
           })
@@ -814,7 +850,10 @@ export function PortalProvider({ children }) {
       } else {
         saveLocalJson(PASS_KEY, nextList);
         pendingTargets.forEach((r) => {
-          pushNotification(r.uid, "attendee", "Attendance marked", `You were checked in to ${ev.title}.`);
+          pushNotification(r.uid, "attendee", "Attendance marked", `You were checked in to ${ev.title}.`, {
+            eventId: r.eventId,
+            passNo: r.passNo
+          });
         });
         showToast("Everyone is marked present.");
       }
@@ -851,7 +890,8 @@ export function PortalProvider({ children }) {
               target.uid,
               "attendee",
               "Certificate issued",
-              `Your ${type.toLowerCase()} certificate for ${ev ? ev.title : "an event"} is ready.`
+              `Your ${type.toLowerCase()} certificate for ${ev ? ev.title : "an event"} is ready.`,
+              { eventId: target.eventId, passNo: target.passNo }
             );
           })
           .catch((err) => {
@@ -864,7 +904,8 @@ export function PortalProvider({ children }) {
           target.uid,
           "attendee",
           "Certificate issued",
-          `Your ${type.toLowerCase()} certificate for ${ev ? ev.title : "an event"} is ready.`
+          `Your ${type.toLowerCase()} certificate for ${ev ? ev.title : "an event"} is ready.`,
+          { eventId: target.eventId, passNo: target.passNo }
         );
       }
       return true;
@@ -912,7 +953,8 @@ export function PortalProvider({ children }) {
                 r.uid,
                 "attendee",
                 "Certificate issued",
-                `Your ${type.toLowerCase()} certificate for ${ev.title} is ready.`
+                `Your ${type.toLowerCase()} certificate for ${ev.title} is ready.`,
+                { eventId: r.eventId, passNo: r.passNo }
               );
             });
             showToast("Certificates issued.");
@@ -928,7 +970,8 @@ export function PortalProvider({ children }) {
             r.uid,
             "attendee",
             "Certificate issued",
-            `Your ${type.toLowerCase()} certificate for ${ev.title} is ready.`
+            `Your ${type.toLowerCase()} certificate for ${ev.title} is ready.`,
+            { eventId: r.eventId, passNo: r.passNo }
           );
         });
         showToast("Certificates issued.");
@@ -1103,11 +1146,13 @@ export function PortalProvider({ children }) {
 
   const cancelBusBooking = useCallback(
     (bookingId) => {
+      const targetBooking = busBookings.find((b) => b.id === bookingId);
+      if (!targetBooking) return;
       const prev = busBookings;
       const next = prev.filter((b) => b.id !== bookingId);
       setBusBookings(next);
       if (isFirebaseEnabled) {
-        deleteBusBookingInFirestore(bookingId)
+        deleteBusBookingInFirestore(targetBooking)
           .then(() => showToast("Bus reservation cancelled."))
           .catch((err) => {
             setBusBookings(prev);
@@ -1134,6 +1179,7 @@ export function PortalProvider({ children }) {
         from,
         time,
         seats,
+        acceptedCount: 0,
         fare,
         createdAt: Date.now(),
         requests: []
@@ -1164,7 +1210,8 @@ export function PortalProvider({ children }) {
   const requestRideSeat = useCallback(
     ({ rideId, name, phone, note }) => {
       const ride = rides.find((r) => r.id === rideId);
-      const seatsLeft = ride ? ride.seats - ride.requests.filter((q) => q.status === "accepted").length : 0;
+      const taken = ride ? Math.max(Number(ride.acceptedCount) || 0, ride.requests.filter((q) => q.status === "accepted").length) : 0;
+      const seatsLeft = ride ? ride.seats - taken : 0;
       if (!ride || seatsLeft < 1 || myTransport(ride.eventId).any) {
         showToast("This ride is no longer available to you.");
         return null;
@@ -1189,7 +1236,9 @@ export function PortalProvider({ children }) {
           note
         })
           .then(() => {
-            pushNotification(ride.uid, "attendee", "New ride request", `${name} asked for a seat to ${evTitle}.`);
+            pushNotification(ride.uid, "attendee", "New ride request", `${name} asked for a seat to ${evTitle}.`, {
+              rideId
+            });
           })
           .catch((err) => {
             setRides(prev);
@@ -1197,7 +1246,9 @@ export function PortalProvider({ children }) {
           });
       } else {
         saveLocalJson("campuslyRides", next);
-        pushNotification(ride.uid, "attendee", "New ride request", `${name} asked for a seat to ${evTitle}.`);
+        pushNotification(ride.uid, "attendee", "New ride request", `${name} asked for a seat to ${evTitle}.`, {
+          rideId
+        });
       }
       return ride;
     },
@@ -1209,7 +1260,8 @@ export function PortalProvider({ children }) {
       const ride = rides.find((r) => r.id === rideId);
       const req = ride?.requests.find((q) => q.uid === requesterUid);
       if (!req || req.status !== "pending") return;
-      const seatsLeft = ride.seats - ride.requests.filter((q) => q.status === "accepted").length;
+      const taken = Math.max(Number(ride.acceptedCount) || 0, ride.requests.filter((q) => q.status === "accepted").length);
+      const seatsLeft = ride.seats - taken;
       if (accept && seatsLeft < 1) {
         showToast("No seats left.");
         return;
@@ -1221,6 +1273,7 @@ export function PortalProvider({ children }) {
           ? r
           : {
               ...r,
+              acceptedCount: accept ? (Number(r.acceptedCount) || 0) + 1 : r.acceptedCount,
               requests: r.requests.map((q) =>
                 q.uid === requesterUid ? { ...q, status: nextStatus } : q
               )
@@ -1230,13 +1283,14 @@ export function PortalProvider({ children }) {
       const evTitle = (events.find((e) => e.id === Number(ride.eventId)) || {}).title || "Event";
 
       if (isFirebaseEnabled) {
-        updateRideRequestStatusInFirestore(rideId, requesterUid, nextStatus)
+        updateRideRequestStatusInFirestore(rideId, requesterUid, nextStatus, accept ? ride.phone : "")
           .then(() => {
             pushNotification(
               requesterUid,
               "attendee",
               accept ? "Ride request accepted" : "Ride request declined",
-              `${ride.driverName} ${nextStatus} your request for ${evTitle}.`
+              `${ride.driverName} ${nextStatus} your request for ${evTitle}.`,
+              { rideId }
             );
           })
           .catch((err) => {
@@ -1249,7 +1303,8 @@ export function PortalProvider({ children }) {
           requesterUid,
           "attendee",
           accept ? "Ride request accepted" : "Ride request declined",
-          `${ride.driverName} ${nextStatus} your request for ${evTitle}.`
+          `${ride.driverName} ${nextStatus} your request for ${evTitle}.`,
+          { rideId }
         );
       }
     },
@@ -1285,16 +1340,22 @@ export function PortalProvider({ children }) {
       const evTitle = (events.find((e) => e.id === Number(ride.eventId)) || {}).title || "Event";
       const affectedRequesters = ride.requests.filter((q) => q.status !== "declined");
       const allRequestUids = ride.requests.map((q) => q.uid);
+      const cancelNotifs = affectedRequesters.map((q) =>
+        buildNotifPayload(
+          q.uid,
+          "attendee",
+          "Ride cancelled",
+          `${ride.driverName} cancelled the ride to ${evTitle}.`,
+          { rideId }
+        )
+      );
       const prev = rides;
       const next = prev.filter((r) => r.id !== rideId);
       setRides(next);
 
       if (isFirebaseEnabled) {
-        deleteCarpoolInFirestore(rideId, allRequestUids)
+        deleteCarpoolInFirestore(rideId, allRequestUids, cancelNotifs)
           .then(() => {
-            affectedRequesters.forEach((q) => {
-              pushNotification(q.uid, "attendee", "Ride cancelled", `${ride.driverName} cancelled the ride to ${evTitle}.`);
-            });
             showToast("Ride cancelled.");
           })
           .catch((err) => {
@@ -1303,13 +1364,13 @@ export function PortalProvider({ children }) {
           });
       } else {
         saveLocalJson("campuslyRides", next);
-        affectedRequesters.forEach((q) => {
-          pushNotification(q.uid, "attendee", "Ride cancelled", `${ride.driverName} cancelled the ride to ${evTitle}.`);
+        cancelNotifs.forEach((n) => {
+          pushNotification(n.targetUid, n.mode, n.title, n.text, { rideId });
         });
         showToast("Ride cancelled.");
       }
     },
-    [rides, events, pushNotification, showToast]
+    [rides, events, buildNotifPayload, pushNotification, showToast]
   );
 
   /* ---------- Gallery ---------- */

@@ -451,14 +451,18 @@ const remoteProvider = (() => {
       if (!snap || !snap.exists) {
         await ref.set({
           ...payload,
+          name: payload.name || user.displayName || (user.email || "").split("@")[0] || "Campusly Member",
+          email: normEmail(user.email || payload.email),
           role: profile.role === "organiser" ? "organiser" : "attendee"
         });
       } else {
-        const existingRole = snap.data()?.role;
+        const remote = snap.data() || {};
         await ref.set(
           {
             ...payload,
-            ...(existingRole ? { role: existingRole } : {})
+            name: payload.name || remote.name || "Campusly Member",
+            email: remote.email || normEmail(user.email || payload.email),
+            role: remote.role || "attendee"
           },
           { merge: true }
         );

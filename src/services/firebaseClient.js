@@ -88,7 +88,7 @@ export function cleanFirestoreData(value) {
 export function formatFirestoreError(err, context = "save data to Firestore") {
   const code = err?.code || "";
   if (code === "permission-denied") {
-    return "Firestore rejected this action (permission denied). Ensure you are signed in and check Firestore rules for the events collection.";
+    return "Firestore rejected this action (permission denied). Ensure your account has permission and check your published Firestore rules.";
   }
   if (code === "unauthenticated") {
     return "Please sign in with your Campusly account before publishing or updating events.";

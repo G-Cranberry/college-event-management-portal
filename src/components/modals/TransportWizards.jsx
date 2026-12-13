@@ -480,7 +480,10 @@ export function JoinRideWizardModal({ rideId }) {
 
   if (!ride) return null;
   const evTitle = (events.find((e) => e.id === Number(ride.eventId)) || {}).title || "Event";
-  const seatsLeft = ride.seats - ride.requests.filter((q) => q.status === "accepted").length;
+  const seatsLeft = Math.max(
+    0,
+    ride.seats - Math.max(Number(ride.acceptedCount) || 0, ride.requests.filter((q) => q.status === "accepted").length)
+  );
 
   if (sent) {
     return (

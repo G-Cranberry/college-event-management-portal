@@ -10,6 +10,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function isOrganiser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'organiser';
+    }
+
     function isDefaultEventId(evId) {
       return evId in [1, 2, 3, 4, 5, 6] || evId in ['1', '2', '3', '4', '5', '6'];
     }
@@ -25,12 +31,7 @@ service cloud.firestore {
     }
 
     function isEventOwner(eventId) {
-      return isSignedIn() && eventCreator(eventId) == request.auth.uid;
-    }
-
-    function canManageEventRecords(eventId) {
-      return isEventOwner(eventId)
-        || (isSignedIn() && isDefaultEventId(eventId) && eventCreator(eventId) == '');
+      return isSignedIn() && eventDocExists(eventId) && eventCreator(eventId) == request.auth.uid;
     }
 
     function isCarpoolDriver(rideId) {
@@ -39,105 +40,143 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/carpools/$(rideId)).data.uid == request.auth.uid;
     }
 
-    // 1. Users: preserve existing owner rules; role validated at signup and immutable after creation.
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 160
+        && data.role in ['attendee', 'organiser']
+        && (!('college' in data) || data.college is string)
+        && (!('rollNo' in data) || data.rollNo is string)
+        && (!('degree' in data) || data.degree is string)
+        && (!('year' in data) || data.year is string);
+    }
+
+    // 1. Users: owner-only read/write, required profile fields, immutable role and email after creation.
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-                    && request.resource.data.role in ['attendee', 'organiser'];
+                    && isValidUser(request.resource.data)
+                    && (request.auth.token.email == null
+                        || request.resource.data.email.lower() == request.auth.token.email.lower());
       allow update: if isOwner(uid)
-                    && request.resource.data.role == resource.data.role;
+                    && isValidUser(request.resource.data)
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.email == resource.data.email;
     }
 
-    // 2. Events: publicly readable; creation bound to caller uid;
-    // editing and deletion restricted to the event owner (attendees may only update `registered` count).
+    // 2. Events: publicly readable; only organiser accounts may create/edit/delete their own events.
+    // Registration count changes are restricted to atomic +1/-1 paired with the caller's own registration doc.
     match /events/{eventId} {
       allow read: if true;
-      allow create: if isSignedIn() && (
-        request.resource.data.createdBy == request.auth.uid ||
-        (isDefaultEventId(eventId)
-          && (!('createdBy' in request.resource.data) || request.resource.data.createdBy == ''))
-      );
-      allow update: if isSignedIn() && (
-        (resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdBy == resource.data.createdBy) ||
-        (isDefaultEventId(eventId)
-          && (!('createdBy' in resource.data) || resource.data.createdBy == '')
-          && (!('createdBy' in request.resource.data) || request.resource.data.createdBy == '')) ||
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registered', 'updatedAt'])
-          && request.resource.data.registered is number
-          && request.resource.data.registered >= 0)
-      );
-      allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+      allow create: if isOrganiser()
+                    && !isDefaultEventId(eventId)
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.title is string && request.resource.data.title.size() > 0
+                    && request.resource.data.seats is int && request.resource.data.seats >= 1
+                    && request.resource.data.registered == 0;
+      allow update: if (isOrganiser()
+                        && resource.data.createdBy == request.auth.uid
+                        && request.resource.data.createdBy == resource.data.createdBy
+                        && request.resource.data.registered == resource.data.registered)
+                    || (isSignedIn()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registered', 'updatedAt'])
+                        && (
+                          (request.resource.data.registered == resource.data.registered + 1
+                            && resource.data.registered < resource.data.seats
+                            && !exists(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + eventId))
+                            && existsAfter(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + eventId)))
+                          || (request.resource.data.registered == resource.data.registered - 1
+                            && resource.data.registered > 0
+                            && exists(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + eventId))
+                            && !existsAfter(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + eventId)))
+                        ));
+      allow delete: if isOrganiser() && resource.data.createdBy == request.auth.uid;
     }
 
-    // 3. Registrations: attendee creates/reads/cancels own registration; event owner reads/manages their event's registrations.
+    // 3. Registrations: attendee creates/reads/deletes own registration; event organiser reads/manages their event's registrations.
     match /registrations/{regId} {
       allow read: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        resource.data.eventCreatedBy == request.auth.uid
+        (isOrganiser() && resource.data.eventCreatedBy == request.auth.uid)
       );
       allow create: if isSignedIn()
+                    && regId == request.auth.uid + '_' + string(request.resource.data.eventId)
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.eventCreatedBy == eventCreator(request.resource.data.eventId);
-      allow update: if canManageEventRecords(resource.data.eventId)
+                    && request.resource.data.eventCreatedBy == (eventDocExists(request.resource.data.eventId) ? eventCreator(request.resource.data.eventId) : '')
+                    && existsAfter(/databases/$(database)/documents/passes/$(request.resource.data.passNo));
+      allow update: if isOrganiser()
+                    && isEventOwner(resource.data.eventId)
                     && request.resource.data.uid == resource.data.uid
                     && request.resource.data.eventId == resource.data.eventId;
       allow delete: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        canManageEventRecords(resource.data.eventId)
+        (isOrganiser() && isEventOwner(resource.data.eventId))
       );
     }
 
-    // 4. Passes: attendee creates/reads/deletes own pass; event owner updates attendance & certificate fields.
+    // 4. Passes: attendee creates/reads/deletes own pass; ONLY authorised event organiser can mark attendance/certificates.
     match /passes/{passNo} {
       allow read: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        resource.data.eventCreatedBy == request.auth.uid ||
-        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+        (isOrganiser() && resource.data.eventCreatedBy == request.auth.uid)
       );
       allow create: if isSignedIn()
+                    && request.resource.data.passNo == passNo
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.eventCreatedBy == eventCreator(request.resource.data.eventId)
                     && request.resource.data.attended == false
-                    && request.resource.data.certificate == null;
-      allow update: if canManageEventRecords(resource.data.eventId)
+                    && request.resource.data.certificate == null
+                    && request.resource.data.eventCreatedBy == (eventDocExists(request.resource.data.eventId) ? eventCreator(request.resource.data.eventId) : '')
+                    && existsAfter(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + string(request.resource.data.eventId)));
+      allow update: if isOrganiser()
+                    && isEventOwner(resource.data.eventId)
                     && request.resource.data.uid == resource.data.uid
-                    && request.resource.data.eventId == resource.data.eventId;
+                    && request.resource.data.eventId == resource.data.eventId
+                    && request.resource.data.passNo == resource.data.passNo
+                    && request.resource.data.eventCreatedBy == resource.data.eventCreatedBy;
       allow delete: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        canManageEventRecords(resource.data.eventId)
+        (isOrganiser() && isEventOwner(resource.data.eventId))
       );
     }
 
-    // 5. Attendance: attendee and event owner can read; ONLY the event owner can create, update or delete attendance records.
+    // 5. Attendance: attendee and event organiser read; ONLY authorised event organiser writes.
     match /attendance/{passNo} {
       allow read: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        resource.data.eventCreatedBy == request.auth.uid ||
-        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+        (isOrganiser() && resource.data.eventCreatedBy == request.auth.uid)
       );
-      allow create: if canManageEventRecords(request.resource.data.eventId);
-      allow update: if canManageEventRecords(resource.data.eventId)
+      allow create: if isOrganiser()
+                    && isEventOwner(request.resource.data.eventId)
+                    && request.resource.data.markedBy == request.auth.uid;
+      allow update: if isOrganiser()
+                    && isEventOwner(resource.data.eventId)
+                    && request.resource.data.markedBy == request.auth.uid
                     && request.resource.data.eventId == resource.data.eventId
                     && request.resource.data.uid == resource.data.uid;
-      allow delete: if canManageEventRecords(resource.data.eventId);
+      allow delete: if isOrganiser() && isEventOwner(resource.data.eventId);
     }
 
-    // 6. Certificates: attendee and event owner can read; ONLY the event owner can issue, update or revoke certificates.
+    // 6. Certificates: attendee and event organiser read; ONLY authorised event organiser issues after attendance is marked.
     match /certificates/{passNo} {
       allow read: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        resource.data.eventCreatedBy == request.auth.uid ||
-        (resource.data.eventCreatedBy == '' && isDefaultEventId(resource.data.eventId))
+        (isOrganiser() && resource.data.eventCreatedBy == request.auth.uid)
       );
-      allow create: if canManageEventRecords(request.resource.data.eventId);
-      allow update: if canManageEventRecords(resource.data.eventId)
+      allow create: if isOrganiser()
+                    && isEventOwner(request.resource.data.eventId)
+                    && request.resource.data.issuedBy == request.auth.uid
+                    && exists(/databases/$(database)/documents/passes/$(passNo))
+                    && (get(/databases/$(database)/documents/passes/$(passNo)).data.attended == true
+                        || getAfter(/databases/$(database)/documents/passes/$(passNo)).data.attended == true);
+      allow update: if isOrganiser()
+                    && isEventOwner(resource.data.eventId)
+                    && request.resource.data.issuedBy == request.auth.uid
                     && request.resource.data.eventId == resource.data.eventId
                     && request.resource.data.uid == resource.data.uid;
-      allow delete: if canManageEventRecords(resource.data.eventId);
+      allow delete: if isOrganiser() && isEventOwner(resource.data.eventId);
     }
 
-    // 7. Certificate templates: strictly private to the template owner.
+    // 7. Certificate templates: strictly private to the owner.
     match /certTemplates/{templateId} {
       allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
@@ -147,81 +186,183 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 8. Bus bookings: signed-in users read for live seat availability & demand; owner creates/updates/cancels own booking.
+    // 8. Bus bookings: strictly private to booking owner (no cross-user PII exposure).
     match /busBookings/{bookingId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update: if isSignedIn()
-                    && resource.data.uid == request.auth.uid
-                    && request.resource.data.uid == resource.data.uid;
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && existsAfter(/databases/$(database)/documents/busStats/$(string(request.resource.data.eventId) + '_' + request.resource.data.routeId));
+      allow update: if false;
       allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 9. Carpools: signed-in users can browse rides; only driver (creator) can edit or cancel.
+    // 9. Bus stats: anonymised seat counts only (zero PII), atomically tied to owner's busBookings mutation.
+    match /busStats/{statId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+                    && statId == string(request.resource.data.eventId) + '_' + request.resource.data.routeId
+                    && request.resource.data.count == 1
+                    && !exists(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                    && existsAfter(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                    && getAfter(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId)).data.uid == request.auth.uid;
+      allow update: if isSignedIn()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'lastBookingId', 'updatedAt'])
+                    && (
+                      (request.resource.data.count == resource.data.count + 1
+                        && !exists(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                        && existsAfter(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                        && getAfter(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId)).data.uid == request.auth.uid)
+                      || (request.resource.data.count == resource.data.count - 1
+                        && resource.data.count > 0
+                        && exists(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                        && !existsAfter(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId))
+                        && get(/databases/$(database)/documents/busBookings/$(request.resource.data.lastBookingId)).data.uid == request.auth.uid)
+                    );
+    }
+
+    // 10. Carpools: browsable by signed-in members with NO phone PII stored here; only driver owns writes.
     match /carpools/{rideId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update: if isSignedIn()
-                    && resource.data.uid == request.auth.uid
-                    && request.resource.data.uid == resource.data.uid;
-      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
-    }
-
-    // 10. Ride requests: requester creates pending request & may cancel own request;
-    // ONLY the carpool driver may accept/decline status.
-    match /rideRequests/{reqId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.status == 'pending';
+                    && !('phone' in request.resource.data)
+                    && request.resource.data.acceptedCount == 0
+                    && request.resource.data.seats is int
+                    && request.resource.data.seats >= 1
+                    && request.resource.data.seats <= 8;
       allow update: if isSignedIn()
-                    && (resource.data.driverUid == request.auth.uid || isCarpoolDriver(resource.data.rideId))
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                    && resource.data.uid == request.auth.uid
+                    && !('phone' in request.resource.data)
+                    && request.resource.data.uid == resource.data.uid
+                    && request.resource.data.acceptedCount is int
+                    && request.resource.data.acceptedCount >= 0
+                    && request.resource.data.acceptedCount <= resource.data.seats;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 11. Carpool private driver contacts: readable/writable only by the driver.
+    match /carpoolContacts/{rideId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if isSignedIn()
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.rideId == rideId;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // 12. Ride requests: strictly private to requester and carpool driver; driver phone shared only when accepted.
+    match /rideRequests/{reqId} {
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.driverUid == request.auth.uid
+      );
+      allow create: if isSignedIn()
+                    && reqId == request.resource.data.rideId + '_' + request.auth.uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && exists(/databases/$(database)/documents/carpools/$(request.resource.data.rideId))
+                    && get(/databases/$(database)/documents/carpools/$(request.resource.data.rideId)).data.uid == request.resource.data.driverUid
+                    && request.resource.data.driverUid != request.auth.uid;
+      allow update: if isSignedIn()
+                    && isCarpoolDriver(resource.data.rideId)
+                    && resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'driverPhone', 'updatedAt'])
                     && request.resource.data.status in ['accepted', 'declined'];
       allow delete: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        resource.data.driverUid == request.auth.uid ||
         isCarpoolDriver(resource.data.rideId)
       );
     }
 
-    // 11. Gallery: signed-in users view & upload; uploader or event owner can update/delete.
+    // 13. Gallery: signed-in users read & upload; only uploader or authorised event owner may modify/delete.
     match /gallery/{photoId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
       allow update: if isSignedIn() && (
         (resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid) ||
-        canManageEventRecords(resource.data.eventId)
+        (isOrganiser() && isEventOwner(resource.data.eventId))
       );
       allow delete: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
-        canManageEventRecords(resource.data.eventId)
+        (isOrganiser() && isEventOwner(resource.data.eventId))
       );
     }
 
-    // 12. Favourites: strictly private to the owner.
+    // 14. Favourites: strictly private to the owner.
     match /favourites/{favId} {
       allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn()
+                    && favId == request.auth.uid + '_' + string(request.resource.data.eventId)
+                    && request.resource.data.uid == request.auth.uid;
       allow update: if isSignedIn()
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == resource.data.uid;
       allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 13. Notifications: recipient reads, marks read, or deletes own notifications; authenticated sender creates.
+    // 15. Notifications: strict anti-abuse validation (self, event owner <-> registered attendee, or matching carpool driver <-> rider).
     match /notifications/{notifId} {
       allow read: if isSignedIn() && resource.data.targetUid == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.senderUid == request.auth.uid;
+      allow create: if isSignedIn()
+                    && request.resource.data.senderUid == request.auth.uid
+                    && request.resource.data.read == false
+                    && request.resource.data.mode in ['attendee', 'organiser']
+                    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+                    && (
+                      request.resource.data.targetUid == request.auth.uid
+                      || ('eventId' in request.resource.data && 'passNo' in request.resource.data
+                          && isOrganiser()
+                          && isEventOwner(request.resource.data.eventId)
+                          && exists(/databases/$(database)/documents/passes/$(request.resource.data.passNo))
+                          && get(/databases/$(database)/documents/passes/$(request.resource.data.passNo)).data.uid == request.resource.data.targetUid)
+                      || ('eventId' in request.resource.data && !('passNo' in request.resource.data)
+                          && eventDocExists(request.resource.data.eventId)
+                          && eventCreator(request.resource.data.eventId) == request.resource.data.targetUid
+                          && exists(/databases/$(database)/documents/registrations/$(request.auth.uid + '_' + string(request.resource.data.eventId))))
+                      || ('rideId' in request.resource.data
+                          && exists(/databases/$(database)/documents/carpools/$(request.resource.data.rideId))
+                          && (
+                            (get(/databases/$(database)/documents/carpools/$(request.resource.data.rideId)).data.uid == request.resource.data.targetUid
+                              && exists(/databases/$(database)/documents/rideRequests/$(request.resource.data.rideId + '_' + request.auth.uid)))
+                            || (get(/databases/$(database)/documents/carpools/$(request.resource.data.rideId)).data.uid == request.auth.uid
+                              && exists(/databases/$(database)/documents/rideRequests/$(request.resource.data.rideId + '_' + request.resource.data.targetUid)))
+                          ))
+                    );
       allow update: if isSignedIn()
                     && resource.data.targetUid == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if isSignedIn() && resource.data.targetUid == request.auth.uid;
     }
 
-    // 14. Achievements: strictly private to the owner.
+    // 16. Achievements: verified against server attendance/certificate docs and user role to prevent forged counts.
     match /achievements/{uid} {
-      allow read, create, update: if isOwner(uid);
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                            && request.resource.data.attendedCount is int
+                            && request.resource.data.attendedCount >= 0
+                            && request.resource.data.attendedCount <= 500
+                            && request.resource.data.streak == request.resource.data.attendedCount
+                            && request.resource.data.certsCount is int
+                            && request.resource.data.certsCount >= 0
+                            && request.resource.data.certsCount <= request.resource.data.attendedCount
+                            && request.resource.data.activeRole in ['attendee', 'organiser']
+                            && request.resource.data.attendeeLevel in ['bronze', 'silver', 'gold', 'legend']
+                            && (
+                              (request.resource.data.attendedCount < 5 && request.resource.data.attendeeLevel == 'bronze')
+                              || (request.resource.data.attendedCount >= 5 && request.resource.data.attendedCount < 10 && request.resource.data.attendeeLevel == 'silver')
+                              || (request.resource.data.attendedCount >= 10 && request.resource.data.attendedCount < 20 && request.resource.data.attendeeLevel == 'gold')
+                              || (request.resource.data.attendedCount >= 20 && request.resource.data.attendeeLevel == 'legend')
+                            )
+                            && (request.resource.data.attendedCount == 0
+                                || (request.resource.data.latestAttendancePassNo is string
+                                    && exists(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo))
+                                    && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.uid == uid
+                                    && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.attended == true))
+                            && (request.resource.data.certsCount == 0
+                                || (request.resource.data.latestCertificatePassNo is string
+                                    && exists(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo))
+                                    && get(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo)).data.uid == uid))
+                            && (request.resource.data.organiserEventsCount == 0 || isOrganiser());
     }
   }
 }

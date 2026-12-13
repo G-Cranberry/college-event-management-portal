@@ -66,7 +66,8 @@ export function TransportPage() {
   };
 
   const eventTitle = (id) => (events.find((e) => e.id === Number(id)) || {}).title || "Event";
-  const rideSeatsLeft = (ride) => ride.seats - ride.requests.filter((q) => q.status === "accepted").length;
+  const rideSeatsLeft = (ride) =>
+    Math.max(0, ride.seats - Math.max(Number(ride.acceptedCount) || 0, ride.requests.filter((q) => q.status === "accepted").length));
 
   if (isOrganiser) {
     const mine = events.filter(isOwnEvent);
