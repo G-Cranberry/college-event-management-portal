@@ -109,7 +109,7 @@ function hydrateGalleryItems(items, eventsList) {
 }
 
 export function PortalProvider({ children }) {
-  const { user, uid, role, displayName, firebaseReady } = useAuth();
+  const { user, uid, role, canOrganise: accountCanOrganise, displayName, firebaseReady } = useAuth();
 
   /* UI-only preferences stay in localStorage */
   const [theme, setTheme] = useState(() => localStorage.getItem("campuslyTheme") || "dark");
@@ -267,7 +267,7 @@ export function PortalProvider({ children }) {
 
     migrateLegacyLocalDataToFirestore(uid, user);
 
-    const canOrganise = user?.role === "organiser";
+    const canOrganise = accountCanOrganise;
     const unsubs = [
       subscribeUserPortalRecords(
         uid,
@@ -299,7 +299,7 @@ export function PortalProvider({ children }) {
         }
       });
     };
-  }, [uid, user, role, showToast]);
+  }, [uid, user, role, accountCanOrganise, showToast]);
 
   const isOwnEvent = useCallback((event) => !!event?.createdBy && event.createdBy === uid, [uid]);
 
@@ -375,7 +375,7 @@ export function PortalProvider({ children }) {
     const myPasses = passRegistry.filter((r) => r.uid === uid);
     const latestAttendancePassNo = myPasses.find((r) => r.attended)?.passNo || null;
     const latestCertificatePassNo = myPasses.find((r) => r.certificate)?.passNo || null;
-    const isRealOrganiser = user?.role === "organiser";
+    const isRealOrganiser = accountCanOrganise;
     const payload = {
       activeRole: role,
       medal: medal.name,
@@ -1458,7 +1458,7 @@ export function PortalProvider({ children }) {
           saveLocalJson("campuslyEvents", nextEvents);
           return nextEvents;
         });
-        if (isFirebaseEnabled && isOwnEvent(ev) && user?.role === "organiser") {
+        if (isFirebaseEnabled && isOwnEvent(ev) && accountCanOrganise) {
           try {
             await updateEventInFirestore(idNum, coverPatch, { ...ev, ...coverPatch });
           } catch (err) {
