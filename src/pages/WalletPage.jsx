@@ -384,6 +384,16 @@ export function WalletPage() {
               <div className="hp-book-foreedge" aria-hidden="true" />
               <div className="hp-book-bottom-edge" aria-hidden="true" />
               <span className="hp-book-ribbon" aria-hidden="true" />
+
+              {bookPhase === "opening" && (
+                <div className="hp-auto-flip-stack" aria-hidden="true">
+                  <div className="hp-auto-flip-leaf leaf-1" />
+                  <div className="hp-auto-flip-leaf leaf-2" />
+                  <div className="hp-auto-flip-leaf leaf-3" />
+                  <div className="hp-auto-flip-leaf leaf-4" />
+                </div>
+              )}
+
               <div
                 className="hp-book-spine"
                 style={{ backgroundImage: `url("${passbookClosedImg}")` }}
@@ -399,8 +409,7 @@ export function WalletPage() {
               <div className={`hp-cover-leaf${bookPhase === "opening" ? " is-opening" : ""}`}>
                 <button
                   type="button"
-                  className="hp-front-cover"
-                  style={{ backgroundImage: `url("${passbookClosedImg}")` }}
+                  className="hp-front-cover hp-front-cover--crimson"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (didDragRef.current) return;
@@ -408,6 +417,38 @@ export function WalletPage() {
                   }}
                   aria-label="Open the Folio"
                 >
+                  {/* Art-Nouveau golden botanical vinework & blossoms (vintage crimson folio) */}
+                  <svg className="hp-cover-botanical-svg" viewBox="0 0 260 360" fill="none" aria-hidden="true">
+                    <rect x="8" y="8" width="244" height="344" rx="4" stroke="#e4bc68" strokeWidth="1.4" strokeOpacity="0.82" />
+                    <rect x="14" y="14" width="232" height="332" rx="3" stroke="#e4bc68" strokeWidth="0.8" strokeOpacity="0.6" />
+                    <path
+                      d="M130 342 C130 270, 128 210, 130 130 M130 285 C95 260, 62 248, 38 205 M130 265 C168 242, 202 225, 224 176 M130 212 C88 188, 52 162, 34 110 M130 192 C172 168, 208 140, 226 88 M130 315 C105 305, 82 320, 56 332 M130 315 C155 305, 178 320, 204 332"
+                      stroke="#e4bc68"
+                      strokeWidth="1.25"
+                      strokeOpacity="0.72"
+                      strokeLinecap="round"
+                    />
+                    {[
+                      [42, 46],
+                      [218, 52],
+                      [36, 152],
+                      [220, 184],
+                      [74, 276],
+                      [184, 278],
+                      [130, 118],
+                    ].map(([cx, cy], idx) => (
+                      <g key={idx} transform={`translate(${cx}, ${cy})`}>
+                        <circle r="11" fill="#f3d88c" fillOpacity="0.16" stroke="#e4bc68" strokeWidth="1" />
+                        <path
+                          d="M0-10 L2.5-3 L10 0 L2.5 3 L0 10 L-2.5 3 L-10 0 L-2.5-3 Z"
+                          fill="#f6df9d"
+                          fillOpacity="0.78"
+                        />
+                        <circle r="3" fill="#b47e28" stroke="#f6df9d" strokeWidth="0.8" />
+                      </g>
+                    ))}
+                  </svg>
+
                   <span className="hp-cover-eyebrow">— CAMPUSLY FOLIO —</span>
 
                   <div className="hp-cover-emblem-block">
