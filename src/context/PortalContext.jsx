@@ -109,7 +109,7 @@ function hydrateGalleryItems(items, eventsList) {
 }
 
 export function PortalProvider({ children }) {
-  const { user, uid, role, displayName } = useAuth();
+  const { user, uid, role, displayName, firebaseReady } = useAuth();
 
   /* UI-only preferences stay in localStorage */
   const [theme, setTheme] = useState(() => localStorage.getItem("campuslyTheme") || "dark");
@@ -232,23 +232,25 @@ export function PortalProvider({ children }) {
       }
     );
     return unsubscribe;
-  }, [uid, user, showToast]);
+  }, [uid, user, firebaseReady, showToast]);
 
   /* Firestore real-time subscriptions + idempotent legacy migration for signed-in users */
   useEffect(() => {
     if (!isFirebaseEnabled) return undefined;
-    if (!user || !uid || uid === "guest") {
-      setRegistrations([]);
-      setRegistrationDetails({});
-      setPassRegistry([]);
-      setGalleryItems(hydrateGalleryItems(DEFAULT_GALLERY_ITEMS, DEFAULT_EVENTS));
-      setBusBookings([]);
-      setRides([]);
-      setNotifications([]);
-      setCertTemplates([]);
-      setFavourites([]);
-      setAchievementsDoc(null);
-      lastAchievementSigRef.current = "";
+    if (!firebaseReady || !user || !uid || uid === "guest") {
+      if (!user || uid === "guest") {
+        setRegistrations([]);
+        setRegistrationDetails({});
+        setPassRegistry([]);
+        setGalleryItems(hydrateGalleryItems(DEFAULT_GALLERY_ITEMS, DEFAULT_EVENTS));
+        setBusBookings([]);
+        setRides([]);
+        setNotifications([]);
+        setCertTemplates([]);
+        setFavourites([]);
+        setAchievementsDoc(null);
+        lastAchievementSigRef.current = "";
+      }
       return undefined;
     }
 
@@ -348,7 +350,7 @@ export function PortalProvider({ children }) {
 
   /* Persist user achievements & milestone progress to Firestore `achievements/{uid}` */
   useEffect(() => {
-    if (!isFirebaseEnabled || !user || !uid || uid === "guest") return;
+    if (!isFirebaseEnabled || !firebaseReady || !user || !uid || uid === "guest") return;
     const mine = events.filter(isOwnEvent);
     const regsIn = mine.flatMap((e) => passRegistry.filter((r) => Number(r.eventId) === Number(e.id)));
     const attendedCount = derivedStats.attendanceStats.attended;
@@ -373,6 +375,7 @@ export function PortalProvider({ children }) {
     const myPasses = passRegistry.filter((r) => r.uid === uid);
     const latestAttendancePassNo = myPasses.find((r) => r.attended)?.passNo || null;
     const latestCertificatePassNo = myPasses.find((r) => r.certificate)?.passNo || null;
+    const isRealOrganiser = user?.role === "organiser";
     const payload = {
       activeRole: role,
       medal: medal.name,
@@ -381,14 +384,14 @@ export function PortalProvider({ children }) {
       streak: derivedStats.attendanceStats.streak,
       registeredCount: registrations.length,
       certsCount: derivedStats.certificates.length,
-      organiserEventsCount: mine.length,
-      organiserRegsCount: regsIn.length,
-      organiserCheckedInCount: achievementInput.checkedIn,
-      organiserCertsIssuedCount: achievementInput.certsIssued,
+      organiserEventsCount: isRealOrganiser ? mine.length : 0,
+      organiserRegsCount: isRealOrganiser ? regsIn.length : 0,
+      organiserCheckedInCount: isRealOrganiser ? achievementInput.checkedIn : 0,
+      organiserCertsIssuedCount: isRealOrganiser ? achievementInput.certsIssued : 0,
       latestAttendancePassNo,
       latestCertificatePassNo,
       unlockedAttendeeBadges: attendeeBadges.filter((b) => b.unlocked).map((b) => b.title),
-      unlockedOrganiserBadges: organiserBadges.filter((b) => b.unlocked).map((b) => b.title)
+      unlockedOrganiserBadges: isRealOrganiser ? organiserBadges.filter((b) => b.unlocked).map((b) => b.title) : []
     };
     const sig = JSON.stringify(payload);
     if (sig === lastAchievementSigRef.current) return;
@@ -397,6 +400,7 @@ export function PortalProvider({ children }) {
   }, [
     user,
     uid,
+    firebaseReady,
     role,
     medal,
     events,
@@ -1454,7 +1458,7 @@ export function PortalProvider({ children }) {
           saveLocalJson("campuslyEvents", nextEvents);
           return nextEvents;
         });
-        if (isFirebaseEnabled) {
+        if (isFirebaseEnabled && isOwnEvent(ev) && user?.role === "organiser") {
           try {
             await updateEventInFirestore(idNum, coverPatch, { ...ev, ...coverPatch });
           } catch (err) {

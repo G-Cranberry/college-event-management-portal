@@ -355,13 +355,23 @@ service cloud.firestore {
                             )
                             && (request.resource.data.attendedCount == 0
                                 || (request.resource.data.latestAttendancePassNo is string
-                                    && exists(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo))
-                                    && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.uid == uid
-                                    && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.attended == true))
+                                    && (
+                                      (exists(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo))
+                                        && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.uid == uid
+                                        && get(/databases/$(database)/documents/attendance/$(request.resource.data.latestAttendancePassNo)).data.attended == true)
+                                      || (exists(/databases/$(database)/documents/passes/$(request.resource.data.latestAttendancePassNo))
+                                        && get(/databases/$(database)/documents/passes/$(request.resource.data.latestAttendancePassNo)).data.uid == uid
+                                        && get(/databases/$(database)/documents/passes/$(request.resource.data.latestAttendancePassNo)).data.attended == true)
+                                    )))
                             && (request.resource.data.certsCount == 0
                                 || (request.resource.data.latestCertificatePassNo is string
-                                    && exists(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo))
-                                    && get(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo)).data.uid == uid))
+                                    && (
+                                      (exists(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo))
+                                        && get(/databases/$(database)/documents/certificates/$(request.resource.data.latestCertificatePassNo)).data.uid == uid)
+                                      || (exists(/databases/$(database)/documents/passes/$(request.resource.data.latestCertificatePassNo))
+                                        && get(/databases/$(database)/documents/passes/$(request.resource.data.latestCertificatePassNo)).data.uid == uid
+                                        && get(/databases/$(database)/documents/passes/$(request.resource.data.latestCertificatePassNo)).data.certificate != null)
+                                    )))
                             && (request.resource.data.organiserEventsCount == 0 || isOrganiser());
     }
   }

@@ -228,13 +228,30 @@ const remoteProvider = (() => {
           ["college", "rollNo", "degree", "year"].some((k) => !clean(remote?.[k]) && clean(merged[k]));
         if (needsSync) {
           const { uid: _uid, ...toSave } = merged;
-          ref.set({ ...toSave, role: remote.role || merged.role || "attendee" }, { merge: true }).catch(() => {});
+          ref
+            .set(
+              {
+                ...toSave,
+                name: clean(toSave.name) || remote.name || "Campusly Member",
+                email: remote.email || normEmail(user.email || toSave.email),
+                role: remote.role || merged.role || "attendee"
+              },
+              { merge: true }
+            )
+            .catch((err) => console.error("[Campusly] Failed to sync users profile:", err));
         }
-        return toSession(user, merged);
+        return toSession(user, { ...merged, email: remote.email || merged.email });
       }
       const merged = mergeProfileData(fallbackProfile, null, localBackup);
       const { uid: _uid, ...toCreate } = merged;
-      await ref.set(toCreate).catch(() => {});
+      await ref
+        .set({
+          ...toCreate,
+          name: clean(toCreate.name) || "Campusly Member",
+          email: normEmail(user.email || toCreate.email),
+          role: toCreate.role === "organiser" ? "organiser" : "attendee"
+        })
+        .catch((err) => console.error("[Campusly] Failed to create users profile:", err));
       return toSession(user, merged);
     } catch {
       const merged = mergeProfileData(fallbackProfile, null, localBackup);
@@ -369,8 +386,8 @@ const remoteProvider = (() => {
       };
       try {
         await db.collection("users").doc(cred.user.uid).set(profile);
-      } catch {
-        // Keep session working locally if Firestore rules reject profile write
+      } catch (err) {
+        console.error("[Campusly] Failed to create users/{uid} on signup:", err);
       }
       cred.user.sendEmailVerification().catch(() => {});
       const session = toSession(cred.user, profile);

@@ -24,6 +24,7 @@ function getInitialRole(session) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readCachedSession());
   const [authReady, setAuthReady] = useState(() => !!readCachedSession());
+  const [firebaseReady, setFirebaseReady] = useState(() => CampuslyAuth.mode !== "firebase");
   const [role, setRole] = useState(() => getInitialRole(readCachedSession()));
   const [splashVisible, setSplashVisible] = useState(false);
   const mountTimeRef = useRef(performance.now());
@@ -58,6 +59,7 @@ export function AuthProvider({ children }) {
         setUser(session);
         setRole(getInitialRole(session));
         setAuthReady(true);
+        setFirebaseReady(true);
         if (!cached) {
           hideSplash(false);
         }
@@ -68,6 +70,7 @@ export function AuthProvider({ children }) {
       .catch(() => {
         if (!active) return;
         setAuthReady(true);
+        setFirebaseReady(true);
         hideSplash(false);
       });
 
@@ -100,6 +103,7 @@ export function AuthProvider({ children }) {
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    setFirebaseReady(true);
     if (CampuslyAuth.cloudChanged()) {
       window.dispatchEvent(new Event("campusly:cloud"));
     }
@@ -112,6 +116,7 @@ export function AuthProvider({ children }) {
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    setFirebaseReady(true);
     if (CampuslyAuth.cloudChanged()) {
       window.dispatchEvent(new Event("campusly:cloud"));
     }
@@ -125,6 +130,7 @@ export function AuthProvider({ children }) {
     setUser(session);
     setRole(getInitialRole(session));
     setAuthReady(true);
+    setFirebaseReady(true);
     if (CampuslyAuth.cloudChanged()) {
       window.dispatchEvent(new Event("campusly:cloud"));
     }
@@ -186,6 +192,7 @@ export function AuthProvider({ children }) {
       uid,
       displayName,
       authReady,
+      firebaseReady,
       authMode: CampuslyAuth.mode,
       role,
       isOrganiser: role === "organiser",
@@ -207,6 +214,7 @@ export function AuthProvider({ children }) {
       uid,
       displayName,
       authReady,
+      firebaseReady,
       role,
       profileComplete,
       missingProfileFields,

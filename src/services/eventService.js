@@ -110,19 +110,17 @@ export async function saveEventToFirestore(eventData) {
 /**
  * Persist updates (registrations count, custom form fields, cover poster) to Firestore `events`.
  */
-export async function updateEventInFirestore(eventId, patch, fallbackEvent = null) {
+export async function updateEventInFirestore(eventId, patch, _fallbackEvent = null) {
   if (!isFirebaseEnabled) return null;
   const { auth, db } = await initFirebase();
   const docId = String(eventId);
   const payload = cleanFirestoreData({
-    ...(fallbackEvent || {}),
     ...patch,
-    id: normalizeEventId(fallbackEvent?.id ?? eventId),
     updatedAt: Date.now()
   });
 
   try {
-    await db.collection(EVENTS_COLLECTION).doc(docId).set(payload, { merge: true });
+    await db.collection(EVENTS_COLLECTION).doc(docId).update(payload);
     return payload;
   } catch (err) {
     console.error("[Campusly] Firestore write error updating event:", {

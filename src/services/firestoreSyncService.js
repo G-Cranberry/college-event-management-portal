@@ -53,14 +53,15 @@ async function commitBatchedOps(db, ops) {
   }
 }
 
-function subscribeCollectionQuery(buildQuery, onDocs, onError, label) {
+function subscribeCollectionQuery(buildQuery, onDocs, onError, label, expectedUid = null) {
   if (!isFirebaseEnabled) return () => {};
   let cancelled = false;
   let unsubscribe = null;
 
   initFirebase()
-    .then(({ db }) => {
+    .then(({ auth, db }) => {
       if (cancelled) return;
+      if (expectedUid && (!auth?.currentUser || auth.currentUser.uid !== expectedUid)) return;
       const query = buildQuery(db);
       unsubscribe = query.onSnapshot(
         (snapshot) => {
@@ -194,7 +195,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
         emit();
       },
       onError,
-      "my registrations"
+      "my registrations",
+      uid
     ),
     subscribeCollectionQuery(
       (db) => db.collection(COLLECTIONS.passes).where("uid", "==", uid),
@@ -203,7 +205,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
         emit();
       },
       onError,
-      "my passes"
+      "my passes",
+      uid
     ),
     subscribeCollectionQuery(
       (db) => db.collection(COLLECTIONS.attendance).where("uid", "==", uid),
@@ -212,7 +215,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
         emit();
       },
       onError,
-      "my attendance"
+      "my attendance",
+      uid
     ),
     subscribeCollectionQuery(
       (db) => db.collection(COLLECTIONS.certificates).where("uid", "==", uid),
@@ -221,7 +225,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
         emit();
       },
       onError,
-      "my certificates"
+      "my certificates",
+      uid
     )
   ];
 
@@ -234,7 +239,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
           emit();
         },
         onError,
-        "organiser registrations"
+        "organiser registrations",
+        uid
       ),
       subscribeCollectionQuery(
         (db) => db.collection(COLLECTIONS.passes).where("eventCreatedBy", "==", uid),
@@ -243,7 +249,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
           emit();
         },
         onError,
-        "organiser passes"
+        "organiser passes",
+        uid
       ),
       subscribeCollectionQuery(
         (db) => db.collection(COLLECTIONS.attendance).where("eventCreatedBy", "==", uid),
@@ -252,7 +259,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
           emit();
         },
         onError,
-        "organiser attendance"
+        "organiser attendance",
+        uid
       ),
       subscribeCollectionQuery(
         (db) => db.collection(COLLECTIONS.certificates).where("eventCreatedBy", "==", uid),
@@ -261,7 +269,8 @@ export function subscribeUserPortalRecords(uid, canOrganise, onData, onError) {
           emit();
         },
         onError,
-        "organiser certificates"
+        "organiser certificates",
+        uid
       )
     );
   }
@@ -512,7 +521,8 @@ export function subscribeCertTemplates(uid, onData, onError) {
       onData(sorted);
     },
     onError,
-    "certificate templates"
+    "certificate templates",
+    uid
   );
 }
 
@@ -582,7 +592,8 @@ export function subscribeBusBookings(uid, onData, onError) {
       emit();
     },
     onError,
-    "my bus bookings"
+    "my bus bookings",
+    uid
   );
   const unsub2 = subscribeCollectionQuery(
     (db) => db.collection(COLLECTIONS.busStats),
@@ -591,7 +602,8 @@ export function subscribeBusBookings(uid, onData, onError) {
       emit();
     },
     onError,
-    "bus seat counts"
+    "bus seat counts",
+    uid
   );
 
   return () => {
@@ -705,7 +717,8 @@ export function subscribeCarpoolsAndRequests(uid, onData, onError) {
       emit();
     },
     onError,
-    "carpools"
+    "carpools",
+    uid
   );
   const unsub2 = subscribeCollectionQuery(
     (db) => db.collection(COLLECTIONS.carpoolContacts).where("uid", "==", uid),
@@ -714,7 +727,8 @@ export function subscribeCarpoolsAndRequests(uid, onData, onError) {
       emit();
     },
     onError,
-    "my carpool contacts"
+    "my carpool contacts",
+    uid
   );
   const unsub3 = subscribeCollectionQuery(
     (db) => db.collection(COLLECTIONS.rideRequests).where("uid", "==", uid),
@@ -723,7 +737,8 @@ export function subscribeCarpoolsAndRequests(uid, onData, onError) {
       emit();
     },
     onError,
-    "my ride requests"
+    "my ride requests",
+    uid
   );
   const unsub4 = subscribeCollectionQuery(
     (db) => db.collection(COLLECTIONS.rideRequests).where("driverUid", "==", uid),
@@ -732,7 +747,8 @@ export function subscribeCarpoolsAndRequests(uid, onData, onError) {
       emit();
     },
     onError,
-    "driver ride requests"
+    "driver ride requests",
+    uid
   );
 
   return () => {
@@ -882,7 +898,8 @@ export function subscribeGallery(uid, onData, onError) {
     (db) => db.collection(COLLECTIONS.gallery),
     (docs) => onData(mergeGalleryWithDefaults(docs)),
     onError,
-    "gallery"
+    "gallery",
+    uid
   );
 }
 
@@ -933,7 +950,8 @@ export function subscribeFavourites(uid, onData, onError) {
     (db) => db.collection(COLLECTIONS.favourites).where("uid", "==", uid),
     (docs) => onData(docs.map((d) => normalizeIdValue(d.eventId))),
     onError,
-    "favourites"
+    "favourites",
+    uid
   );
 }
 
@@ -968,7 +986,8 @@ export function subscribeNotifications(uid, onData, onError) {
       onData(sorted);
     },
     onError,
-    "notifications"
+    "notifications",
+    uid
   );
 }
 
@@ -1022,8 +1041,8 @@ export function subscribeAchievements(uid, onData, onError) {
   let unsubscribe = null;
 
   initFirebase()
-    .then(({ db }) => {
-      if (cancelled) return;
+    .then(({ auth, db }) => {
+      if (cancelled || !auth?.currentUser || auth.currentUser.uid !== uid) return;
       unsubscribe = db
         .collection(COLLECTIONS.achievements)
         .doc(uid)
@@ -1055,7 +1074,8 @@ export function subscribeAchievements(uid, onData, onError) {
 
 export async function saveAchievementsInFirestore(uid, payload) {
   if (!isFirebaseEnabled || !uid || uid === "guest") return;
-  const { db } = await initFirebase();
+  const { auth, db } = await initFirebase();
+  if (!auth?.currentUser || auth.currentUser.uid !== uid) return;
   try {
     await db
       .collection(COLLECTIONS.achievements)
@@ -1130,6 +1150,8 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
   };
 
   try {
+    const userSnap = await db.collection("users").doc(uid).get().catch(() => null);
+    const isRealOrganiser = (userSnap?.data()?.role || user?.role) === "organiser";
     const legacyEvents = readLegacyJson("campuslyEvents", []);
     const eventOwnerMap = new Map();
     legacyEvents.forEach((ev) => {
@@ -1137,7 +1159,7 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
     });
 
     // 1. Custom events created by this user (only if account role is organiser)
-    if (user?.role === "organiser") {
+    if (isRealOrganiser) {
       for (const ev of legacyEvents) {
         if (ev && Number(ev.id) >= 1e12 && ev.createdBy === uid) {
           await writeIfMissing(COLLECTIONS.events, ev.id, {
@@ -1150,7 +1172,7 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
       }
     }
 
-    // 2. Registrations & passes
+    // 2. Registrations & passes (migrated together in an atomic batch to satisfy cross-existsAfter rules)
     const legacyRegs = [
       ...new Set([...readLegacyJson(`campuslyRegistrations:${uid}`, []), ...readLegacyJson("campuslyRegistrations", [])])
     ];
@@ -1165,31 +1187,51 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
       const pass = legacyPasses.find((p) => p.uid === uid && String(p.eventId) === String(evId));
       const passNo = pass?.passNo || `CP-${String(evId).padStart(2, "0")}-${String(user?.id || "042").slice(-3)}`;
       const evCreatedBy = eventOwnerMap.get(String(evId)) || "";
-      await writeIfMissing(COLLECTIONS.registrations, `${uid}_${String(evId)}`, {
-        id: `${uid}_${String(evId)}`,
-        uid,
-        eventId: normalizeIdValue(evId),
-        eventCreatedBy,
-        passNo,
-        userId: user?.id || "CLY-2026-042",
-        ...det,
-        registeredAt: pass?.registeredAt || new Date().toISOString()
-      });
+      const regRef = db.collection(COLLECTIONS.registrations).doc(`${uid}_${String(evId)}`);
+      const passRef = db.collection(COLLECTIONS.passes).doc(String(passNo));
+      const [regSnap, passSnap] = await Promise.all([regRef.get().catch(() => null), passRef.get().catch(() => null)]);
+      if ((!regSnap || !regSnap.exists) && (!passSnap || !passSnap.exists)) {
+        const batch = db.batch();
+        batch.set(
+          regRef,
+          cleanFirestoreData({
+            id: `${uid}_${String(evId)}`,
+            uid,
+            eventId: normalizeIdValue(evId),
+            eventCreatedBy: evCreatedBy,
+            passNo,
+            userId: user?.id || "CLY-2026-042",
+            ...det,
+            registeredAt: pass?.registeredAt || new Date().toISOString()
+          })
+        );
+        batch.set(
+          passRef,
+          cleanFirestoreData({
+            ...(pass || {}),
+            passNo,
+            uid,
+            userId: pass?.userId || user?.id || "CLY-2026-042",
+            name: pass?.name || det.name || user?.name || "",
+            email: pass?.email || det.email || user?.email || "",
+            college: pass?.college || det.college || user?.college || "",
+            mode: pass?.mode || det.mode || "individual",
+            eventId: normalizeIdValue(evId),
+            eventCreatedBy: evCreatedBy,
+            registeredAt: pass?.registeredAt || new Date().toISOString(),
+            attended: false,
+            attendedAt: null,
+            certificate: null
+          })
+        );
+        await batch.commit().catch((err) => logWriteError("migrate registration+pass", err, { passNo }));
+      }
     }
 
     for (const pass of legacyPasses) {
       if (!pass?.passNo) continue;
       const evCreatedBy = eventOwnerMap.get(String(pass.eventId)) || "";
-      if (pass.uid === uid) {
-        await writeIfMissing(COLLECTIONS.passes, pass.passNo, {
-          ...pass,
-          eventId: normalizeIdValue(pass.eventId),
-          eventCreatedBy,
-          attended: false,
-          certificate: null
-        });
-      }
-      if (user?.role === "organiser" && evCreatedBy === uid) {
+      if (isRealOrganiser && evCreatedBy === uid) {
         if (pass.attended) {
           await writeIfMissing(COLLECTIONS.attendance, pass.passNo, {
             passNo: pass.passNo,
@@ -1286,9 +1328,15 @@ export async function migrateLegacyLocalDataToFirestore(uid, user) {
     for (const notif of readLegacyJson(`campuslyNotifications:${uid}`, [])) {
       if (notif?.id) {
         await writeIfMissing(COLLECTIONS.notifications, notif.id, {
-          ...notif,
+          id: String(notif.id),
           targetUid: uid,
-          senderUid: uid
+          senderUid: uid,
+          mode: notif.mode === "organiser" ? "organiser" : "attendee",
+          title: String(notif.title || "Notification").slice(0, 100),
+          text: String(notif.text || "Activity update").slice(0, 300),
+          time: notif.time || new Date().toISOString(),
+          read: false,
+          createdAt: notif.createdAt || Date.now()
         });
       }
     }
