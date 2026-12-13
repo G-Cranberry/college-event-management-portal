@@ -8,6 +8,7 @@ import {
 } from "../data/defaults";
 import { eventHasStarted, formatEventDate, parseEventDate, startOfToday, toISODate } from "../utils/dates";
 import { getMedalForRole } from "../utils/achievements";
+import { subscribeToCloudEvents, syncEventToCloud } from "../services/eventsService";
 import { useAuth } from "./AuthContext";
 
 const PortalContext = createContext(null);
@@ -171,6 +172,26 @@ export function PortalProvider({ children }) {
 
   const closeModal = useCallback(() => {
     setModal(null);
+  }, []);
+
+  useEffect(() => {
+    return subscribeToCloudEvents((cloudEvents) => {
+      setEvents((prev) => {
+        const byId = new Map(prev.map((ev) => [String(ev.id), ev]));
+        let changed = false;
+        for (const ev of cloudEvents) {
+          const key = String(ev.id);
+          if (!byId.has(key)) {
+            byId.set(key, ev);
+            changed = true;
+          }
+        }
+        if (!changed) return prev;
+        const merged = normalizeEvents(Array.from(byId.values()));
+        saveJson("campuslyEvents", merged);
+        return merged;
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -518,6 +539,7 @@ export function PortalProvider({ children }) {
         saveJson("campuslyEvents", nextEvents);
         return nextEvents;
       });
+      syncEventToCloud(newEvent);
       pushNotification(uid, "organiser", "Event published", `${newEvent.title} is now live for registrations.`);
       showToast("Event published successfully.");
       return true;
