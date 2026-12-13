@@ -10,6 +10,7 @@ import { usePortal } from "../context/PortalContext";
 export function AmbientBackground() {
   const { theme } = usePortal();
   const canvasRef = useRef(null);
+  const sparkCanvasRef = useRef(null);
   const glowRef = useRef(null);
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -18,9 +19,11 @@ export function AmbientBackground() {
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     const canvas = canvasRef.current;
+    const sparkCanvas = sparkCanvasRef.current;
     if (!canvas || reduce) return;
 
     const ctx = canvas.getContext("2d");
+    const sCtx = sparkCanvas ? sparkCanvas.getContext("2d") : null;
     if (!ctx) return;
 
     let width = 0;
@@ -28,6 +31,9 @@ export function AmbientBackground() {
     let rafId = 0;
     let running = !document.hidden;
     let particles = [];
+    const sparks = [];
+    let lastX = -999;
+    let lastY = -999;
 
     const spawn = () => ({
       x: Math.random() * width,
@@ -39,6 +45,27 @@ export function AmbientBackground() {
       tw: 0.008 + Math.random() * 0.018
     });
 
+    const spawnSparks = (x, y, count = 2, burst = false) => {
+      if (!sCtx || coarse) return;
+      for (let i = 0; i < count; i++) {
+        const angle = burst ? (Math.PI * 2 * i) / count + Math.random() * 0.5 : Math.random() * Math.PI * 2;
+        const speed = burst ? 0.8 + Math.random() * 1.4 : 0.25 + Math.random() * 0.75;
+        sparks.push({
+          x: x + (Math.random() - 0.5) * 3,
+          y: y + (Math.random() - 0.5) * 3,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed + (burst ? 0.1 : 0.22),
+          size: (burst ? 2.2 : 1.4) + Math.random() * 1.8,
+          life: 1,
+          decay: (burst ? 0.024 : 0.03) + Math.random() * 0.02,
+          star: Math.random() > 0.38
+        });
+      }
+      if (sparks.length > 90) {
+        sparks.splice(0, sparks.length - 90);
+      }
+    };
+
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
@@ -48,6 +75,13 @@ export function AmbientBackground() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (sparkCanvas && sCtx) {
+        sparkCanvas.width = width * dpr;
+        sparkCanvas.height = height * dpr;
+        sparkCanvas.style.width = `${width}px`;
+        sparkCanvas.style.height = `${height}px`;
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       const count = Math.round(Math.min(34, width / 42));
       particles = Array.from({ length: count }, spawn);
     };
@@ -75,6 +109,46 @@ export function AmbientBackground() {
         ctx.arc(p.x, p.y, p.r * 5.2, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      if (sCtx) {
+        sCtx.clearRect(0, 0, width, height);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.02;
+          s.life -= s.decay;
+          if (s.life <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          const a = s.life * (dark ? 0.92 : 0.85);
+          const r = s.size * (0.45 + s.life * 0.65);
+          sCtx.save();
+          sCtx.translate(s.x, s.y);
+          if (s.star) {
+            sCtx.fillStyle = dark ? `rgba(255, 232, 152, ${a})` : `rgba(196, 134, 28, ${a})`;
+            sCtx.beginPath();
+            sCtx.moveTo(0, -r * 1.45);
+            sCtx.lineTo(r * 0.36, -r * 0.36);
+            sCtx.lineTo(r * 1.45, 0);
+            sCtx.lineTo(r * 0.36, r * 0.36);
+            sCtx.lineTo(0, r * 1.45);
+            sCtx.lineTo(-r * 0.36, r * 0.36);
+            sCtx.lineTo(-r * 1.45, 0);
+            sCtx.lineTo(-r * 0.36, -r * 0.36);
+            sCtx.closePath();
+            sCtx.fill();
+          } else {
+            sCtx.fillStyle = dark ? `rgba(248, 206, 98, ${a})` : `rgba(182, 118, 22, ${a})`;
+            sCtx.beginPath();
+            sCtx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+          sCtx.restore();
+        }
+      }
+
       rafId = requestAnimationFrame(draw);
     };
 
@@ -87,19 +161,35 @@ export function AmbientBackground() {
     };
 
     const onPointerMove = (e) => {
-      if (!glowRef.current || coarse) return;
-      glowRef.current.style.left = `${e.clientX}px`;
-      glowRef.current.style.top = `${e.clientY}px`;
-      glowRef.current.style.opacity = "1";
+      if (coarse) return;
+      if (glowRef.current) {
+        glowRef.current.style.left = `${e.clientX}px`;
+        glowRef.current.style.top = `${e.clientY}px`;
+        glowRef.current.style.opacity = "1";
+      }
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (dx * dx + dy * dy >= 16) {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        spawnSparks(e.clientX, e.clientY, 2, false);
+      }
+    };
+    const onPointerDown = (e) => {
+      if (coarse) return;
+      spawnSparks(e.clientX, e.clientY, 6, true);
     };
     const onPointerLeave = () => {
       if (glowRef.current) glowRef.current.style.opacity = "0";
+      lastX = -999;
+      lastY = -999;
     };
 
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", onVisibility);
     if (!coarse) {
       window.addEventListener("mousemove", onPointerMove, { passive: true });
+      window.addEventListener("mousedown", onPointerDown, { passive: true });
       document.addEventListener("mouseleave", onPointerLeave);
     }
 
@@ -109,6 +199,7 @@ export function AmbientBackground() {
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("mousemove", onPointerMove);
+      window.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("mouseleave", onPointerLeave);
     };
   }, []);
@@ -128,13 +219,14 @@ export function AmbientBackground() {
               <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <circle cx="1180" cy="210" r="340" fill="none" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1" />
-          <circle cx="1180" cy="210" r="260" fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" strokeDasharray="3 9" />
-          <circle cx="220" cy="700" r="300" fill="none" stroke="currentColor" strokeOpacity="0.07" strokeWidth="1" />
-          <path d="M0 140 Q 720 60 1440 160" fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" />
+          <circle cx="1180" cy="210" r="340" fill="none" stroke="currentColor" stopOpacity="0.09" strokeWidth="1" />
+          <circle cx="1180" cy="210" r="260" fill="none" stroke="currentColor" stopOpacity="0.06" strokeWidth="1" strokeDasharray="3 9" />
+          <circle cx="220" cy="700" r="300" fill="none" stroke="currentColor" stopOpacity="0.07" strokeWidth="1" />
+          <path d="M0 140 Q 720 60 1440 160" fill="none" stroke="currentColor" stopOpacity="0.06" strokeWidth="1" />
         </svg>
       </div>
       <canvas ref={canvasRef} id="magicCanvas" aria-hidden="true" />
+      <canvas ref={sparkCanvasRef} id="wandSparkCanvas" aria-hidden="true" />
       <div ref={glowRef} id="cursorGlow" className="cursor-glow" aria-hidden="true" />
     </>
   );

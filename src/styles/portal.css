@@ -288,6 +288,13 @@ body.dark-mode .atmo-filigree {
   pointer-events: none;
 }
 
+#wandSparkCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+}
+
 .cursor-glow {
   position: fixed;
   z-index: 40;
@@ -7584,11 +7591,11 @@ body.dark-mode .radial-toggle .winged-emblem {
 }
 
 /* =====================================================================
-   ENCHANTED MAGIC WAND CURSOR
+   ENCHANTED MAGIC WAND CURSOR (CARVED WOODEN WAND + SPARK TRAIL CANVAS)
    ===================================================================== */
 html,
 body {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5.2 4.2L6 6.2L8 7L6 7.8L5.2 9.8L4.4 7.8L2.4 7L4.4 6.2Z' fill='%23f5cc66' stroke='%235a3914' stroke-width='0.6'/%3E%3Cpath d='M7.2 7.2L26.8 26.8' stroke='%232c1608' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M7.2 7.2L26.8 26.8' stroke='%236b3e1b' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M20.5 20.5L26.8 26.8' stroke='%233d1f0d' stroke-width='3.6' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='19.5' r='1.5' fill='%23d4a44a'/%3E%3C/svg%3E") 4 4, auto;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%23160d08' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%236c452e' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M13.5 13.5C15.2 14.4 17.5 16.5 19.6 18.8L20.4 20.4L18.2 19.4C16.2 17.5 14.3 15.6 13.5 13.5Z' fill='%234f301e' stroke='%23160d08' stroke-width='0.9' stroke-linejoin='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%23160d08' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%232e2018' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='1.7' fill='%233d291f' stroke='%23160d08' stroke-width='0.7'/%3E%3Ccircle cx='26.8' cy='26.8' r='2' fill='%23251912' stroke='%23160d08' stroke-width='0.8'/%3E%3C/svg%3E") 3 3, auto;
 }
 a,
 button,
@@ -7611,7 +7618,7 @@ label[for],
 .hp-turn-btn,
 .hp-page-dot,
 .hp-seal-btn {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='5.5' cy='5.5' r='4.2' fill='%23f8d56b' fill-opacity='0.38'/%3E%3Cpath d='M5.5 1.8L6.5 4.5L9.2 5.5L6.5 6.5L5.5 9.2L4.5 6.5L1.8 5.5L4.5 4.5Z' fill='%23ffe68c' stroke='%236e4214' stroke-width='0.6'/%3E%3Cpath d='M7.6 7.6L27 27' stroke='%232c1608' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M7.6 7.6L27 27' stroke='%2378461e' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M20.5 20.5L27 27' stroke='%2343220d' stroke-width='3.8' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='19.5' r='1.6' fill='%23f0c24b'/%3E%3C/svg%3E") 5 5, pointer;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%23160d08' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%2385573c' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M13.5 13.5C15.2 14.4 17.5 16.5 19.6 18.8L20.4 20.4L18.2 19.4C16.2 17.5 14.3 15.6 13.5 13.5Z' fill='%235d3824' stroke='%23160d08' stroke-width='0.9' stroke-linejoin='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%23160d08' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%2333231a' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='1.7' fill='%23473023' stroke='%23160d08' stroke-width='0.7'/%3E%3Ccircle cx='26.8' cy='26.8' r='2' fill='%23291b14' stroke='%23160d08' stroke-width='0.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.2' fill='%23ffe082'/%3E%3C/svg%3E") 3 3, pointer;
 }
 button:disabled,
 .btn:disabled,
