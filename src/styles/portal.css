@@ -8182,6 +8182,42 @@ body.dark-mode .radial-toggle .winged-emblem {
 }
 
 /* =====================================================================
+   BIRDHOUSE & FLY-IN SNOWY OWL NOTIFICATION
+   ===================================================================== */
+.notification-btn {
+  width: 50px !important;
+  height: 44px !important;
+  padding: 2px !important;
+}
+
+.notification-btn .owlery-svg {
+  width: 44px !important;
+  height: 40px !important;
+  overflow: visible;
+}
+
+.owl-messenger {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: owlFlyIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes owlFlyIn {
+  0% {
+    opacity: 0;
+    transform: translate(28px, -16px) scale(0.75) rotate(14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-2px, -3px) scale(1.04) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+/* =====================================================================
    SCULPTED ELDER WAND CURSOR (64x64)
    Disabled on touchscreen devices (requires fine pointer + hover)
    ===================================================================== */
