@@ -32,8 +32,10 @@ export function AmbientBackground() {
     let running = !document.hidden;
     let particles = [];
     const sparks = [];
+    const ripples = [];
     let lastX = -999;
     let lastY = -999;
+    let tipGlow = 0;
 
     const spawn = () => ({
       x: Math.random() * width,
@@ -45,24 +47,45 @@ export function AmbientBackground() {
       tw: 0.008 + Math.random() * 0.018
     });
 
-    const spawnSparks = (x, y, count = 2, burst = false) => {
+    const SPARK_COLORS_DARK = [
+      [255, 244, 200],
+      [255, 212, 92],
+      [255, 174, 66],
+      [192, 218, 255]
+    ];
+    const SPARK_COLORS_LIGHT = [
+      [184, 118, 16],
+      [216, 150, 32],
+      [148, 72, 18],
+      [126, 94, 42]
+    ];
+
+    const spawnSparks = (x, y, count = 3, burst = false) => {
       if (!sCtx || coarse) return;
       for (let i = 0; i < count; i++) {
-        const angle = burst ? (Math.PI * 2 * i) / count + Math.random() * 0.5 : Math.random() * Math.PI * 2;
-        const speed = burst ? 0.8 + Math.random() * 1.4 : 0.25 + Math.random() * 0.75;
+        const angle = burst ? (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45 : Math.random() * Math.PI * 2;
+        const speed = burst ? 0.9 + Math.random() * 1.9 : 0.18 + Math.random() * 0.72;
+        const colorIdx = Math.random() < 0.86 ? Math.floor(Math.random() * 3) : 3;
         sparks.push({
-          x: x + (Math.random() - 0.5) * 3,
-          y: y + (Math.random() - 0.5) * 3,
+          x: x + (Math.random() - 0.5) * 4,
+          y: y + (Math.random() - 0.5) * 4,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed + (burst ? 0.1 : 0.22),
-          size: (burst ? 2.2 : 1.4) + Math.random() * 1.8,
+          vy: Math.sin(angle) * speed + (burst ? 0.04 : 0.18),
+          size: (burst ? 2.6 : 1.7) + Math.random() * 2.1,
           life: 1,
-          decay: (burst ? 0.024 : 0.03) + Math.random() * 0.02,
-          star: Math.random() > 0.38
+          decay: (burst ? 0.022 : 0.024) + Math.random() * 0.018,
+          phase: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.12,
+          rot: Math.random() * Math.PI,
+          colorIdx,
+          star: Math.random() > 0.3
         });
       }
-      if (sparks.length > 90) {
-        sparks.splice(0, sparks.length - 90);
+      if (burst) {
+        ripples.push({ x, y, r: 2, maxR: 26, life: 1 });
+      }
+      if (sparks.length > 140) {
+        sparks.splice(0, sparks.length - 140);
       }
     };
 
@@ -112,37 +135,86 @@ export function AmbientBackground() {
 
       if (sCtx) {
         sCtx.clearRect(0, 0, width, height);
+        const palette = dark ? SPARK_COLORS_DARK : SPARK_COLORS_LIGHT;
+
+        if (tipGlow > 0.02 && lastX > -100) {
+          tipGlow *= 0.9;
+          const lumos = sCtx.createRadialGradient(lastX, lastY, 0, lastX, lastY, 18);
+          lumos.addColorStop(0, dark ? `rgba(255, 240, 178, ${tipGlow * 0.42})` : `rgba(218, 152, 34, ${tipGlow * 0.26})`);
+          lumos.addColorStop(1, "rgba(255, 232, 148, 0)");
+          sCtx.fillStyle = lumos;
+          sCtx.beginPath();
+          sCtx.arc(lastX, lastY, 18, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += (rp.maxR - rp.r) * 0.16;
+          rp.life -= 0.05;
+          if (rp.life <= 0) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          sCtx.strokeStyle = dark
+            ? `rgba(255, 224, 130, ${rp.life * 0.55})`
+            : `rgba(176, 114, 20, ${rp.life * 0.45})`;
+          sCtx.lineWidth = 1.2;
+          sCtx.beginPath();
+          sCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          sCtx.stroke();
+        }
+
         for (let i = sparks.length - 1; i >= 0; i--) {
           const s = sparks[i];
           s.x += s.vx;
           s.y += s.vy;
-          s.vy += 0.02;
+          s.vx *= 0.985;
+          s.vy += 0.015;
+          s.rot += s.spin;
+          s.phase += 0.22;
           s.life -= s.decay;
           if (s.life <= 0) {
             sparks.splice(i, 1);
             continue;
           }
-          const a = s.life * (dark ? 0.92 : 0.85);
-          const r = s.size * (0.45 + s.life * 0.65);
+          const twinkle = 0.72 + Math.sin(s.phase) * 0.28;
+          const a = s.life * twinkle * (dark ? 0.96 : 0.88);
+          const r = s.size * (0.35 + s.life * 0.7);
+          const [cr, cg, cb] = palette[s.colorIdx];
+
           sCtx.save();
           sCtx.translate(s.x, s.y);
+          const halo = sCtx.createRadialGradient(0, 0, 0, 0, 0, r * 2.5);
+          halo.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${a * 0.45})`);
+          halo.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+          sCtx.fillStyle = halo;
+          sCtx.beginPath();
+          sCtx.arc(0, 0, r * 2.5, 0, Math.PI * 2);
+          sCtx.fill();
+
+          sCtx.rotate(s.rot);
           if (s.star) {
-            sCtx.fillStyle = dark ? `rgba(255, 232, 152, ${a})` : `rgba(196, 134, 28, ${a})`;
+            sCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${a})`;
             sCtx.beginPath();
-            sCtx.moveTo(0, -r * 1.45);
-            sCtx.lineTo(r * 0.36, -r * 0.36);
-            sCtx.lineTo(r * 1.45, 0);
-            sCtx.lineTo(r * 0.36, r * 0.36);
-            sCtx.lineTo(0, r * 1.45);
-            sCtx.lineTo(-r * 0.36, r * 0.36);
-            sCtx.lineTo(-r * 1.45, 0);
-            sCtx.lineTo(-r * 0.36, -r * 0.36);
+            sCtx.moveTo(0, -r * 1.6);
+            sCtx.lineTo(r * 0.3, -r * 0.3);
+            sCtx.lineTo(r * 1.6, 0);
+            sCtx.lineTo(r * 0.3, r * 0.3);
+            sCtx.lineTo(0, r * 1.6);
+            sCtx.lineTo(-r * 0.3, r * 0.3);
+            sCtx.lineTo(-r * 1.6, 0);
+            sCtx.lineTo(-r * 0.3, -r * 0.3);
             sCtx.closePath();
             sCtx.fill();
-          } else {
-            sCtx.fillStyle = dark ? `rgba(248, 206, 98, ${a})` : `rgba(182, 118, 22, ${a})`;
+            sCtx.fillStyle = dark ? `rgba(255, 255, 245, ${a * 0.9})` : `rgba(255, 246, 206, ${a * 0.85})`;
             sCtx.beginPath();
-            sCtx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+            sCtx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+            sCtx.fill();
+          } else {
+            sCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${a})`;
+            sCtx.beginPath();
+            sCtx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
             sCtx.fill();
           }
           sCtx.restore();
@@ -167,17 +239,30 @@ export function AmbientBackground() {
         glowRef.current.style.top = `${e.clientY}px`;
         glowRef.current.style.opacity = "1";
       }
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      if (dx * dx + dy * dy >= 16) {
+      tipGlow = 1;
+      if (lastX < -100) {
         lastX = e.clientX;
         lastY = e.clientY;
         spawnSparks(e.clientX, e.clientY, 2, false);
+        return;
+      }
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= 5) {
+        const steps = Math.min(4, Math.max(1, Math.floor(dist / 12)));
+        for (let step = 1; step <= steps; step++) {
+          const t = step / steps;
+          spawnSparks(lastX + dx * t, lastY + dy * t, 2, false);
+        }
+        lastX = e.clientX;
+        lastY = e.clientY;
       }
     };
     const onPointerDown = (e) => {
       if (coarse) return;
-      spawnSparks(e.clientX, e.clientY, 6, true);
+      tipGlow = 1;
+      spawnSparks(e.clientX, e.clientY, 10, true);
     };
     const onPointerLeave = () => {
       if (glowRef.current) glowRef.current.style.opacity = "0";
@@ -212,18 +297,6 @@ export function AmbientBackground() {
         <div className="atmo-wash atmo-wash-b" />
         <div className="atmo-wash atmo-wash-c" />
         <div className="atmo-grain" />
-        <svg className="atmo-filigree" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <radialGradient id="atmoRingGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <circle cx="1180" cy="210" r="340" fill="none" stroke="currentColor" stopOpacity="0.09" strokeWidth="1" />
-          <circle cx="1180" cy="210" r="260" fill="none" stroke="currentColor" stopOpacity="0.06" strokeWidth="1" strokeDasharray="3 9" />
-          <circle cx="220" cy="700" r="300" fill="none" stroke="currentColor" stopOpacity="0.07" strokeWidth="1" />
-          <path d="M0 140 Q 720 60 1440 160" fill="none" stroke="currentColor" stopOpacity="0.06" strokeWidth="1" />
-        </svg>
       </div>
       <canvas ref={canvasRef} id="magicCanvas" aria-hidden="true" />
       <canvas ref={sparkCanvasRef} id="wandSparkCanvas" aria-hidden="true" />

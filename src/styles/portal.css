@@ -115,6 +115,7 @@ body.dark-mode {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
   scrollbar-color: rgba(176, 128, 40, 0.45) transparent;
   scrollbar-width: thin;
 }
@@ -2065,6 +2066,7 @@ body.dark-mode .pm-role.att {
 .pm-seg[data-mode="organiser"] .pm-seg-thumb {
   transform: translateX(100%);
   background: var(--v2-org-grad);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 182, 0.16), 0 4px 12px rgba(0, 0, 0, 0.32);
 }
 .pm-seg button {
   position: relative;
@@ -2087,6 +2089,9 @@ body.dark-mode .pm-seg-thumb {
 }
 body.dark-mode .pm-seg button.active {
   color: #171613;
+}
+body.dark-mode .pm-seg[data-mode="organiser"] button.active {
+  color: #faf0dc;
 }
 .pm-links {
   display: grid;
@@ -4058,7 +4063,7 @@ body.dark-mode .hp-real-open-book {
   .hp-real-open-book {
     aspect-ratio: auto;
     padding: 10px;
-    background: linear-gradient(160deg, #63391e, #3d2110);
+    background: linear-gradient(160deg, #563520, #341e11);
     border: 1px solid #301909;
   }
   .hp-real-open-bg {
@@ -4070,9 +4075,12 @@ body.dark-mode .hp-real-open-book {
     gap: 12px;
   }
   .hp-page {
-    padding: 12px;
+    padding: 10px;
     border-radius: 8px;
-    background: linear-gradient(160deg, #f1e3c4, #dfcaa0);
+    background: linear-gradient(160deg, #e8d8b7, #d6c198);
+  }
+  .hp-page-frame {
+    overflow: visible;
   }
   .hp-page-left {
     border-bottom: 2px dashed rgba(158, 110, 36, 0.45);
@@ -7469,15 +7477,52 @@ body.dark-mode .radial-toggle .winged-emblem {
   }
   .theme-toggle.theme-orb-btn {
     width: 38px;
-    height: 38px;
+    height: 40px;
   }
   .theme-orb-core {
-    width: 26px;
-    height: 26px;
+    width: 21px;
+    height: 21px;
+  }
+  .theme-orb-stand {
+    width: 30px;
+    height: 16px;
+    margin-top: -7px;
   }
   .notification-btn {
     width: 38px;
     height: 38px;
+  }
+  .hp-book-stage {
+    padding: 18px 14px 24px;
+    border-radius: 20px;
+  }
+  .hp-book-closed-wrap {
+    min-height: 360px;
+    padding: 10px 0 18px;
+  }
+  .hp-book-3d {
+    width: min(296px, 78vw);
+  }
+  .hp-front-cover {
+    padding: 30px 22px 26px;
+  }
+  .hp-cover-crest-ring {
+    width: 54px;
+    height: 54px;
+  }
+  .hp-cover-title {
+    font-size: 18px;
+  }
+  .hp-chronicle-grid,
+  .hp-holder-ledger {
+    grid-template-columns: 1fr;
+  }
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal {
+    padding: 20px 18px;
+    border-radius: 20px;
   }
   .events-page-carousel {
     height: 375px;
@@ -7591,11 +7636,11 @@ body.dark-mode .radial-toggle .winged-emblem {
 }
 
 /* =====================================================================
-   ENCHANTED MAGIC WAND CURSOR (CARVED WOODEN WAND + SPARK TRAIL CANVAS)
+   ENCHANTED MAGIC WAND CURSOR (ELDER WAND STYLE + SPARK TRAIL CANVAS)
    ===================================================================== */
 html,
 body {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%23160d08' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%236c452e' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M13.5 13.5C15.2 14.4 17.5 16.5 19.6 18.8L20.4 20.4L18.2 19.4C16.2 17.5 14.3 15.6 13.5 13.5Z' fill='%234f301e' stroke='%23160d08' stroke-width='0.9' stroke-linejoin='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%23160d08' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%232e2018' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='1.7' fill='%233d291f' stroke='%23160d08' stroke-width='0.7'/%3E%3Ccircle cx='26.8' cy='26.8' r='2' fill='%23251912' stroke='%23160d08' stroke-width='0.8'/%3E%3C/svg%3E") 3 3, auto;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M3 3L19.5 19.5' stroke='%23160d07' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M3 3L19.5 19.5' stroke='%238c5e3f' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M3 3L14 14' stroke='%23b58460' stroke-width='0.75' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L30.4 30.4' stroke='%23160d07' stroke-width='4.4' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L30.4 30.4' stroke='%234f301e' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%23633c25' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='23.8' cy='23.8' r='2.1' fill='%23593520' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='27.4' cy='27.4' r='2.2' fill='%234b2c1a' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='30.8' cy='30.8' r='1.7' fill='%23c49746' stroke='%23160d07' stroke-width='0.75'/%3E%3C/svg%3E") 3 3, auto;
 }
 a,
 button,
@@ -7618,7 +7663,7 @@ label[for],
 .hp-turn-btn,
 .hp-page-dot,
 .hp-seal-btn {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%23160d08' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L19.8 19.8' stroke='%2385573c' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M13.5 13.5C15.2 14.4 17.5 16.5 19.6 18.8L20.4 20.4L18.2 19.4C16.2 17.5 14.3 15.6 13.5 13.5Z' fill='%235d3824' stroke='%23160d08' stroke-width='0.9' stroke-linejoin='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%23160d08' stroke-width='5.2' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L26.8 26.8' stroke='%2333231a' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='1.7' fill='%23473023' stroke='%23160d08' stroke-width='0.7'/%3E%3Ccircle cx='26.8' cy='26.8' r='2' fill='%23291b14' stroke='%23160d08' stroke-width='0.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.2' fill='%23ffe082'/%3E%3C/svg%3E") 3 3, pointer;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Ccircle cx='3.2' cy='3.2' r='2.6' fill='%23ffe68c' fill-opacity='0.45'/%3E%3Cpath d='M3.2 3.2L19.5 19.5' stroke='%23160d07' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L19.5 19.5' stroke='%239b6947' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M3.2 3.2L14 14' stroke='%23cfa07a' stroke-width='0.75' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L30.4 30.4' stroke='%23160d07' stroke-width='4.4' stroke-linecap='round'/%3E%3Cpath d='M18.6 18.6L30.4 30.4' stroke='%23573622' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='20' r='2' fill='%2372462b' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='23.8' cy='23.8' r='2.1' fill='%23633b23' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='27.4' cy='27.4' r='2.2' fill='%2353301c' stroke='%23160d07' stroke-width='0.8'/%3E%3Ccircle cx='30.8' cy='30.8' r='1.7' fill='%23e5b452' stroke='%23160d07' stroke-width='0.75'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.1' fill='%23fff6cc'/%3E%3C/svg%3E") 3 3, pointer;
 }
 button:disabled,
 .btn:disabled,
