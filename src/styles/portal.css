@@ -223,8 +223,8 @@ body.dark-mode .atmo-canvas-wrap {
   background-size: cover;
   background-position: right 36%;
   background-repeat: no-repeat;
-  opacity: 0.30;
-  filter: sepia(0.32) brightness(1.18) contrast(0.94) saturate(0.74);
+  opacity: 0.44;
+  filter: sepia(0.45) brightness(1.02) contrast(1.06) saturate(0.84);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -242,9 +242,7 @@ body.dark-mode .atmo-castle {
 }
 
 .atmo-wash-a {
-  background:
-    linear-gradient(90deg, rgba(245, 236, 218, 0.62) 0%, rgba(245, 236, 218, 0.34) 48%, transparent 82%),
-    radial-gradient(880px 520px at 8% 4%, rgba(201, 154, 74, 0.16), transparent 62%);
+  background: radial-gradient(880px 520px at 8% 4%, rgba(201, 154, 74, 0.16), transparent 62%);
 }
 .atmo-wash-b {
   background: radial-gradient(760px 520px at 94% 16%, rgba(91, 26, 40, 0.08), transparent 62%);
