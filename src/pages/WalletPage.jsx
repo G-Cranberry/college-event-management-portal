@@ -120,9 +120,11 @@ export function WalletPage() {
   }, []);
 
   const count = sortedPasses.length;
-  const totalSpreads = count + 1;
+  // Spread 0 = Oath & Index; 1..count = Passes; count+1 = Empty Closing Flyleaf (when count > 0)
+  const totalSpreads = count > 0 ? count + 2 : 1;
   const safeSpread = Math.min(spreadIdx, totalSpreads - 1);
-  const passIdx = safeSpread - 1;
+  const isClosingLeaf = count > 0 && safeSpread === count + 1;
+  const passIdx = safeSpread >= 1 && safeSpread <= count ? safeSpread - 1 : -1;
   const currentEntry = passIdx >= 0 ? sortedPasses[passIdx] || null : null;
   const selectedEvent = currentEntry?.event || null;
   const selectedIsOver = !!currentEntry?.isOver;
@@ -143,27 +145,31 @@ export function WalletPage() {
     }, 660);
   }, [bookPhase]);
 
-  const closeBooklet = () => {
+  const closeBooklet = useCallback(() => {
     clearTimeout(openTimerRef.current);
     clearTimeout(flipTimerRef.current);
     setFlipState(null);
     setBookPhase("closed");
-  };
+  }, []);
 
   const turnToSpread = useCallback(
     (nextSpread) => {
       if (bookPhase !== "open") return;
-      const wrapped = ((nextSpread % totalSpreads) + totalSpreads) % totalSpreads;
-      if (wrapped === safeSpread) return;
-      const dir = nextSpread >= safeSpread ? "next" : "prev";
+      if (nextSpread < 0) return;
+      if (nextSpread >= totalSpreads) {
+        closeBooklet();
+        return;
+      }
+      if (nextSpread === safeSpread) return;
+      const dir = nextSpread > safeSpread ? "next" : "prev";
       clearTimeout(flipTimerRef.current);
       setFlipState({ key: Date.now(), dir });
-      setSpreadIdx(wrapped);
+      setSpreadIdx(nextSpread);
       flipTimerRef.current = setTimeout(() => {
         setFlipState(null);
       }, 540);
     },
-    [bookPhase, totalSpreads, safeSpread]
+    [bookPhase, totalSpreads, safeSpread, closeBooklet]
   );
 
   useEffect(() => {
@@ -408,9 +414,11 @@ export function WalletPage() {
               <span className="hp-book-indicator">
                 {safeSpread === 0
                   ? "✦ First Page · The Marauder's Oath"
-                  : `✦ Pass ${pad(passIdx + 1)} of ${pad(count)} · ${
-                      selectedIsOver ? "Event Over (Archived)" : "Upcoming Priority"
-                    }`}
+                  : isClosingLeaf
+                    ? "✦ Final Leaf · End of Passbook"
+                    : `✦ Pass ${pad(passIdx + 1)} of ${pad(count)} · ${
+                        selectedIsOver ? "Event Over (Archived)" : "Upcoming Priority"
+                      }`}
               </span>
               <button type="button" className="hp-seal-btn" onClick={closeBooklet}>
                 Mischief Managed · Close book
@@ -531,6 +539,64 @@ export function WalletPage() {
                           <span>OWLERY REGISTRY</span>
                         </span>
                         <span className="hp-folio-num">Leaf 02</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            ) : isClosingLeaf ? (
+              <div className="hp-real-open-book">
+                <img src={passbookOpenImg} alt="" aria-hidden="true" className="hp-real-open-bg" />
+                <div className="hp-spine-gutter" aria-hidden="true" />
+                {flipState && (
+                  <div key={flipState.key} className={`hp-turning-leaf is-${flipState.dir}`} aria-hidden="true" />
+                )}
+                <div className="hp-real-pages-grid" key={`spread-${safeSpread}`}>
+                  <article
+                    className="hp-page hp-page-left hp-closing-page"
+                    onClick={(e) => {
+                      if (didDragRef.current || e.target.closest("button, a")) return;
+                      turnToSpread(safeSpread - 1);
+                    }}
+                  >
+                    <div className="hp-page-frame hp-oath-frame hp-closing-frame">
+                      <p className="hp-oath-eyebrow">MISCHIEF MANAGED</p>
+                      <h2 className="hp-closing-title">End of Registered Passes</h2>
+                      <p className="hp-oath-sub">
+                        You have turned past all {pad(count)} {count === 1 ? "pass" : "passes"} inscribed for{" "}
+                        <strong>{userName}</strong>.
+                      </p>
+                      <div className="hp-closing-actions">
+                        <button type="button" className="btn btn-outline" onClick={() => turnToSpread(safeSpread - 1)}>
+                          ← Back to last pass
+                        </button>
+                        <button type="button" className="btn btn-dark" onClick={closeBooklet}>
+                          Close book ✦
+                        </button>
+                      </div>
+                      <div className="hp-folio-footer">
+                        <span className="hp-folio-num">Folio · p. {pad(safeSpread * 2 + 1)}</span>
+                        <span className="hp-solemn-note">Tap right leaf to close</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article
+                    className="hp-page hp-page-right hp-blank-flyleaf"
+                    onClick={(e) => {
+                      if (didDragRef.current || e.target.closest("button, a")) return;
+                      closeBooklet();
+                    }}
+                    title="Click to close passbook"
+                  >
+                    <div className="hp-page-frame hp-blank-flyleaf-frame">
+                      <span className="hp-blank-mark" aria-hidden="true">✦</span>
+                      <div className="hp-folio-footer">
+                        <span className="hp-wax-stamp" aria-label="Owlery seal">
+                          <i>C</i>
+                          <span>FINIS</span>
+                        </span>
+                        <span className="hp-folio-num">Leaf {pad(safeSpread * 2 + 2)}</span>
                       </div>
                     </div>
                   </article>
@@ -694,49 +760,62 @@ export function WalletPage() {
               )
             )}
 
-            {totalSpreads > 1 && (
+            {bookPhase === "open" && (
               <div className="hp-page-dots-bar">
                 <div className="hp-page-nav-row">
                   <button
                     type="button"
                     className="hp-turn-btn"
+                    disabled={safeSpread === 0}
                     onClick={() => turnToSpread(safeSpread - 1)}
                     aria-label="Previous folio page"
                   >
                     ← Prev leaf
                   </button>
 
-                  <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
-                    {Array.from({ length: totalSpreads }, (_, idx) => {
-                      const entry = idx > 0 ? sortedPasses[idx - 1] : null;
-                      return (
-                        <button
-                          key={entry ? entry.event.id : "oath"}
-                          type="button"
-                          role="tab"
-                          aria-selected={idx === safeSpread}
-                          aria-label={entry ? `Turn to ${entry.event.title}` : "Turn to Oath first page"}
-                          className={`hp-page-dot${idx === safeSpread ? " active" : ""}${
-                            entry?.isOver ? " is-over" : ""
-                          }`}
-                          onClick={() => turnToSpread(idx)}
-                        />
-                      );
-                    })}
-                  </div>
+                  {totalSpreads > 1 && (
+                    <div className="hp-page-dots" role="tablist" aria-label="Turn folio pages">
+                      {Array.from({ length: totalSpreads }, (_, idx) => {
+                        const isEndDot = count > 0 && idx === count + 1;
+                        const entry = idx >= 1 && idx <= count ? sortedPasses[idx - 1] : null;
+                        return (
+                          <button
+                            key={entry ? entry.event.id : isEndDot ? "finis" : "oath"}
+                            type="button"
+                            role="tab"
+                            aria-selected={idx === safeSpread}
+                            aria-label={
+                              entry
+                                ? `Turn to ${entry.event.title}`
+                                : isEndDot
+                                  ? "Turn to Closing leaf"
+                                  : "Turn to Oath first page"
+                            }
+                            className={`hp-page-dot${idx === safeSpread ? " active" : ""}${
+                              entry?.isOver || isEndDot ? " is-over" : ""
+                            }`}
+                            onClick={() => turnToSpread(idx)}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <button
                     type="button"
                     className="hp-turn-btn"
-                    onClick={() => turnToSpread(safeSpread + 1)}
-                    aria-label="Next folio page"
+                    onClick={() => {
+                      if (safeSpread >= totalSpreads - 1) closeBooklet();
+                      else turnToSpread(safeSpread + 1);
+                    }}
+                    aria-label={safeSpread >= totalSpreads - 1 ? "Close passbook" : "Next folio page"}
                   >
-                    Next leaf →
+                    {safeSpread >= totalSpreads - 1 ? "Close book ✦" : "Next leaf →"}
                   </button>
                 </div>
                 <p className="hp-swipe-note">
-                  First page shows your Marauder&apos;s Oath &amp; Index; passes follow with nearest upcoming events
-                  first.
+                  First page starts with your Oath &amp; Index; turning past the last pass reaches the end leaf and
+                  closes the book.
                 </p>
               </div>
             )}
